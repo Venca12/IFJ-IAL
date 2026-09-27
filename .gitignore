@@ -1,0 +1,8 @@
+ifj26
+
+*.zip
+
+doc/*.pdf
+
+compile_commands.json
+.cache/
