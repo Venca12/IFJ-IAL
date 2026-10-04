@@ -8,6 +8,7 @@
 
 #include "lexer.h"
 #include <stdlib.h>
+#include <string.h>
 
 // checks if character can be the first character of identifier
 static bool is_identifier_start(int c)
@@ -19,6 +20,82 @@ static bool is_identifier_start(int c)
 static bool is_identifier_char(int c)
 {
     return is_identifier_start(c) || (c >= '0' && c <= '9');
+}
+
+// returns token type for identifier or keyword
+static TokenType identifier_type(const char *text)
+{
+    if (strcmp(text, "def") == 0)
+    {
+        return TOKEN_KW_DEF;
+    }
+
+    if (strcmp(text, "do") == 0)
+    {
+        return TOKEN_KW_DO;
+    }
+
+    if (strcmp(text, "Double") == 0)
+    {
+        return TOKEN_KW_DOUBLE;
+    }
+
+    if (strcmp(text, "else") == 0)
+    {
+        return TOKEN_KW_ELSE;
+    }
+
+    if (strcmp(text, "if") == 0)
+    {
+        return TOKEN_KW_IF;
+    }
+
+    if (strcmp(text, "import") == 0)
+    {
+        return TOKEN_KW_IMPORT;
+    }
+
+    if (strcmp(text, "Int") == 0)
+    {
+        return TOKEN_KW_INT;
+    }
+
+    if (strcmp(text, "return") == 0)
+    {
+        return TOKEN_KW_RETURN;
+    }
+
+    if (strcmp(text, "String") == 0)
+    {
+        return TOKEN_KW_STRING;
+    }
+
+    if (strcmp(text, "then") == 0)
+    {
+        return TOKEN_KW_THEN;
+    }
+
+    if (strcmp(text, "Unit") == 0)
+    {
+        return TOKEN_KW_UNIT;
+    }
+
+    if (strcmp(text, "val") == 0)
+    {
+        return TOKEN_KW_VAL;
+    }
+
+    if (strcmp(text, "var") == 0)
+    {
+        return TOKEN_KW_VAR;
+    }
+
+    if (strcmp(text, "while") == 0)
+    {
+        return TOKEN_KW_WHILE;
+    }
+
+    return TOKEN_IDENTIFIER;
 }
 
 /*
@@ -86,8 +163,16 @@ static Token read_identifier(Lexer *lexer, int firstChar)
         return token;
     }
 
-    token.type = TOKEN_IDENTIFIER;
-    token.value.text = text;
+    token.type = identifier_type(text);
+
+    if (token.type == TOKEN_IDENTIFIER)
+    {
+        token.value.text = text;
+    }
+    else
+    {
+        free(text);
+    }
 
     return token;
 }
