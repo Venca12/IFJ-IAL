@@ -6,7 +6,7 @@ SRC_DIR = src
 SRCS    = $(wildcard $(SRC_DIR)/*.c)
 HDRS    = $(wildcard $(SRC_DIR)/*.h)
 
-.PHONY: build check format clean
+.PHONY: build check format clean test_lexer
 
 build: $(TARGET)
 $(TARGET): $(SRCS) $(HDRS)
@@ -20,3 +20,20 @@ check:
 
 clean:
 	rm -rf $(BUILD) $(TARGET)
+
+
+# AI-assisted code
+# Prompt: "Nastav Makefile, aby make test_lexer spoustel vsechny lexer testy"
+TEST_SRCS = $(wildcard tests/test_lexer_*.c)
+TEST_BINS = $(patsubst tests/%.c,%,$(TEST_SRCS))
+
+test_lexer: $(TEST_BINS)
+	@status=0; \
+	for test in $(TEST_BINS); do \
+		./$$test || status=$$?; \
+	done; \
+	rm -f $(TEST_BINS); \
+	exit $$status
+
+test_lexer_%: tests/test_lexer_%.c src/lexer.c src/lexer.h
+	@$(CC) $(CFLAGS) -Isrc src/lexer.c $< -o $@
