@@ -315,6 +315,174 @@ Token lexer_next_token(Lexer *lexer)
         return read_int_literal(lexer, c);
     }
 
+    switch (c)
+    {
+    case '+':
+        token.type = TOKEN_PLUS;
+        return token;
+    case '-':
+        token.type = TOKEN_MINUS;
+        return token;
+    case '*':
+        token.type = TOKEN_STAR;
+        return token;
+    case '/':
+        token.type = TOKEN_DIVIDE;
+        return token;
+    case '=': {
+        int next = fgetc(lexer->input);
+
+        if (next == '=')
+        {
+            token.type = TOKEN_EQUAL;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        token.type = TOKEN_ASSIGN;
+        return token;
+    }
+    case '<': {
+        int next = fgetc(lexer->input);
+
+        if (next == '=')
+        {
+            token.type = TOKEN_LESS_EQUAL;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        token.type = TOKEN_LESS;
+        return token;
+    }
+    case '>': {
+        int next = fgetc(lexer->input);
+
+        if (next == '=')
+        {
+            token.type = TOKEN_GREATER_EQUAL;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        token.type = TOKEN_GREATER;
+        return token;
+    }
+    case '.':
+        token.type = TOKEN_DOT;
+        return token;
+    case ':':
+        token.type = TOKEN_COLON;
+        return token;
+    case ';':
+        token.type = TOKEN_SEMICOLON;
+        return token;
+    case ',':
+        token.type = TOKEN_COMMA;
+        return token;
+    case '(':
+        token.type = TOKEN_LEFT_PAREN;
+        return token;
+    case ')':
+        token.type = TOKEN_RIGHT_PAREN;
+        return token;
+    case '!': {
+        int next = fgetc(lexer->input);
+
+        if (next == '=')
+        {
+            token.type = TOKEN_NOT_EQUAL;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        lexer->hasError = true;
+        return token;
+    }
+    case '@': {
+        int next = fgetc(lexer->input);
+
+        int array[4] = {'m', 'a', 'i', 'n'};
+
+        for (int i = 0; i < 4; i++)
+        {
+
+            if (next == EOF)
+            {
+                lexer->reachedEOF = true;
+                break;
+            }
+
+            if (i == 3 && next == array[3])
+            {
+                next = fgetc(lexer->input);
+                {
+                    if (next == EOF)
+                    {
+                        token.type = TOKEN_MAIN;
+                        return token;
+                    }
+
+                    else if (!is_identifier_char(next))
+                    {
+                        ungetc(next, lexer->input);
+                        token.type = TOKEN_MAIN;
+                        return token;
+                    }
+                    else
+                    {
+                        lexer->hasError = true;
+                        return token;
+                    }
+                }
+            }
+
+            if (next == array[i])
+            {
+                next = fgetc(lexer->input);
+            }
+
+            else
+            {
+                break;
+            }
+        }
+    }
+    }
+
     // other token types will be added later
 
     lexer->hasError = true;
