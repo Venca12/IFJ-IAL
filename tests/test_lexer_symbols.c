@@ -37,7 +37,7 @@ static int test_symbol(const char *input, TokenType expectedType, const char *na
 
     if (token.type == expectedType)
     {
-        //printf("PASS: %s\n", name);
+        // printf("PASS: %s\n", name);
         return 0;
     }
 
@@ -64,15 +64,14 @@ static int test_two_tokens(const char *input, TokenType expectedFirst, TokenType
 
     fclose(file);
 
-
     if (first.type == expectedFirst && second.type == expectedSecond)
     {
-        //printf("PASS: %s\n", name);
+        // printf("PASS: %s\n", name);
         return 0;
     }
 
     printf("FAIL: %s\n", name);
-    
+
     return 1;
 }
 
