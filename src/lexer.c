@@ -22,6 +22,12 @@ static bool is_identifier_char(int c)
     return is_identifier_start(c) || (c >= '0' && c <= '9');
 }
 
+// checks if character is a digit
+static bool is_digit(int c)
+{
+    return c >= '0' && c <= '9';
+}
+
 // returns token type for identifier or keyword
 static TokenType identifier_type(const char *text)
 {
@@ -177,6 +183,81 @@ static Token read_identifier(Lexer *lexer, int firstChar)
     return token;
 }
 
+// reads integer literal from input
+static Token read_int_literal(Lexer *lexer, int firstChar)
+{
+    Token token;
+    token.type = TOKEN_NUMBER_INT;
+    token.line = lexer->line;
+    token.value.intValue = firstChar - '0'; // get integer value
+
+    int c = fgetc(lexer->input);
+
+    // non zero literal cannot start with zero
+    if (firstChar == '0')
+    {
+        if (is_digit(c) || c == '_')
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
+        if (c == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(c, lexer->input);
+        }
+
+        return token;
+    }
+
+    while (is_digit(c) || c == '_')
+    {
+        if (c == '_')
+        {
+            int next = fgetc(lexer->input);
+
+            // underscore must be between two digits
+            if (!is_digit(next))
+            {
+                token.type = TOKEN_ERROR;
+                lexer->hasError = true;
+
+                if (next == EOF)
+                {
+                    lexer->reachedEOF = true;
+                }
+
+                return token;
+            }
+
+            token.value.intValue = token.value.intValue * 10 + (next - '0');
+
+            c = fgetc(lexer->input);
+            continue;
+        }
+
+        token.value.intValue = token.value.intValue * 10 + (c - '0');
+
+        c = fgetc(lexer->input);
+    }
+
+    if (c == EOF)
+    {
+        lexer->reachedEOF = true;
+    }
+    else
+    {
+        ungetc(c, lexer->input);
+    }
+
+    return token;
+}
+
 /*
     initializes lexer before reading the first token
     input is the input file with source code
@@ -227,6 +308,11 @@ Token lexer_next_token(Lexer *lexer)
     if (is_identifier_start(c))
     {
         return read_identifier(lexer, c);
+    }
+
+    if (is_digit(c))
+    {
+        return read_int_literal(lexer, c);
     }
 
     // other token types will be added later

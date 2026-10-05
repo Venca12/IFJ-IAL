@@ -40,7 +40,6 @@ typedef enum
     TOKEN_NUMBER_INT,
     TOKEN_NUMBER_DOUBLE,
     TOKEN_STRING,
-    TOKEN_UNIT_LITERAL,
 
     // arithmetic operators
     TOKEN_PLUS,
@@ -83,7 +82,7 @@ typedef enum
 
 typedef union {
     char *text;
-    int intValue;
+    long long intValue;
     double doubleValue;
 
 } TokenValue;
