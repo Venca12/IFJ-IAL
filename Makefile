@@ -6,7 +6,7 @@ SRC_DIR = src
 SRCS    = $(wildcard $(SRC_DIR)/*.c)
 HDRS    = $(wildcard $(SRC_DIR)/*.h)
 
-.PHONY: build check format clean test_lexer
+.PHONY: build check format clean test_lexer format_lexer
 
 build: $(TARGET)
 $(TARGET): $(SRCS) $(HDRS)
@@ -37,3 +37,9 @@ test_lexer: $(TEST_BINS)
 
 test_lexer_%: tests/test_lexer_%.c src/lexer.c src/lexer.h
 	@$(CC) $(CFLAGS) -Isrc src/lexer.c $< -o $@
+
+
+LEXER_TESTS = $(wildcard tests/test_lexer_*.c)
+
+format_lexer:
+	@clang-format --style=file -i src/lexer.c src/lexer.h $(LEXER_TESTS)
