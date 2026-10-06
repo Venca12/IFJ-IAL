@@ -28,6 +28,8 @@ static bool is_digit(int c)
     return c >= '0' && c <= '9';
 }
 
+#pragma region identifier_type
+
 // returns token type for identifier or keyword
 static TokenType identifier_type(const char *text)
 {
@@ -104,6 +106,9 @@ static TokenType identifier_type(const char *text)
     return TOKEN_IDENTIFIER;
 }
 
+#pragma endregion
+
+#pragma region read_identifier
 /*
     reads identifier from input
     returns TOKEN_IDENTIFIER with its text
@@ -182,7 +187,11 @@ static Token read_identifier(Lexer *lexer, int firstChar)
 
     return token;
 }
+#pragma endregion
 
+static Token read_double_literal(Lexer *lexer, double value, int c);
+
+#pragma region read_int_literal
 // reads integer literal from input
 static Token read_int_literal(Lexer *lexer, int firstChar)
 {
@@ -196,6 +205,12 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
     // non zero literal cannot start with zero
     if (firstChar == '0')
     {
+
+        if (c == '.' || c == 'e' || c == 'E')
+        {
+            return read_double_literal(lexer, 0.0, c);
+        }
+
         if (is_digit(c) || c == '_')
         {
             token.type = TOKEN_ERROR;
@@ -244,6 +259,178 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
         token.value.intValue = token.value.intValue * 10 + (c - '0');
 
         c = fgetc(lexer->input);
+    }
+
+    if (c == '.' || c == 'e' || c == 'E')
+    {
+        return read_double_literal(lexer, (double)token.value.intValue, c);
+    }
+
+    if (c == EOF)
+    {
+        lexer->reachedEOF = true;
+    }
+    else
+    {
+        ungetc(c, lexer->input);
+    }
+
+    return token;
+}
+#pragma endregion
+
+// reads Double literal from input
+static Token read_double_literal(Lexer *lexer, double value, int c)
+{
+    Token token;
+
+    token.type = TOKEN_NUMBER_DOUBLE;
+    token.line = lexer->line;
+    token.value.doubleValue = value;
+
+    // decimal part
+    if (c == '.')
+    {
+        c = fgetc(lexer->input);
+
+        // one digit must follow decimal point (at least)
+        if (!is_digit(c))
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+
+            if (c == EOF)
+            {
+                lexer->reachedEOF = true;
+            }
+
+            return token;
+        }
+
+        double divisor = 10.0;
+
+        while (is_digit(c) || c == '_')
+        {
+            if (c == '_')
+            {
+                int next = fgetc(lexer->input);
+
+                // underscore must be between two digits
+                if (!is_digit(next))
+                {
+                    token.type = TOKEN_ERROR;
+                    lexer->hasError = true;
+
+                    if (next == EOF)
+                    {
+                        lexer->reachedEOF = true;
+                    }
+
+                    return token;
+                }
+
+                token.value.doubleValue += (double)(next - '0') / divisor;
+                divisor *= 10.0;
+
+                c = fgetc(lexer->input);
+                continue;
+            }
+
+            token.value.doubleValue += (double)(c - '0') / divisor;
+            divisor *= 10.0;
+
+            c = fgetc(lexer->input);
+        }
+    }
+
+    // exponent
+    if (c == 'e' || c == 'E')
+    {
+        int exponentSign = 1;
+        int exponentValue = 0;
+
+        c = fgetc(lexer->input);
+
+        if (c == '+' || c == '-')
+        {
+            if (c == '-')
+            {
+                exponentSign = -1;
+            }
+
+            c = fgetc(lexer->input);
+        }
+
+        // exponent must contain at least one digit
+        if (!is_digit(c))
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+
+            if (c == EOF)
+            {
+                lexer->reachedEOF = true;
+            }
+
+            return token;
+        }
+
+        while (is_digit(c) || c == '_')
+        {
+            if (c == '_')
+            {
+                int next = fgetc(lexer->input);
+
+                // underscore must be between two digits
+                if (!is_digit(next))
+                {
+                    token.type = TOKEN_ERROR;
+                    lexer->hasError = true;
+
+                    if (next == EOF)
+                    {
+                        lexer->reachedEOF = true;
+                    }
+
+                    return token;
+                }
+
+                exponentValue = exponentValue * 10 + (next - '0');
+
+                c = fgetc(lexer->input);
+                continue;
+            }
+
+            exponentValue = exponentValue * 10 + (c - '0');
+
+            c = fgetc(lexer->input);
+        }
+
+        // apply exponent
+        for (int i = 0; i < exponentValue; i++)
+        {
+            if (exponentSign == 1)
+            {
+                token.value.doubleValue *= 10.0;
+            }
+            else
+            {
+                token.value.doubleValue /= 10.0;
+            }
+        }
+    }
+
+    if (c == 'd' || c == 'D')
+    {
+        c = fgetc(lexer->input);
+    }
+
+    // f/F suffix is not supported
+    if (c == 'f' || c == 'F')
+    {
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
     }
 
     if (c == EOF)
@@ -392,9 +579,27 @@ Token lexer_next_token(Lexer *lexer)
         token.type = TOKEN_GREATER;
         return token;
     }
-    case '.':
+    case '.': {
+        int next = fgetc(lexer->input);
+
+        if (is_digit(next))
+        {
+            ungetc(next, lexer->input);
+            return read_double_literal(lexer, 0.0, c);
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
         token.type = TOKEN_DOT;
         return token;
+    }
     case ':':
         token.type = TOKEN_COLON;
         return token;
