@@ -445,6 +445,376 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
     return token;
 }
 
+// reads multiline String literal from input
+static Token read_multiline_string_literal(Lexer *lexer)
+{
+    Token token;
+
+    token.type = TOKEN_ERROR;
+    token.line = lexer->line;
+    token.value.text = NULL;
+
+    size_t capacity = 16;
+    size_t length = 0;
+
+    char *text = malloc(capacity);
+
+    if (text == NULL)
+    {
+        lexer->hasError = true;
+        return token;
+    }
+
+    int quoteCount = 0;
+
+    while (true)
+    {
+        int c = fgetc(lexer->input);
+
+        // multiline String was not closed
+        if (c == EOF)
+        {
+            free(text);
+            lexer->reachedEOF = true;
+            lexer->hasError = true;
+            return token;
+        }
+
+        if (c == '"')
+        {
+            quoteCount++;
+
+            if (quoteCount == 3)
+            {
+                break;
+            }
+
+            continue;
+        }
+
+        // allocate space for quotes, character and '\0'
+        while (length + (size_t)quoteCount + 2 > capacity)
+        {
+            capacity *= 2;
+
+            char *newText = realloc(text, capacity);
+
+            if (newText == NULL)
+            {
+                free(text);
+                lexer->hasError = true;
+                return token;
+            }
+
+            text = newText;
+        }
+
+        // one or two quotes are part of String content
+        while (quoteCount > 0)
+        {
+            text[length++] = '"';
+            quoteCount--;
+        }
+
+        text[length++] = (char)c;
+
+        if (c == '\n')
+        {
+            lexer->line++;
+        }
+    }
+
+    text[length] = '\0';
+
+    token.type = TOKEN_STRING;
+    token.value.text = text;
+
+    return token;
+}
+
+// reads single line String literal from input
+static Token read_string_literal(Lexer *lexer)
+{
+    Token token;
+    token.type = TOKEN_ERROR;
+    token.line = lexer->line;
+    token.value.text = NULL;
+
+    size_t capacity = 16;
+    size_t length = 0;
+
+    char *text = malloc(capacity);
+
+    if (text == NULL)
+    {
+        lexer->hasError = true;
+        return token;
+    }
+
+    int c = fgetc(lexer->input);
+
+    if (c == '"')
+    {
+        int next = fgetc(lexer->input);
+
+        // """ starts multiline String
+        if (next == '"')
+        {
+            free(text);
+            return read_multiline_string_literal(lexer);
+        }
+
+        // "" is empty single line String
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        text[0] = '\0';
+
+        token.type = TOKEN_STRING;
+        token.value.text = text;
+
+        return token;
+    }
+
+    while (c != '"')
+    {
+
+        // String cannot continue to another physical line
+        if (c == '\n' || c == '\r')
+        {
+            free(text);
+            lexer->hasError = true;
+            return token;
+        }
+
+        // String was not closed
+        if (c == EOF)
+        {
+            free(text);
+            lexer->reachedEOF = true;
+            lexer->hasError = true;
+            return token;
+        }
+
+        char value;
+
+        if (c == '\\')
+        {
+            int next = fgetc(lexer->input);
+
+            if (next == EOF)
+            {
+                free(text);
+                lexer->reachedEOF = true;
+                lexer->hasError = true;
+                return token;
+            }
+
+            switch (next)
+            {
+            case '\\':
+                value = '\\';
+                break;
+
+            case '"':
+                value = '"';
+                break;
+
+            case 'n':
+                value = '\n';
+                break;
+
+            case 'r':
+                value = '\r';
+                break;
+
+            case 't':
+                value = '\t';
+                break;
+
+            default:
+                free(text);
+                lexer->hasError = true;
+                return token;
+            }
+        }
+        else
+        {
+            value = (char)c;
+        }
+
+        if (length + 1 >= capacity)
+        {
+            capacity *= 2;
+
+            char *newText = realloc(text, capacity);
+
+            if (newText == NULL)
+            {
+                free(text);
+                lexer->hasError = true;
+                return token;
+            }
+
+            text = newText;
+        }
+
+        text[length++] = value;
+        c = fgetc(lexer->input);
+    }
+
+    text[length] = '\0';
+
+    token.type = TOKEN_STRING;
+    token.value.text = text;
+
+    return token;
+}
+
+// reads line comment until end of line
+static Token read_line_comment(Lexer *lexer)
+{
+    Token token;
+
+    token.type = TOKEN_EOL;
+    token.line = lexer->line;
+    token.value.text = NULL;
+
+    int c = fgetc(lexer->input);
+
+    while (c != '\n' && c != EOF)
+    {
+        c = fgetc(lexer->input);
+    }
+
+    if (c == '\n')
+    {
+        lexer->line++;
+        return token;
+    }
+
+    lexer->reachedEOF = true;
+    token.type = TOKEN_EOF;
+
+    return token;
+}
+
+// reads block comment from input
+static Token read_block_comment(Lexer *lexer)
+{
+    Token token;
+
+    token.type = TOKEN_ERROR;
+    token.line = lexer->line;
+    token.value.text = NULL;
+
+    int depth = 1;
+    bool hasNewline = false;
+
+    int c = fgetc(lexer->input);
+
+    while (depth > 0)
+    {
+        // block comment was not closed
+        if (c == EOF)
+        {
+            lexer->reachedEOF = true;
+            lexer->hasError = true;
+            return token;
+        }
+
+        if (c == '\n')
+        {
+            lexer->line++;
+            hasNewline = true;
+
+            c = fgetc(lexer->input);
+            continue;
+        }
+
+        // start of nested block comment
+        if (c == '/')
+        {
+            int next = fgetc(lexer->input);
+
+            if (next == '*')
+            {
+                depth++;
+                c = fgetc(lexer->input);
+                continue;
+            }
+
+            if (next != EOF)
+            {
+                ungetc(next, lexer->input);
+            }
+        }
+
+        // end of block comment
+        else if (c == '*')
+        {
+            int next = fgetc(lexer->input);
+
+            if (next == '/')
+            {
+                depth--;
+
+                if (depth == 0)
+                {
+                    break;
+                }
+
+                c = fgetc(lexer->input);
+                continue;
+            }
+
+            if (next != EOF)
+            {
+                ungetc(next, lexer->input);
+            }
+        }
+
+        c = fgetc(lexer->input);
+    }
+
+    // comment without newline works like whitespace
+    if (!hasNewline)
+    {
+        return lexer_next_token(lexer);
+    }
+
+    // after multiline block comment only whitespace can follow
+    c = fgetc(lexer->input);
+
+    while (c == ' ' || c == '\t' || c == '\r')
+    {
+        c = fgetc(lexer->input);
+    }
+
+    if (c == '\n')
+    {
+        lexer->line++;
+        token.type = TOKEN_EOL;
+        return token;
+    }
+
+    if (c == EOF)
+    {
+        lexer->reachedEOF = true;
+        token.type = TOKEN_EOL;
+        return token;
+    }
+
+    lexer->hasError = true;
+    return token;
+}
+
 /*
     initializes lexer before reading the first token
     input is the input file with source code
@@ -513,9 +883,31 @@ Token lexer_next_token(Lexer *lexer)
     case '*':
         token.type = TOKEN_STAR;
         return token;
-    case '/':
+    case '/': {
+        int next = fgetc(lexer->input);
+
+        if (next == '/')
+        {
+            return read_line_comment(lexer);
+        }
+
+        if (next == '*')
+        {
+            return read_block_comment(lexer);
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
         token.type = TOKEN_DIVIDE;
         return token;
+    }
     case '=': {
         int next = fgetc(lexer->input);
 
@@ -685,7 +1077,12 @@ Token lexer_next_token(Lexer *lexer)
                 break;
             }
         }
+
+        break;
     }
+
+    case '"':
+        return read_string_literal(lexer);
     }
 
     // other token types will be added later
