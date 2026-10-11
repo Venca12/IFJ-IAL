@@ -101,6 +101,8 @@ typedef struct
     unsigned int line;
     bool reachedEOF;
     bool hasError;
+    unsigned int parenDepth;
+    bool lineHasToken;
 
     // add INDENT / DEDENT later
 

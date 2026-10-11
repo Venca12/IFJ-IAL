@@ -677,12 +677,12 @@ static Token read_string_literal(Lexer *lexer)
     return token;
 }
 
-// reads line comment until end of line
+// reads line comment until EOL
 static Token read_line_comment(Lexer *lexer)
 {
     Token token;
 
-    token.type = TOKEN_EOL;
+    token.type = TOKEN_ERROR;
     token.line = lexer->line;
     token.value.text = NULL;
 
@@ -695,7 +695,20 @@ static Token read_line_comment(Lexer *lexer)
 
     if (c == '\n')
     {
+        unsigned int eolLine = lexer->line;
         lexer->line++;
+
+        // newline inside parentheses is only whitespace, comment only line is ignored
+        if (lexer->parenDepth > 0 || !lexer->lineHasToken)
+        {
+            return lexer_next_token(lexer);
+        }
+
+        lexer->lineHasToken = false;
+
+        token.type = TOKEN_EOL;
+        token.line = eolLine;
+
         return token;
     }
 
@@ -799,19 +812,43 @@ static Token read_block_comment(Lexer *lexer)
 
     if (c == '\n')
     {
+        unsigned int eolLine = lexer->line;
         lexer->line++;
+
+        // inside parentheses the newline is ignored, comment only line is also ignored
+        if (lexer->parenDepth > 0 || !lexer->lineHasToken)
+        {
+            return lexer_next_token(lexer);
+        }
+
+        lexer->lineHasToken = false;
+
         token.type = TOKEN_EOL;
+        token.line = eolLine;
+
         return token;
     }
 
     if (c == EOF)
     {
         lexer->reachedEOF = true;
+
+        // comment only input ends directly with EOF
+        if (!lexer->lineHasToken || lexer->parenDepth > 0)
+        {
+            token.type = TOKEN_EOF;
+            return token;
+        }
+
+        lexer->lineHasToken = false;
         token.type = TOKEN_EOL;
+
         return token;
     }
 
+    // token after multiline block comment on the same line is invalid
     lexer->hasError = true;
+
     return token;
 }
 
@@ -825,6 +862,8 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->line = 1;
     lexer->reachedEOF = false;
     lexer->hasError = false;
+    lexer->parenDepth = 0;
+    lexer->lineHasToken = false;
 }
 
 /*
@@ -851,14 +890,62 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
 
-    int c = fgetc(lexer->input);
+    int c;
 
-    // end of input
-    if (c == EOF)
+    while (true)
     {
-        lexer->reachedEOF = true;
-        token.type = TOKEN_EOF;
-        return token;
+        c = fgetc(lexer->input);
+
+        // skip whitespace except LF
+        while (c == ' ' || c == '\t' || c == '\r')
+        {
+            c = fgetc(lexer->input);
+        }
+
+        // end of input
+        if (c == EOF)
+        {
+            lexer->reachedEOF = true;
+            token.type = TOKEN_EOF;
+            token.line = lexer->line;
+            return token;
+        }
+
+        // physical newline
+        if (c == '\n')
+        {
+            unsigned int eolLine = lexer->line;
+            lexer->line++;
+
+            // LF inside parentheses is only whitespace
+            if (lexer->parenDepth > 0)
+            {
+                continue;
+            }
+
+            // empty line or whitespace only line is ignored
+            if (!lexer->lineHasToken)
+            {
+                continue;
+            }
+
+            lexer->lineHasToken = false;
+
+            token.type = TOKEN_EOL;
+            token.line = eolLine;
+
+            return token;
+        }
+
+        token.line = lexer->line;
+        break;
+    }
+
+    // every normal character starts or continues a logical line, '/' is handled separately because it can start a
+    // comment
+    if (c != '/')
+    {
+        lexer->lineHasToken = true;
     }
 
     // identifier
@@ -905,7 +992,9 @@ Token lexer_next_token(Lexer *lexer)
             ungetc(next, lexer->input);
         }
 
+        lexer->lineHasToken = true;
         token.type = TOKEN_DIVIDE;
+
         return token;
     }
     case '=': {
@@ -1001,12 +1090,20 @@ Token lexer_next_token(Lexer *lexer)
     case ',':
         token.type = TOKEN_COMMA;
         return token;
-    case '(':
+    case '(': {
+        lexer->parenDepth++;
         token.type = TOKEN_LEFT_PAREN;
         return token;
-    case ')':
+    }
+    case ')': {
+        if (lexer->parenDepth > 0)
+        {
+            lexer->parenDepth--;
+        }
+
         token.type = TOKEN_RIGHT_PAREN;
         return token;
+    }
     case '!': {
         int next = fgetc(lexer->input);
 
