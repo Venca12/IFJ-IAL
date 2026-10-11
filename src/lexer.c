@@ -677,6 +677,97 @@ static Token read_string_literal(Lexer *lexer)
     return token;
 }
 
+// reset line indentation
+static void reset_line_indentation(Lexer *lexer)
+{
+    lexer->lineIndent = 0;
+    lexer->indentProcessed = false;
+    lexer->indentPrefixOpen = true;
+    lexer->leadingIndentTab = false;
+}
+
+// starts checking indentation after newline inside parentheses
+static void start_continuation_check(Lexer *lexer)
+{
+    lexer->checkContinuationIndent = true;
+    lexer->continuationIndent = 0;
+    lexer->continuationHasTab = false;
+    lexer->continuationPrefixOpen = true;
+}
+
+// checks indentation before first real token on continuation line
+static bool validate_continuation_indentation(Lexer *lexer, Token *token)
+{
+    if (!lexer->checkContinuationIndent)
+    {
+        return false;
+    }
+
+    // continuation must be deeper than start of logical line
+    if (lexer->continuationHasTab || lexer->continuationIndent <= lexer->logicalLineIndent)
+    {
+        lexer->hasError = true;
+        token->type = TOKEN_ERROR;
+        return true;
+    }
+
+    lexer->checkContinuationIndent = false;
+    lexer->continuationPrefixOpen = false;
+
+    return false;
+}
+
+// process of indentation
+static bool process_indentation(Lexer *lexer, Token *token)
+{
+    unsigned int currentIndent = lexer->indentStack[lexer->indentTop];
+
+    // same indentation
+    if (lexer->lineIndent == currentIndent)
+    {
+        return false;
+    }
+
+    // deeper indentation
+    if (lexer->lineIndent > currentIndent)
+    {
+        if (lexer->indentTop + 1 >= LEXER_MAX_INDENT_DEPTH)
+        {
+            lexer->hasError = true;
+            token->type = TOKEN_ERROR;
+            return true;
+        }
+
+        lexer->indentTop++;
+        lexer->indentStack[lexer->indentTop] = lexer->lineIndent;
+
+        token->type = TOKEN_INDENT;
+        return true;
+    }
+
+    // lower indentation
+    unsigned int dedentCount = 0;
+
+    while (lexer->indentTop > 0 && lexer->lineIndent < lexer->indentStack[lexer->indentTop])
+    {
+        lexer->indentTop--;
+        dedentCount++;
+    }
+
+    // indentation must return to an existing level
+    if (lexer->lineIndent != lexer->indentStack[lexer->indentTop])
+    {
+        lexer->hasError = true;
+        token->type = TOKEN_ERROR;
+        return true;
+    }
+
+    lexer->pendingDedents = dedentCount - 1;
+    token->type = TOKEN_DEDENT;
+
+    return true;
+}
+
 // reads line comment until EOL
 static Token read_line_comment(Lexer *lexer)
 {
@@ -698,13 +789,22 @@ static Token read_line_comment(Lexer *lexer)
         unsigned int eolLine = lexer->line;
         lexer->line++;
 
-        // newline inside parentheses is only whitespace, comment only line is ignored
-        if (lexer->parenDepth > 0 || !lexer->lineHasToken)
+        // comment ended physical line inside parentheses
+        if (lexer->parenDepth > 0)
         {
+            start_continuation_check(lexer);
+            return lexer_next_token(lexer);
+        }
+
+        // comment only logical line is ignored
+        if (!lexer->lineHasToken)
+        {
+            reset_line_indentation(lexer);
             return lexer_next_token(lexer);
         }
 
         lexer->lineHasToken = false;
+        reset_line_indentation(lexer);
 
         token.type = TOKEN_EOL;
         token.line = eolLine;
@@ -815,13 +915,22 @@ static Token read_block_comment(Lexer *lexer)
         unsigned int eolLine = lexer->line;
         lexer->line++;
 
-        // inside parentheses the newline is ignored, comment only line is also ignored
-        if (lexer->parenDepth > 0 || !lexer->lineHasToken)
+        // multiline comment ended physical line inside parentheses
+        if (lexer->parenDepth > 0)
         {
+            start_continuation_check(lexer);
+            return lexer_next_token(lexer);
+        }
+
+        // comment only logical line is ignored
+        if (!lexer->lineHasToken)
+        {
+            reset_line_indentation(lexer);
             return lexer_next_token(lexer);
         }
 
         lexer->lineHasToken = false;
+        reset_line_indentation(lexer);
 
         token.type = TOKEN_EOL;
         token.line = eolLine;
@@ -864,6 +973,18 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->hasError = false;
     lexer->parenDepth = 0;
     lexer->lineHasToken = false;
+
+    lexer->indentStack[0] = 0;
+    lexer->indentTop = 0;
+    lexer->pendingDedents = 0;
+
+    reset_line_indentation(lexer);
+
+    lexer->logicalLineIndent = 0;
+    lexer->continuationIndent = 0;
+    lexer->checkContinuationIndent = false;
+    lexer->continuationHasTab = false;
+    lexer->continuationPrefixOpen = false;
 }
 
 /*
@@ -883,9 +1004,29 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
 
-    // EOF was already reached
+    if (lexer->pendingDedents > 0)
+    {
+        lexer->pendingDedents--;
+
+        token.type = TOKEN_DEDENT;
+        token.line = lexer->line;
+
+        return token;
+    }
+
+    // close all remaining indentation levels before EOF
     if (lexer->reachedEOF)
     {
+        if (lexer->indentTop > 0)
+        {
+            lexer->indentTop--;
+
+            token.type = TOKEN_DEDENT;
+            token.line = lexer->line;
+
+            return token;
+        }
+
         token.type = TOKEN_EOF;
         return token;
     }
@@ -896,9 +1037,36 @@ Token lexer_next_token(Lexer *lexer)
     {
         c = fgetc(lexer->input);
 
-        // skip whitespace except LF
+        // reads whitespace before next token
         while (c == ' ' || c == '\t' || c == '\r')
         {
+            // count indentation after newline inside parentheses
+            if (lexer->checkContinuationIndent && lexer->continuationPrefixOpen)
+            {
+                if (c == ' ')
+                {
+                    lexer->continuationIndent++;
+                }
+                else if (c == '\t')
+                {
+                    lexer->continuationHasTab = true;
+                }
+            }
+
+            // count normal indentation at start of logical line
+            else if (!lexer->lineHasToken && !lexer->indentProcessed && lexer->parenDepth == 0 &&
+                     lexer->indentPrefixOpen)
+            {
+                if (c == ' ')
+                {
+                    lexer->lineIndent++;
+                }
+                else if (c == '\t')
+                {
+                    lexer->leadingIndentTab = true;
+                }
+            }
+
             c = fgetc(lexer->input);
         }
 
@@ -906,8 +1074,21 @@ Token lexer_next_token(Lexer *lexer)
         if (c == EOF)
         {
             lexer->reachedEOF = true;
+
+            // close current indentation level before EOF
+            if (lexer->indentTop > 0)
+            {
+                lexer->indentTop--;
+
+                token.type = TOKEN_DEDENT;
+                token.line = lexer->line;
+
+                return token;
+            }
+
             token.type = TOKEN_EOF;
             token.line = lexer->line;
+
             return token;
         }
 
@@ -917,19 +1098,22 @@ Token lexer_next_token(Lexer *lexer)
             unsigned int eolLine = lexer->line;
             lexer->line++;
 
-            // LF inside parentheses is only whitespace
+            // newline inside parentheses does not end logical line
             if (lexer->parenDepth > 0)
             {
+                start_continuation_check(lexer); // next physical line must have deeper indentation
                 continue;
             }
 
             // empty line or whitespace only line is ignored
             if (!lexer->lineHasToken)
             {
+                reset_line_indentation(lexer);
                 continue;
             }
 
             lexer->lineHasToken = false;
+            reset_line_indentation(lexer);
 
             token.type = TOKEN_EOL;
             token.line = eolLine;
@@ -939,6 +1123,41 @@ Token lexer_next_token(Lexer *lexer)
 
         token.line = lexer->line;
         break;
+    }
+
+    // slash can start a comment, so it is checked later
+    if (lexer->checkContinuationIndent && c != '/')
+    {
+        // first real character ends indentation prefix
+        lexer->continuationPrefixOpen = false;
+
+        if (validate_continuation_indentation(lexer, &token))
+        {
+            return token;
+        }
+    }
+
+    // checks indentation before first token on logical line
+    if (!lexer->lineHasToken && !lexer->indentProcessed && lexer->parenDepth == 0 && c != '/')
+    {
+        lexer->indentPrefixOpen = false;
+        lexer->indentProcessed = true;
+        lexer->logicalLineIndent = lexer->lineIndent; // remember indentation of current logical line
+
+        // tab cannot be used for indentation
+        if (lexer->leadingIndentTab)
+        {
+            lexer->hasError = true;
+            token.type = TOKEN_ERROR;
+            return token;
+        }
+
+        // real token must be read on the next lexer_next_token call
+        if (process_indentation(lexer, &token))
+        {
+            ungetc(c, lexer->input);
+            return token;
+        }
     }
 
     // every normal character starts or continues a logical line, '/' is handled separately because it can start a
@@ -971,6 +1190,12 @@ Token lexer_next_token(Lexer *lexer)
         token.type = TOKEN_STAR;
         return token;
     case '/': {
+        // slash closes indentation prefix, but it can still be a comment
+        if (lexer->checkContinuationIndent)
+        {
+            lexer->continuationPrefixOpen = false;
+        }
+
         int next = fgetc(lexer->input);
 
         if (next == '/')
@@ -981,6 +1206,12 @@ Token lexer_next_token(Lexer *lexer)
         if (next == '*')
         {
             return read_block_comment(lexer);
+        }
+
+        // real divide token must satisfy continuation indentation
+        if (validate_continuation_indentation(lexer, &token))
+        {
+            return token;
         }
 
         if (next == EOF)

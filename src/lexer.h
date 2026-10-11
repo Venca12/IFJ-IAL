@@ -11,6 +11,7 @@
 // Prompt: "co dela vubec ifndef"
 #ifndef LEXER_H
 #define LEXER_H
+#define LEXER_MAX_INDENT_DEPTH 128
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -104,7 +105,26 @@ typedef struct
     unsigned int parenDepth;
     bool lineHasToken;
 
-    // add INDENT / DEDENT later
+    // indentation
+    unsigned int indentStack[LEXER_MAX_INDENT_DEPTH];
+    unsigned int indentTop;
+    unsigned int pendingDedents;
+    unsigned int lineIndent;
+    bool indentProcessed;
+    bool indentPrefixOpen;
+    bool leadingIndentTab;
+
+    // indentation of the first physical line of current logical line
+    unsigned int logicalLineIndent;
+
+    // indentation after newline inside parentheses
+    unsigned int continuationIndent;
+
+    bool checkContinuationIndent;
+    bool continuationHasTab;
+
+    // true while reading indentation at start of continuation line
+    bool continuationPrefixOpen;
 
 } Lexer;
 
