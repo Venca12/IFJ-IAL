@@ -72,13 +72,13 @@ int main(void)
 
     // printf("\n--- Basic line comments ---\n");
 
-    failed += test_first_token("// comment\n", TOKEN_EOL, "simple comment");
+    failed += test_first_token("// comment\n", TOKEN_EOF, "simple comment");
 
-    failed += test_first_token("//\n", TOKEN_EOL, "empty comment");
+    failed += test_first_token("//\n", TOKEN_EOF, "empty comment");
 
-    failed += test_first_token("//// comment\n", TOKEN_EOL, "multiple slashes");
+    failed += test_first_token("//// comment\n", TOKEN_EOF, "multiple slashes");
 
-    failed += test_first_token("// abc 123 !@#$%^&*()\n", TOKEN_EOL, "special characters inside comment");
+    failed += test_first_token("// abc 123 !@#$%^&*()\n", TOKEN_EOF, "special characters inside comment");
 
     // printf("\n--- Comment ends at newline ---\n");
 
