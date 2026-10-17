@@ -793,6 +793,26 @@ static bool process_indentation(Lexer *lexer, Token *token)
     return true;
 }
 
+// finishes input and closes remaining indentation levels
+static Token finish_eof(Lexer *lexer)
+{
+    Token token;
+    token.type = TOKEN_EOF;
+    token.line = lexer->line;
+    token.value.text = NULL;
+
+    lexer->reachedEOF = true;
+
+    // close one remaining indentation level before EOF
+    if (lexer->indentTop > 0)
+    {
+        lexer->indentTop--;
+        token.type = TOKEN_DEDENT;
+    }
+
+    return token;
+}
+
 // reads line comment until EOL
 static Token read_line_comment(Lexer *lexer)
 {
@@ -837,10 +857,8 @@ static Token read_line_comment(Lexer *lexer)
         return token;
     }
 
-    lexer->reachedEOF = true;
-    token.type = TOKEN_EOF;
-
-    return token;
+    // comment ends at EOF
+    return finish_eof(lexer);
 }
 
 // reads block comment from input
@@ -967,11 +985,10 @@ static Token read_block_comment(Lexer *lexer)
     {
         lexer->reachedEOF = true;
 
-        // comment only input ends directly with EOF
+        // no EOL token is needed when comment does not finish a statement
         if (!lexer->lineHasToken || lexer->parenDepth > 0)
         {
-            token.type = TOKEN_EOF;
-            return token;
+            return finish_eof(lexer);
         }
 
         lexer->lineHasToken = false;
@@ -1039,21 +1056,10 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
 
-    // close all remaining indentation levels before EOF
+    // EOF was already reached while finishing previous token
     if (lexer->reachedEOF)
     {
-        if (lexer->indentTop > 0)
-        {
-            lexer->indentTop--;
-
-            token.type = TOKEN_DEDENT;
-            token.line = lexer->line;
-
-            return token;
-        }
-
-        token.type = TOKEN_EOF;
-        return token;
+        return finish_eof(lexer);
     }
 
     int c;
@@ -1098,23 +1104,7 @@ Token lexer_next_token(Lexer *lexer)
         // end of input
         if (c == EOF)
         {
-            lexer->reachedEOF = true;
-
-            // close current indentation level before EOF
-            if (lexer->indentTop > 0)
-            {
-                lexer->indentTop--;
-
-                token.type = TOKEN_DEDENT;
-                token.line = lexer->line;
-
-                return token;
-            }
-
-            token.type = TOKEN_EOF;
-            token.line = lexer->line;
-
-            return token;
+            return finish_eof(lexer);
         }
 
         // physical newline
