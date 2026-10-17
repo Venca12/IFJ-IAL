@@ -7,6 +7,7 @@
  */
 
 #include "lexer.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -211,6 +212,14 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             return read_double_literal(lexer, 0.0, c);
         }
 
+        // hexadecimal, binary and octal prefixes are not supported
+        if (c == 'x' || c == 'X' || c == 'b' || c == 'B' || c == 'o' || c == 'O')
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
         if (is_digit(c) || c == '_')
         {
             token.type = TOKEN_ERROR;
@@ -264,6 +273,14 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
     if (c == '.' || c == 'e' || c == 'E')
     {
         return read_double_literal(lexer, (double)token.value.intValue, c);
+    }
+
+    // unsupported numeric suffix
+    if (c == 'L' || c == 'l' || c == 'f' || c == 'F')
+    {
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
     }
 
     if (c == EOF)
@@ -417,6 +434,14 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
             {
                 token.value.doubleValue /= 10.0;
             }
+        }
+
+        // Double literal must stay inside IEEE 754 binary64 range (checks Double literal overflow)
+        if (!isfinite(token.value.doubleValue))
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
         }
     }
 
@@ -1190,6 +1215,15 @@ Token lexer_next_token(Lexer *lexer)
         token.type = TOKEN_STAR;
         return token;
     case '/': {
+
+        // tab cannot be used for indentation before comment
+        if (!lexer->lineHasToken && lexer->parenDepth == 0 && lexer->leadingIndentTab)
+        {
+            lexer->hasError = true;
+            token.type = TOKEN_ERROR;
+            return token;
+        }
+
         // slash closes indentation prefix, but it can still be a comment
         if (lexer->checkContinuationIndent)
         {
