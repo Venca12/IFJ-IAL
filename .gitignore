@@ -6,3 +6,5 @@ doc/*.pdf
 
 compile_commands.json
 .cache/
+
+.idea/
