@@ -61,6 +61,12 @@ int main(void)
     assert(strcmp(token.value.text, "ifx") == 0);
     token_free(&token);
 
+    // similar text starting with "for" is still identifier
+    token = get_token("format");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "format") == 0);
+    token_free(&token);
+
     // language is case-sensitive
     token = get_token("If");
     assert(token.type == TOKEN_IDENTIFIER);
@@ -91,6 +97,9 @@ int main(void)
     // AI-assisted code
     // Prompt: "Pridej test keywordu Boolean"
     test_keyword("Boolean", TOKEN_KW_BOOLEAN);
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu for."
+    test_keyword("for", TOKEN_KW_FOR);
 
     printf("Keyword tests passed\n");
 
