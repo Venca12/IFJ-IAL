@@ -66,6 +66,13 @@ int main(void)
     assert(token.type == TOKEN_IDENTIFIER);
     assert(strcmp(token.value.text, "If") == 0);
     token_free(&token);
+    // AI-assisted code
+    // Prompt: "Over, ze lowercase boolean neni keyword."
+
+    token = get_token("boolean");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "boolean") == 0);
+    token_free(&token);
 
     test_keyword("def", TOKEN_KW_DEF);
     test_keyword("do", TOKEN_KW_DO);
@@ -81,6 +88,9 @@ int main(void)
     test_keyword("val", TOKEN_KW_VAL);
     test_keyword("var", TOKEN_KW_VAR);
     test_keyword("while", TOKEN_KW_WHILE);
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu Boolean"
+    test_keyword("Boolean", TOKEN_KW_BOOLEAN);
 
     printf("Keyword tests passed\n");
 
