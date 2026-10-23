@@ -47,6 +47,7 @@ typedef enum
     TOKEN_MINUS,
     TOKEN_STAR,
     TOKEN_DIVIDE,
+    TOKEN_ARROW,
 
     // relational operators
     TOKEN_EQUAL,

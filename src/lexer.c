@@ -1200,7 +1200,28 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     case '-':
         token.type = TOKEN_MINUS;
+
+        int next = fgetc(lexer->input);
+
+        if (next == '>')
+        {
+            token.type = TOKEN_ARROW;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        token.type = TOKEN_MINUS;
+
         return token;
+
     case '*':
         token.type = TOKEN_STAR;
         return token;
