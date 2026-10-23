@@ -1419,7 +1419,7 @@ Token lexer_next_token(Lexer *lexer)
             ungetc(next, lexer->input);
         }
 
-        lexer->hasError = true;
+        token.type = TOKEN_NOT;
         return token;
     }
     case '@': {
