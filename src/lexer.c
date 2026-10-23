@@ -1501,6 +1501,30 @@ Token lexer_next_token(Lexer *lexer)
         lexer->hasError = true;
         return token;
     }
+
+    case '|': {
+
+        int next = fgetc(lexer->input);
+
+        if (next == '|')
+        {
+            token.type = TOKEN_OR;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        lexer->hasError = true;
+        return token;
+    }
     }
 
     // other token types will be added later
