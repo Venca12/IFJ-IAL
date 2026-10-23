@@ -119,6 +119,11 @@ static TokenType identifier_type(const char *text)
         return TOKEN_KW_TRUE;
     }
 
+    if (strcmp(text, "false") == 0)
+    {
+        return TOKEN_KW_FALSE;
+    }
+
     return TOKEN_IDENTIFIER;
 }
 
