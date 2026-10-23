@@ -78,7 +78,11 @@ typedef enum
 
     // end of input and lexical error
     TOKEN_EOF,
-    TOKEN_ERROR
+    TOKEN_ERROR,
+
+    // extension
+    TOKEN_KW_BOOLEAN
+
 
 } TokenType;
 
