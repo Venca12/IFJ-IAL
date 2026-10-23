@@ -1474,8 +1474,33 @@ Token lexer_next_token(Lexer *lexer)
         break;
     }
 
-    case '"':
+    case '"': {
         return read_string_literal(lexer);
+    }
+
+    case '&': {
+
+        int next = fgetc(lexer->input);
+
+        if (next == '&')
+        {
+            token.type = TOKEN_AND;
+            return token;
+        }
+
+        if (next == EOF)
+        {
+            lexer->reachedEOF = true;
+        }
+
+        else
+        {
+            ungetc(next, lexer->input);
+        }
+
+        lexer->hasError = true;
+        return token;
+    }
     }
 
     // other token types will be added later

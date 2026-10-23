@@ -86,6 +86,7 @@ typedef enum
     TOKEN_KW_TRUE,
     TOKEN_KW_FALSE,
     TOKEN_NOT,
+    TOKEN_AND,
 
 } TokenType;
 
