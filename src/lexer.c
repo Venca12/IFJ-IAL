@@ -1323,6 +1323,12 @@ Token lexer_next_token(Lexer *lexer)
             return token;
         }
 
+        if (next == '-')
+        {
+            token.type = TOKEN_LEFT_ARROW;
+            return token;
+        }
+
         if (next == EOF)
         {
             lexer->reachedEOF = true;

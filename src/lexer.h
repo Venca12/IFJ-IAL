@@ -47,7 +47,6 @@ typedef enum
     TOKEN_MINUS,
     TOKEN_STAR,
     TOKEN_DIVIDE,
-    TOKEN_ARROW,
 
     // relational operators
     TOKEN_EQUAL,
@@ -81,6 +80,7 @@ typedef enum
     TOKEN_ERROR,
 
     // extension
+    TOKEN_ARROW,
     TOKEN_KW_BOOLEAN,
     TOKEN_KW_FOR,
     TOKEN_KW_TRUE,
@@ -88,6 +88,7 @@ typedef enum
     TOKEN_NOT,
     TOKEN_AND,
     TOKEN_OR,
+    TOKEN_LEFT_ARROW,
 
 } TokenType;
 
