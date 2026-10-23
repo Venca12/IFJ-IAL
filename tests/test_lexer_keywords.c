@@ -80,6 +80,12 @@ int main(void)
     assert(strcmp(token.value.text, "boolean") == 0);
     token_free(&token);
 
+    // uppercase True is not a keyword
+    token = get_token("True");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "True") == 0);
+    token_free(&token);
+
     test_keyword("def", TOKEN_KW_DEF);
     test_keyword("do", TOKEN_KW_DO);
     test_keyword("Double", TOKEN_KW_DOUBLE);
@@ -100,6 +106,9 @@ int main(void)
     // AI-assisted code
     // Prompt: "Pridej test keywordu for."
     test_keyword("for", TOKEN_KW_FOR);
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu true."
+    test_keyword("true", TOKEN_KW_TRUE);
 
     printf("Keyword tests passed\n");
 
