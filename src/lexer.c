@@ -109,6 +109,11 @@ static TokenType identifier_type(const char *text)
         return TOKEN_KW_BOOLEAN;
     }
 
+    if (strcmp(text, "for") == 0)
+    {
+        return TOKEN_KW_FOR;
+    }
+
     return TOKEN_IDENTIFIER;
 }
 

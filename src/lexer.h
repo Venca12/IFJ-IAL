@@ -81,8 +81,8 @@ typedef enum
     TOKEN_ERROR,
 
     // extension
-    TOKEN_KW_BOOLEAN
-
+    TOKEN_KW_BOOLEAN,
+    TOKEN_KW_FOR
 
 } TokenType;
 
