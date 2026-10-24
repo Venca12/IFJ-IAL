@@ -1238,8 +1238,6 @@ Token lexer_next_token(Lexer *lexer)
             ungetc(next, lexer->input);
         }
 
-        token.type = TOKEN_MINUS;
-
         return token;
 
     case '*':
@@ -1419,7 +1417,6 @@ Token lexer_next_token(Lexer *lexer)
         {
             lexer->reachedEOF = true;
         }
-
         else
         {
             ungetc(next, lexer->input);
@@ -1451,7 +1448,6 @@ Token lexer_next_token(Lexer *lexer)
                         token.type = TOKEN_MAIN;
                         return token;
                     }
-
                     else if (!is_identifier_char(next))
                     {
                         ungetc(next, lexer->input);
@@ -1470,7 +1466,6 @@ Token lexer_next_token(Lexer *lexer)
             {
                 next = fgetc(lexer->input);
             }
-
             else
             {
                 break;
@@ -1498,7 +1493,6 @@ Token lexer_next_token(Lexer *lexer)
         {
             lexer->reachedEOF = true;
         }
-
         else
         {
             ungetc(next, lexer->input);
@@ -1522,7 +1516,6 @@ Token lexer_next_token(Lexer *lexer)
         {
             lexer->reachedEOF = true;
         }
-
         else
         {
             ungetc(next, lexer->input);
