@@ -82,7 +82,6 @@ int main(void)
     failed += test_error("/* outer /* inner */", "unterminated nested block comment");
 
     failed += test_error("$", "unknown character");
-    failed += test_error("!", "invalid exclamation mark");
     failed += test_error("@foo", "invalid annotation");
 
     failed += test_error("1\n\t2", "tab in indentation");

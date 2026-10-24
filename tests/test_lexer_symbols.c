@@ -100,16 +100,15 @@ int main(void)
 
     failed += test_symbol("(", TOKEN_LEFT_PAREN, "(");
     failed += test_symbol(")", TOKEN_RIGHT_PAREN, ")");
-
     failed += test_symbol("@main", TOKEN_MAIN, "@main");
 
     // AI-assisted code
     // Prompt: "Dej mi dalsi testy na ! a @main."
 
-    // invalid ! variants
-    failed += test_symbol("!", TOKEN_ERROR, "! alone");
-    failed += test_symbol("!a", TOKEN_ERROR, "!a");
-    failed += test_symbol("!!", TOKEN_ERROR, "!!");
+    // NOT operator
+    failed += test_symbol("!", TOKEN_NOT, "! alone");
+    failed += test_two_tokens("!a", TOKEN_NOT, TOKEN_IDENTIFIER, "!a");
+    failed += test_two_tokens("!!", TOKEN_NOT, TOKEN_NOT, "!!");
 
     // invalid @main variants
     failed += test_symbol("@", TOKEN_ERROR, "@ alone");

@@ -61,10 +61,35 @@ int main(void)
     assert(strcmp(token.value.text, "ifx") == 0);
     token_free(&token);
 
+    // similar text starting with "for" is still identifier
+    token = get_token("format");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "format") == 0);
+    token_free(&token);
+
     // language is case-sensitive
     token = get_token("If");
     assert(token.type == TOKEN_IDENTIFIER);
     assert(strcmp(token.value.text, "If") == 0);
+    token_free(&token);
+
+    // AI-assisted code
+    // Prompt: "Over, ze lowercase boolean neni keyword."
+    token = get_token("boolean");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "boolean") == 0);
+    token_free(&token);
+
+    // uppercase True is not a keyword
+    token = get_token("True");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "True") == 0);
+    token_free(&token);
+
+    // uppercase False is not a keyword
+    token = get_token("False");
+    assert(token.type == TOKEN_IDENTIFIER);
+    assert(strcmp(token.value.text, "False") == 0);
     token_free(&token);
 
     test_keyword("def", TOKEN_KW_DEF);
@@ -81,6 +106,22 @@ int main(void)
     test_keyword("val", TOKEN_KW_VAL);
     test_keyword("var", TOKEN_KW_VAR);
     test_keyword("while", TOKEN_KW_WHILE);
+
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu Boolean"
+    test_keyword("Boolean", TOKEN_KW_BOOLEAN);
+
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu for."
+    test_keyword("for", TOKEN_KW_FOR);
+
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu true."
+    test_keyword("true", TOKEN_KW_TRUE);
+
+    // AI-assisted code
+    // Prompt: "Pridej test keywordu false."
+    test_keyword("false", TOKEN_KW_FALSE);
 
     printf("Keyword tests passed\n");
 
