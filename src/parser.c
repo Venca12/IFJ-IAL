@@ -118,7 +118,7 @@ bool expect(Parser *p, TokenType type)
     return true;
 }
 
-bool at_line_end(const Parser *p)
+bool at_line_end(Parser *p)
 {
     return p->tok.type == TOKEN_EOL || p->tok.type == TOKEN_DEDENT || p->tok.type == TOKEN_EOF;
 }
@@ -132,7 +132,7 @@ bool expect_line_end(Parser *p)
     return expect(p, TOKEN_EOL);
 }
 
-const char *token_type_name(TokenType type)
+char *token_type_name(TokenType type)
 {
     switch (type)
     {
