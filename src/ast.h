@@ -177,3 +177,5 @@ struct AstNode
     };
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
+
+#endif
