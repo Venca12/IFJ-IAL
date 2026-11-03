@@ -19,7 +19,8 @@ enable_testing()
 file(GLOB IFJ26_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_executable(ifj26 ${IFJ26_SOURCES}
-        src/parser.c)
+        src/parser.c
+        src/ast.c)
 target_include_directories(ifj26 PRIVATE src)
 
 # testy lexeru: z tests/test_lexer_int.c vznikne program test_lexer_int
