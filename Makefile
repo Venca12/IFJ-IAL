@@ -43,3 +43,11 @@ LEXER_TESTS = $(wildcard tests/test_lexer_*.c)
 
 format_lexer:
 	@clang-format --style=file -i src/lexer.c src/lexer.h $(LEXER_TESTS)
+
+test_linked_list: linked_list
+	@./linked_list; \
+	valgrind ./linked_list; \
+	rm -f linked_list
+
+linked_list: tests/test_linked_list.c src/linked_list.c src/linked_list.h
+	@$(CC) $(CFLAGS) -Isrc src/linked_list.c $< -o $@
