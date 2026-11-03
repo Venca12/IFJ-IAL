@@ -5,7 +5,6 @@
  *
  * @author Bartolomej Pechacek <240191>
  */
-#pragma once
 #include "linked_list.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -58,7 +57,7 @@ LinkedList* list_create_first(void* data)
     return list;
 }
 
-ListEntry* list_prepend(LinkedList* list, void* data)
+ListEntry* list_prepend(LinkedList** list, void* data)
 {
     if (data == NULL || list == NULL)
     {
@@ -72,43 +71,43 @@ ListEntry* list_prepend(LinkedList* list, void* data)
     }
 
     entry->data = data;
-    entry->position = list->length;
-    entry->next = list->head;
+    entry->position = (*list)->length;
+    entry->next = (*list)->head;
 
-    list->head = entry;
-    list->length++;
+    (*list)->head = entry;
+    (*list)->length++;
 
     return entry;
 }
 
-LinkedList* list_delete_first(LinkedList* list)
+void list_delete_first(LinkedList** list)
 {
     if (list == NULL)
     {
         fprintf(stderr, "ERROR: list_delete_first(): Invalid parameters passed to function.\n");
         exit(99);
     }
-    ListEntry* entry = list->head;
-    list->head = entry->next;
-    list->length--;
+    ListEntry* entry = (*list)->head;
+    (*list)->head = entry->next;
+    (*list)->length--;
     // TODO: free hash table
-    free(entry->data);
+    // free(entry->data);
     free(entry);
-
-    return list;
+    entry = NULL;
 }
 
-int list_delete_all(LinkedList* list)
+int list_delete_all(LinkedList** list)
 {
-    if (list == NULL)
+    if (list == NULL || *list == NULL)
     {
         fprintf(stderr, "ERROR: list_delete_all(): Invalid parameters passed to function.\n");
         exit(99);
     }
-    while (list->head != NULL)
+    while ((*list)->head != NULL)
     {
-        list = list_delete_first(list);
+        list_delete_first(list);
     }
-    free(list);
+    free(*list);
+    *list = NULL;
     return 0;
 }
