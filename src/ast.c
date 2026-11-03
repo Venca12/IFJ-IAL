@@ -6,6 +6,17 @@
  * @author David Vencalek <xvencad00>
  */
 
+#include "ast.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+static void out_of_memory(void)
+{
+    fputs("interni chyba: dosla pamet\n", stderr);
+    exit(99);
+}
+
 static char *copy_string(const char *s)
 {
     if (s == NULL)
