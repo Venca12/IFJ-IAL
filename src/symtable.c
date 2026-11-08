@@ -12,10 +12,6 @@
 #include <string.h>
 #include <math.h>
 
-//TODO: typova kontrola u prirazovani a vyrazu rovnou pri pridavani do symtable
-//TODO: check jestli byla promenna uz definovana, kolik parametru a jaky return type ma funkce
-//TODO: struct pro kazdy typ tokenu v tabulce
-
 Symtable* symtable_new()
 {
     Symtable *newSymtable = malloc(sizeof(Symtable));
@@ -76,6 +72,7 @@ static void symtable_copy_members(Symtable *src, Symtable *dst)
     {
         if (src->members[i].id != NULL)
         {
+            // rehash members to fit new table capacity
             unsigned tablePos = fnv_hash(src->members[i].id, strlen(src->members[i].id));
             dst->members[tablePos % dst->capacity] = src->members[i];
         }
@@ -94,21 +91,34 @@ static Symtable* symtable_grow(Symtable *symtable)
 
 void symtable_add_member(Symtable **symtable, SymtableMember newMember)
 {
+    SymtableMember redefinition_check = symtable_get_member(*symtable, newMember.id);
+
+    if (strcmp(newMember.id, redefinition_check.id) == 0)
+    {
+        fprintf(stderr, "Variable redefinition\n");
+        exit(4);
+    }
+
     if ((*symtable)->count >= (int)round((*symtable)->capacity * 0.7))
     {
         *symtable = symtable_grow(*symtable);
     }
+
     unsigned tablePos = fnv_hash(newMember.id, strlen(newMember.id));
+
     while ((*symtable)->members[tablePos % (*symtable)->capacity].id != NULL) // if there is a collision, move to next free index
     {
         tablePos++;
     }
+
     (*symtable)->members[tablePos % (*symtable)->capacity] = newMember;
     (*symtable)->members[tablePos % (*symtable)->capacity].id = malloc(sizeof(char) * (strlen(newMember.id) + 1));
+
     for (size_t i = 0; i <= strlen(newMember.id); i++)
     {
         (*symtable)->members[tablePos % (*symtable)->capacity].id[i] = newMember.id[i];
     }
+
     (*symtable)->count++;
 }
 
