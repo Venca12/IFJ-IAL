@@ -178,4 +178,35 @@ struct AstNode
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
 
+AstNode *ast_new(AstKind kind, int line);
+AstNode *ast_program(int line);
+AstNode *ast_fn_def(const char *name, bool isMain, int line);
+AstNode *ast_param(const char *name, AstNode *type, int line);
+AstNode *ast_type(DataType base, int line);
+AstNode *ast_block(int line);
+AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init, int line);
+AstNode *ast_assign(const char *name, AstNode *value, int line);
+AstNode *ast_return(AstNode *value, int line);
+AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, int line);
+AstNode *ast_while(AstNode *cond, AstNode *body, int line);
+AstNode *ast_for(const char *var, int line);
+AstNode *ast_call(const char *name, int line);
+AstNode *ast_lambda(int line);
+AstNode *ast_id(const char *name, int line);
+AstNode *ast_int_lit(long long value, int line);
+AstNode *ast_double_lit(double value, int line);
+AstNode *ast_string_lit(const char *value, int line);
+AstNode *ast_unit_lit(int line);
+AstNode *ast_bool_lit(bool value, int line);
+AstNode *ast_expr_raw(const char *text, int line);
+void ast_list_push(AstList *list, AstNode *node);
+void ast_free_all(void);
+bool ast_ends_with_block(const AstNode *node);
+const char *data_type_name(DataType type);
+void ast_print_type(FILE *out, const AstNode *type);
+void ast_print_double(FILE *out, double value);
+void ast_print_string(FILE *out, const char *s);
+void ast_print_tree(FILE *out, const AstNode *node);
+void ast_print_sexpr(FILE *out, const AstNode *node);
+
 #endif
