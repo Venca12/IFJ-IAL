@@ -11,6 +11,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#ifndef FNV_OFFSET
+#define FNV_OFFSET 2166136261
+#endif
+#ifndef FNV_PRIME
+#define FNV_PRIME 16777619
+#endif
 
 Symtable* symtable_new()
 {
@@ -47,17 +53,90 @@ void symtable_free(Symtable* symtable)
 }
 
 // Algorithm adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/
-static unsigned fnv_hash( void *key, int len ) // FNV-1 hash
+static unsigned computeHash( void *key, int len ) // FNV-1 hash
 {
+#ifdef USE_FNV
     unsigned char *p = key;
-    unsigned hash = 2166136261; // 32bit offset basis
+    unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
 
     for ( int i = 0; i < len; i++ )
     {
-        hash = ( hash * 16777619 ) ^ p[i]; // 32bit FNV prime
+        hash = ( hash * FNV_PRIME ) ^ p[i]; // 32bit FNV prime = 16777619
     }
 
     return hash;
+#elifdef USE_FNV1A
+    unsigned char *p = key;
+    unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
+
+    for ( int i = 0; i < len; i++ )
+    {
+        hash = ( hash ^ p[i] ) * FNV_PRIME; // 32bit FNV prime = 16777619
+    }
+
+    return hash;
+#elifdef USE_CRC
+    uint32_t crc = 0xffffffff;
+    size_t i = 0;
+    while (s[i] != '\0')
+    {
+        uint8_t byte = s[i];
+        crc = crc ^ byte;
+        for (uint8_t j = 8; j > 0; --j)
+        {
+            crc = (crc >> 1) ^ (0xEDB88320 & (-(crc & 1)));
+        }
+        i++;
+    }
+    return crc ^ 0xffffffff;
+#elifdef USE_MEIYAN
+    typedef uint32_t* P;
+    uint32_t h = 0x811c9dc5;
+    while (count >= 8) {
+        h = (h ^ ((((*(P)key) << 5) | ((*(P)key) >> 27)) ^ *(P)(key + 4))) * 0xad3e7;
+        count -= 8;
+        key += 8;
+    }
+#define tmp h = (h ^ *(uint16_t*)key) * 0xad3e7; key += 2;
+    if (count & 4) { tmp tmp }
+    if (count & 2) { tmp }
+    if (count & 1) { h = (h ^ *key) * 0xad3e7; }
+#undef tmp
+    return h ^ (h >> 16);
+#elifdef USE_MEIYAN2
+#define ROL(x, n) (((x) << (n)) | ((x) >> (32-(n))))
+    const unsigned PRIME = 709607;
+    unsigned hash32 = 2166136261;
+    const char *p = str;
+
+    // Idea comes from Igor Pavlov's 7zCRC, thanks.
+    /*
+        for(; wrdlen && ((unsigned)(ptrdiff_t)p&3); wrdlen -= 1, p++) {
+            hash32 = (hash32 ^ *p) * PRIME;
+        }
+    */
+    for(; len >= 2*sizeof(uint32_t); len -= 2*sizeof(uint32_t), p += 2*sizeof(uint32_t)) {
+        hash32 = (hash32 ^ (ROL(*(uint32_t *)p,5)^*(uint32_t *)(p+4))) * PRIME;
+    }
+    // Cases: 0,1,2,3,4,5,6,7
+    if (len & sizeof(uint32_t)) {
+        //		hash32 = (hash32 ^ *(uint32_t*)p) * PRIME;
+        //		p += sizeof(uint32_t);
+        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+        p += sizeof(uint16_t);
+        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+        p += sizeof(uint16_t);
+    }
+    if (len & sizeof(uint16_t)) {
+        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+        p += sizeof(uint16_t);
+    }
+    if (len & 1)
+        hash32 = (hash32 ^ *p) * PRIME;
+
+    return hash32 ^ (hash32 >> 16);
+#undef ROL
+#endif
 }
 
 static void symtable_copy_members(Symtable *src, Symtable *dst)
