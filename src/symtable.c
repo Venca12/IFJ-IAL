@@ -91,9 +91,9 @@ static Symtable* symtable_grow(Symtable *symtable)
 
 void symtable_add_member(Symtable **symtable, SymtableMember newMember)
 {
-    SymtableMember redefinition_check = symtable_get_member(*symtable, newMember.id);
+    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id);
 
-    if (strcmp(newMember.id, redefinition_check.id) == 0)
+    if (strcmp(newMember.id, redefinition_check->id) == 0)
     {
         fprintf(stderr, "Variable redefinition\n");
         exit(4);
