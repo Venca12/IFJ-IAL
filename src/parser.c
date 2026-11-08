@@ -7,6 +7,7 @@
  */
 
 #include "parser.h"
+#include "ast.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +23,14 @@ bool expect(Parser *p, TokenType type);
 bool at_line_end(Parser *p);
 bool expect_line_end(Parser *p);
 char *token_type_name(TokenType type);
+
+AstNode *parse_program(Parser *p);
+AstNode *parse_fn_def(Parser *p);
+AstNode *parse_param(Parser *p);
+AstNode *parse_type(Parser *p);
+bool parse_paren_list(Parser *p, AstNode *(*parseItem)(Parser *p), AstList *out);
+AstNode *parse_block(Parser *p);
+AstNode *parse_stmt(Parser *p);
 
 void token_fprint(FILE *out, Token *tok);
 
@@ -220,4 +229,222 @@ char *token_type_name(TokenType type)
         return "ERROR";
     }
     return "?";
+}
+
+AstNode *parse_program(Parser *p)
+{
+    const unsigned int line = p->tok.line;
+    if (!expect(p, TOKEN_KW_IMPORT))
+    {
+        return NULL;
+    }
+    if (p->tok.type != TOKEN_IDENTIFIER || strcmp(p->tok.value.text, "ifj26") != 0)
+    {
+        parser_error(p, 2, "prolog musi byt import ifj26.*");
+        return NULL;
+    }
+    parser_next(p);
+    if (!expect(p, TOKEN_DOT) || !expect(p, TOKEN_STAR) || !expect_line_end(p))
+    {
+        return NULL;
+    }
+    AstNode *program = ast_program(line);
+    while (p->tok.type != TOKEN_EOF)
+    {
+        AstNode *fn = parse_fn_def(p);
+        if (fn == NULL)
+        {
+            return NULL;
+        }
+        ast_list_push(&program->program.fns, fn);
+    }
+    return program;
+}
+
+AstNode *parse_fn_def(Parser *p)
+{
+    unsigned int line = p->tok.line;
+    bool isMain = accept(p, TOKEN_MAIN);
+    if (isMain == true)
+    {
+        accept(p, TOKEN_EOL);
+    }
+    if (!expect(p, TOKEN_KW_DEF))
+    {
+        return NULL;
+    }
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER))
+    {
+        return NULL;
+    }
+
+    AstNode *fn = ast_fn_def(name.value.text, isMain, line);
+    if (!parse_paren_list(p, parse_param, &fn->fnDef.params))
+    {
+        return NULL;
+    }
+    if (accept(p, TOKEN_COLON))
+    {
+        fn->fnDef.retType = parse_type(p);
+        if (fn->fnDef.retType == NULL)
+        {
+            return NULL;
+        }
+    }
+    if (!expect(p, TOKEN_ASSIGN))
+    {
+        return NULL;
+    }
+    if (accept(p, TOKEN_EOL) == true)
+    {
+        fn->fnDef.body = parse_block(p);
+        if (fn->fnDef.body == NULL)
+        {
+            return NULL;
+        }
+    }
+    else
+    {
+        fn->fnDef.body = parse_value(p);
+        if (fn->fnDef.body == NULL)
+        {
+            return NULL;
+        }
+        if (!ast_ends_with_block(fn->fnDef.body) && !expect_line_end(p))
+        {
+            return NULL;
+        }
+    }
+    return fn;
+}
+
+AstNode *parse_param(Parser *p)
+{
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER) || !expect(p, TOKEN_COLON))
+    {
+        return NULL;
+    }
+    AstNode *type = parse_type(p);
+    if (type == NULL)
+    {
+        return NULL;
+    }
+    return ast_param(name.value.text, type, name.line);
+}
+
+AstNode *parse_type(Parser *p)
+{
+    int line = p->tok.line;
+    DataType typ = 0;
+    switch (p->tok.type)
+    {
+    case TOKEN_KW_INT:
+        typ = TYPE_INT;
+        break;
+    case TOKEN_KW_DOUBLE:
+        typ = TYPE_DOUBLE;
+        break;
+    case TOKEN_KW_STRING:
+        typ = TYPE_STRING;
+        break;
+    case TOKEN_KW_UNIT:
+        typ = TYPE_UNIT;
+        break;
+    case TOKEN_KW_BOOLEAN:
+        typ = TYPE_BOOLEAN;
+        break;
+    case TOKEN_LEFT_PAREN:
+        return parse_func_type(p);
+        break;
+    default:
+        parser_error(p, 2, "ocekavan typ");
+        return NULL;
+        break;
+    }
+    parser_next(p);
+    return ast_type(typ, line);
+}
+
+bool parse_paren_list(Parser *p, AstNode *(*parseItem)(Parser *p), AstList *out)
+{
+    if (!expect(p, TOKEN_LEFT_PAREN))
+    {
+        return false;
+    }
+    while (p->tok.type != TOKEN_RIGHT_PAREN)
+    {
+        AstNode *item = parseItem(p);
+        if (item == NULL)
+        {
+            return false;
+        }
+        ast_list_push(out, item);
+        unsigned int commaLine = p->tok.line;
+        if (accept(p, TOKEN_COMMA) == false)
+        {
+            break;
+        }
+        if (p->tok.type == TOKEN_RIGHT_PAREN && p->tok.line == commaLine)
+        {
+            parser_error(p, 2, "koncova carka jen pred ')' na novem radku");
+            return false;
+        }
+    }
+    return expect(p, TOKEN_RIGHT_PAREN);
+}
+
+AstNode *parse_block(Parser *p)
+{
+    int line = p->tok.line;
+    if (!expect(p, TOKEN_INDENT))
+    {
+        return NULL;
+    }
+    AstNode *block = ast_block(line);
+    do
+    {
+        AstNode *stmt = parse_stmt(p);
+        if (stmt == NULL)
+        {
+            return NULL;
+        }
+        ast_list_push(&block->block.stmts, stmt);
+    } while (p->tok.type != TOKEN_DEDENT);
+    if (!expect(p, TOKEN_DEDENT))
+    {
+        return NULL;
+    }
+    return block;
+}
+
+AstNode *parse_stmt(Parser *p)
+{
+    if (p->tok.type == TOKEN_MINUS || p->tok.type == TOKEN_PLUS || p->tok.type == TOKEN_STAR ||
+        p->tok.type == TOKEN_DIVIDE || p->tok.type == TOKEN_LESS || p->tok.type == TOKEN_LESS_EQUAL ||
+        p->tok.type == TOKEN_GREATER || p->tok.type == TOKEN_GREATER_EQUAL || p->tok.type == TOKEN_EQUAL ||
+        p->tok.type == TOKEN_NOT_EQUAL || p->tok.type == TOKEN_AND || p->tok.type == TOKEN_OR)
+    {
+        parser_error(p, 2, "radek nesmi zacinat operatorem");
+        return NULL;
+    }
+    AstNode *stmt = parse_line(p);
+    if (stmt == NULL)
+    {
+        return NULL;
+    }
+    if (ast_ends_with_block(stmt))
+    {
+        return stmt;
+    }
+    if (accept(p, TOKEN_SEMICOLON) && p->tok.type != TOKEN_EOL)
+    {
+        return stmt;
+    }
+    if (!expect_line_end(p))
+    {
+        return NULL;
+    }
+    return stmt;
 }
