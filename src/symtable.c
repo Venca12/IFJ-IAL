@@ -93,7 +93,7 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
 {
     SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id);
 
-    if (strcmp(newMember.id, redefinition_check->id) == 0)
+    if (redefinition_check != NULL)
     {
         fprintf(stderr, "Variable redefinition\n");
         exit(4);
@@ -126,16 +126,21 @@ SymtableMember* symtable_get_member(Symtable *symtable, char *id)
 {
     unsigned tablePos = fnv_hash(id, strlen(id));
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
-    if (p == NULL)
+    if (p->id == NULL)
     {
         return NULL;
     }
-    while (strcmp(p->id, id) != 0) // if the index does not contain member with matching key, search rest of the table
+
+    for (int i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
     {
+        if (strcmp(p->id, id) == 0)
+        {
+            return p;
+        }
         tablePos++;
         p = &symtable->members[tablePos % symtable->capacity];
     }
-    return p;
+    return NULL;
 }
 
 Symtable * symtable_new_custom(const int capacity)

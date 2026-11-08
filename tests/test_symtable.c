@@ -6,7 +6,7 @@
  * @author Klara Venhodova <240226>
  */
 
-#include "symtable.h"
+#include "../src/symtable.h"
 #include "assert.h"
 #include <stddef.h>
 #include <stdlib.h>
@@ -43,14 +43,14 @@ int main()
     assert(symtable->capacity == TESTING_CAPACITY);
     assert(symtable->count == 0);
 
-    printf("symtable_new innit OK\n");
+    printf("symtable_new init OK\n");
 
     assert(symtable->members != NULL);
     for (int i = 0; i < TESTING_CAPACITY; i++)
     {
         assert(symtable->members[i].id == NULL);
     }
-    printf("symtable_new innit members OK\n");
+    printf("symtable_new init members OK\n");
 
     // testing symtable_add
     symtable_add_member(&symtable, testingMembers[0]);
