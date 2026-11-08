@@ -191,3 +191,115 @@ AstNode *ast_expr_raw(const char *text, int line)
     node->exprRaw.text = copy_string(text != NULL ? text : "");
     return node;
 }
+
+void ast_list_push(AstList *list, AstNode *node)
+{
+    if (list->count == list->cap)
+    {
+        size_t newCap = list->cap == 0 ? 4 : list->cap * 2;
+        AstNode **items = realloc(list->items, newCap * sizeof *items);
+        if (items == NULL)
+        {
+            out_of_memory();
+        }
+        list->items = items;
+        list->cap = newCap;
+    }
+    list->items[list->count] = node;
+    list->count++;
+}
+
+void ast_free_all(void)
+{
+    AstNode *node = allNodes;
+    while (node != NULL)
+    {
+        AstNode *next = node->allocNext;
+        switch (node->kind)
+        {
+        case AST_PROGRAM:
+            free(node->program.fns.items);
+            break;
+        case AST_FN_DEF:
+            free(node->fnDef.name);
+            free(node->fnDef.params.items);
+            break;
+        case AST_PARAM:
+            free(node->param.name);
+            break;
+        case AST_TYPE:
+            free(node->type.params.items);
+            break;
+        case AST_BLOCK:
+            free(node->block.stmts.items);
+            break;
+        case AST_VAR_DEF:
+            free(node->varDef.name);
+            break;
+        case AST_ASSIGN:
+            free(node->assign.name);
+            break;
+        case AST_FOR:
+            free(node->forStmt.var);
+            free(node->forStmt.guards.items);
+            break;
+        case AST_CALL:
+            free(node->call.name);
+            free(node->call.args.items);
+            break;
+        case AST_LAMBDA:
+            free(node->lambda.params.items);
+            break;
+        case AST_ID:
+            free(node->id.name);
+            break;
+        case AST_STRING_LIT:
+            free(node->stringLit.value);
+            break;
+        case AST_EXPR_RAW:
+            free(node->exprRaw.text);
+            break;
+        default:
+            break;
+        }
+        free(node);
+        node = next;
+    }
+    allNodes = NULL;
+}
+
+bool ast_ends_with_block(const AstNode *node)
+{
+    if (node == NULL)
+    {
+        return false;
+    }
+    switch (node->kind)
+    {
+    case AST_BLOCK:
+        return true;
+    case AST_IF:
+        if (node->ifStmt.elseBranch != NULL)
+        {
+            return ast_ends_with_block(node->ifStmt.elseBranch);
+        }
+        else
+        {
+            return ast_ends_with_block(node->ifStmt.thenBranch);
+        }
+    case AST_WHILE:
+        return ast_ends_with_block(node->whileStmt.body);
+    case AST_FOR:
+        return ast_ends_with_block(node->forStmt.body);
+    case AST_LAMBDA:
+        return ast_ends_with_block(node->lambda.body);
+    case AST_VAR_DEF:
+        return ast_ends_with_block(node->varDef.init);
+    case AST_ASSIGN:
+        return ast_ends_with_block(node->assign.value);
+    case AST_RETURN:
+        return ast_ends_with_block(node->ret.value);
+    default:
+        return false;
+    }
+}
