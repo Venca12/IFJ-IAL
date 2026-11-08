@@ -10,7 +10,7 @@ HDRS    = $(wildcard $(SRC_DIR)/*.h)
 
 build: $(TARGET)
 $(TARGET): $(SRCS) $(HDRS)
-	$(CC) $(CFLAGS) $(SRCS) -o $@
+	$(CC) $(CFLAGS) $(SRCS) -o $@ -lm
 
 format:
 	clang-format --style=file -i $(SRCS) $(HDRS)
@@ -43,3 +43,11 @@ LEXER_TESTS = $(wildcard tests/test_lexer_*.c)
 
 format_lexer:
 	@clang-format --style=file -i src/lexer.c src/lexer.h $(LEXER_TESTS)
+
+test_symtable: symtable
+	@./symtable; \
+	valgrind ./symtable --leak-check=full; \
+	rm -f symtable
+
+symtable: tests/test_symtable.c src/symtable.c src/symtable.h
+	@$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o $@ -lm

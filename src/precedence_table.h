@@ -4,14 +4,14 @@
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
- * @date 31.10.2026
  */
 
+#ifndef PREC_TABLE_H
+#define PREC_TABLE_H
 /**
  * @brief enum of operators used for precedence table parsing
  */
-#pragma once
-const enum precedenceOperator
+typedef const enum
 {
     PREC_PLUS,
     PREC_MINUS,
@@ -30,14 +30,14 @@ const enum precedenceOperator
     PREC_LEFT_PAREN,
     PREC_RIGHT_PAREN,
     PREC_EXPRESSION
-};
+}PrecedenceOperator;
 
 /**
  * @brief 2D array representing the precedence table
  */
 static const char precedenceTable[17][17]
 {
-    //+  -    *    /   <   >  <=   >=  == !=  &&  ||   !   i   (   )   $
+//   +   -    *    /   <   >   <=  >= ==  !=  &&  ||   !   i   (   )   $
 {'>','>', '<', '<','>','>','>','>','>','>','>','>','<','<','<','>','>'}, // +
 {'>','>', '<', '<','>','>','>','>','>','>','>','>','<','<','<','>','>'}, // -
 {'>','>', '>', '>','>','>','>','>','>','>','>','>','<','<','<','>','>'}, // *
@@ -56,3 +56,5 @@ static const char precedenceTable[17][17]
 {'>','>', '>', '>','>','>','>','>','>','>','>','>','>','','','>','>'  }, // (
 {'<','<', '<', '<','<','<','<','<','<','<','<','<','<','<','<','',''  }  // $
 };
+
+#endif
