@@ -46,18 +46,22 @@ void symtable_free(Symtable* symtable)
     free(symtable);
 }
 
-// Algorithm adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/
-static unsigned fnv_hash( void *key, int len ) // FNV-1 hash
+// Algorithm adapted from: https://github.com/exebook/hashdict.c
+static unsigned meiyan_hash( char *key, int len )
 {
-    unsigned char *p = key;
-    unsigned hash = 2166136261; // 32bit offset basis
-
-    for ( int i = 0; i < len; i++ )
-    {
-        hash = ( hash * 16777619 ) ^ p[i]; // 32bit FNV prime
+    typedef uint32_t* P;
+    uint32_t h = 2166136261;
+    while (len >= 8) {
+        h = (h ^ ((((*(P)key) << 5) | ((*(P)key) >> 27)) ^ *(P)(key + 4))) * 709607;
+        len -= 8;
+        key += 8;
     }
-
-    return hash;
+#define tmp h = (h ^ *(uint16_t*)key) * 709607; key += 2;
+    if (len & 4) { tmp tmp }
+    if (len & 2) { tmp }
+    if (len & 1) { h = (h ^ *key) * 709607; }
+#undef tmp
+    return h ^ (h >> 16);
 }
 
 static void symtable_copy_members(Symtable *src, Symtable *dst)
@@ -73,7 +77,11 @@ static void symtable_copy_members(Symtable *src, Symtable *dst)
         if (src->members[i].id != NULL)
         {
             // rehash members to fit new table capacity
-            unsigned tablePos = fnv_hash(src->members[i].id, strlen(src->members[i].id));
+            unsigned tablePos = meiyan_hash(src->members[i].id, strlen(src->members[i].id));
+            while (dst->members[tablePos % dst->capacity].id != NULL) // if there is a collision, move to next free index
+            {
+                tablePos++;
+            }
             dst->members[tablePos % dst->capacity] = src->members[i];
         }
     }
@@ -104,7 +112,7 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
         *symtable = symtable_grow(*symtable);
     }
 
-    unsigned tablePos = fnv_hash(newMember.id, strlen(newMember.id));
+    unsigned tablePos = meiyan_hash(newMember.id, strlen(newMember.id));
 
     while ((*symtable)->members[tablePos % (*symtable)->capacity].id != NULL) // if there is a collision, move to next free index
     {
@@ -124,19 +132,21 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
 
 SymtableMember* symtable_get_member(Symtable *symtable, char *id)
 {
-    unsigned tablePos = fnv_hash(id, strlen(id));
+    unsigned tablePos = meiyan_hash(id, strlen(id));
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
-    if (p->id == NULL)
-    {
-        return NULL;
-    }
+
 
     for (int i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
     {
+        if (p->id == NULL)
+        {
+            return NULL;
+        }
         if (strcmp(p->id, id) == 0)
         {
             return p;
         }
+
         tablePos++;
         p = &symtable->members[tablePos % symtable->capacity];
     }
