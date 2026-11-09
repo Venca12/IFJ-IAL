@@ -18,7 +18,9 @@
 int main()
 {
     HashType hashType = FNV1;
-
+    int collisionCount = 0;
+    uint64_t fnvOffset = 2166136261;
+    uint64_t fnvPrime = 16777619;
     Symtable *symtable = symtable_new_custom(TESTING_CAPACITY);
     SymtableMember testingMembers[3];
     printf("creating test symtable OK\n");
@@ -55,7 +57,7 @@ int main()
     printf("symtable_new init members OK\n");
 
     // testing symtable_add
-    symtable_add_member(&symtable, testingMembers[0], hashType);
+    symtable_add_member(&symtable, testingMembers[0], hashType, &collisionCount, fnvOffset, fnvPrime);
 
     assert(strcmp(symtable->members[0].id, testingMembers[0].id) == 0);
     printf("symtable_add new member id OK\n");
@@ -64,15 +66,15 @@ int main()
     printf("symtable_add count increase OK\n");
 
     // testing symtable_get
-    SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashType);
+    SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashType, fnvOffset, fnvPrime);
 
     assert(strcmp(symtable->members[0].id, tempMember->id) == 0);
     printf("symtable_find OK\n");
 
     // testing symtable_grow
-    symtable_add_member(&symtable, testingMembers[1], hashType);
-    SymtableMember *tempMember1 = symtable_get_member(symtable, testingMembers[0].id, hashType);
-    SymtableMember *tempMember2 = symtable_get_member(symtable, testingMembers[1].id, hashType);
+    symtable_add_member(&symtable, testingMembers[1], hashType, &collisionCount, fnvOffset, fnvPrime);
+    SymtableMember *tempMember1 = symtable_get_member(symtable, testingMembers[0].id, hashType, fnvOffset, fnvPrime);
+    SymtableMember *tempMember2 = symtable_get_member(symtable, testingMembers[1].id, hashType, fnvOffset, fnvPrime);
 
     assert(symtable->count == 2);
     assert(tempMember1->id != NULL);
@@ -95,9 +97,10 @@ int main()
     for (int i = 0; i < 4; i++)
     {
         Symtable *symtable = symtable_new();
+        collisionCount = 0;
 
         // testing symtable_add
-        symtable_add_member(&symtable, testingMembers[0], hashTypes[i]);
+        symtable_add_member(&symtable, testingMembers[0], hashTypes[i], &collisionCount, fnvOffset, fnvPrime);
 
         // assert(strcmp(symtable->members[0].id, testingMembers[0].id) == 0);
         // printf("symtable_add new member id OK\n");
@@ -106,11 +109,11 @@ int main()
         printf("symtable_add count increase OK\n");
 
         // testing symtable_get
-        SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashTypes[i]);
+        SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashTypes[i], fnvOffset, fnvPrime);
 
         assert(strcmp(testingMembers[0].id, tempMember->id) == 0);
         printf("symtable_find OK\n");
-
+        printf("collision count = %d\n", collisionCount);
         symtable_free(symtable);
     }
 

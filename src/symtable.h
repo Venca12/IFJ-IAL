@@ -14,7 +14,7 @@
 #endif
 
 #include <stdbool.h>
-
+#include <stdint.h>
 typedef enum DataType
 {
     TYPE_NONE,    ///< type not known yet – for semantic analysis (an omitted type is a NULL pointer in the AST)
@@ -93,8 +93,8 @@ void symtable_free(Symtable* symtable);
 /**
  * @brief adds new member to symtable and grows it to 2x the previous capacity if needed
  */
-void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse);
-SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse);
+void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse, int* collisionCount, uint64_t fnvOffset, uint64_t fnvPrime);
+SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime);
 /**
  * @brief initialise new symbol table with custom capacity, used when growing the table
  */

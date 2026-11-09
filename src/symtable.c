@@ -11,12 +11,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
-#ifndef FNV_OFFSET
-#define FNV_OFFSET 2166136261
-#endif
-#ifndef FNV_PRIME
-#define FNV_PRIME 16777619
-#endif
 
 Symtable* symtable_new()
 {
@@ -53,18 +47,18 @@ void symtable_free(Symtable* symtable)
 }
 
 // Algorithm adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/
-static unsigned computeHash( char *key, int len, HashType hashToUse ) // FNV-1 hash
+static uint64_t computeHash( char *key, int len, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime ) // FNV-1 hash
 {
     switch (hashToUse)
     {
     case FNV1:
     {
         char *p = key;
-        unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
+        uint64_t hash = fnvOffset; // 32bit offset basis = 2166136261
 
         for ( int i = 0; i < len; i++ )
         {
-            hash = ( hash * FNV_PRIME ) ^ p[i]; // 32bit FNV prime = 16777619
+            hash = ( hash * fnvPrime ) ^ p[i]; // 32bit FNV prime = 16777619
         }
 
         return hash;
@@ -72,11 +66,11 @@ static unsigned computeHash( char *key, int len, HashType hashToUse ) // FNV-1 h
     case FNV1a:
     {
         char *p = key;
-        unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
+        uint64_t hash = fnvOffset; // 32bit offset basis = 2166136261
 
         for ( int i = 0; i < len; i++ )
         {
-            hash = ( hash ^ p[i] ) * FNV_PRIME; // 32bit FNV prime = 16777619
+            hash = ( hash ^ p[i] ) * fnvPrime; // 32bit FNV prime = 16777619
         }
 
         return hash;
@@ -154,7 +148,7 @@ static unsigned computeHash( char *key, int len, HashType hashToUse ) // FNV-1 h
     } // end switch
 }
 
-static void symtable_copy_members(Symtable *src, Symtable *dst, HashType hashToUse)
+static void symtable_copy_members(Symtable *src, Symtable *dst, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime)
 {
     if (src == NULL || dst == NULL)
     {
@@ -167,25 +161,31 @@ static void symtable_copy_members(Symtable *src, Symtable *dst, HashType hashToU
         if (src->members[i].id != NULL)
         {
             // rehash members to fit new table capacity
-            unsigned tablePos = computeHash(src->members[i].id, strlen(src->members[i].id), hashToUse);
+            unsigned tablePos = computeHash(src->members[i].id, strlen(src->members[i].id), hashToUse, fnvOffset, fnvPrime);
+
+            while (dst->members[tablePos % dst->capacity].id != NULL) // if there is a collision, move to next free index
+            {
+                tablePos++;
+            }
+
             dst->members[tablePos % dst->capacity] = src->members[i];
         }
     }
     dst->count = src->count;
 }
 
-static Symtable* symtable_grow(Symtable *symtable, HashType hashToUse)
+static Symtable* symtable_grow(Symtable *symtable, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime)
 {
     Symtable* newSymtable = symtable_new_custom(symtable->capacity * 2); // create new symtable with double the previous capacity
-    symtable_copy_members(symtable, newSymtable, hashToUse); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
+    symtable_copy_members(symtable, newSymtable, hashToUse, fnvOffset, fnvPrime); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
     free(symtable->members);
     free(symtable); // destroy old table
     return newSymtable;
 }
 
-void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse)
+void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse, int* collisionCount, uint64_t fnvOffset, uint64_t fnvPrime)
 {
-    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id, hashToUse);
+    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id, hashToUse, fnvOffset, fnvPrime);
 
     if (redefinition_check != NULL)
     {
@@ -195,14 +195,15 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType
 
     if ((*symtable)->count >= (int)round((*symtable)->capacity * 0.7))
     {
-        *symtable = symtable_grow(*symtable, hashToUse);
+        *symtable = symtable_grow(*symtable, hashToUse, fnvOffset, fnvPrime);
     }
 
-    unsigned tablePos = computeHash(newMember.id, strlen(newMember.id), hashToUse);
+    unsigned tablePos = computeHash(newMember.id, strlen(newMember.id), hashToUse, fnvOffset, fnvPrime);
 
     while ((*symtable)->members[tablePos % (*symtable)->capacity].id != NULL) // if there is a collision, move to next free index
     {
         tablePos++;
+        (*collisionCount)++;
     }
 
     (*symtable)->members[tablePos % (*symtable)->capacity] = newMember;
@@ -216,9 +217,9 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType
     (*symtable)->count++;
 }
 
-SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse)
+SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime)
 {
-    unsigned tablePos = computeHash(id, strlen(id), hashToUse);
+    unsigned tablePos = computeHash(id, strlen(id), hashToUse, fnvOffset, fnvPrime);
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
     if (p->id == NULL)
     {
