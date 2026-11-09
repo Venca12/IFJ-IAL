@@ -53,4 +53,14 @@ symtable: tests/test_symtable.c src/symtable.c src/symtable.h
 	@$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o $@ -lm
 
 stresstest_symtable:  tests/test_symtable_stress.c src/symtable.c src/symtable.h
-	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o $@ -lm
+	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o test300k -lm -DTEST_FILENAME=\"test_files/consolidated_identifiers_all_no_dups.csv\"; \
+	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o test30k -lm -DTEST_FILENAME=\"test_files/consolidated_identifiers_all_no_dups_30k.csv\"; \
+	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o test3k -lm -DTEST_FILENAME=\"test_files/consolidated_identifiers_all_no_dups_3k.csv\"; \
+	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o test300 -lm -DTEST_FILENAME=\"test_files/consolidated_identifiers_all_no_dups_300.csv\"
+
+run_stress: stresstest_symtable
+	./test300k; \
+	./test30k; \
+	./test3k; \
+	./test300; \
+	rm -f ./test300k ./test30k ./test3k ./test300

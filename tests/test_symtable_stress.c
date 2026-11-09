@@ -69,10 +69,11 @@ int main(void)
             clock_t start, end;
             start = clock();
             int count = test(testFile, hashTypes[i], fnvOffset, fnvPrime, &collisionCount);
+            rewind(testFile);
             for (int k = 0; k < 5; k++)
             {
-                rewind(testFile);
                 test(testFile, hashTypes[i], fnvOffset, fnvPrime, &collisionCount);
+                rewind(testFile);
             }
             end = clock();
             double avgTime = ((end - start) / (double)CLOCKS_PER_SEC) / 5.0;
@@ -89,10 +90,11 @@ int main(void)
         clock_t start,end;
         start = clock();
         int count = test(testFile, hashTypes[i], offsets[0], primes[0], &collisionCount);
+        rewind(testFile);
         for (int k = 0; k < 5; k++)
         {
-            rewind(testFile);
             test(testFile, hashTypes[i], offsets[0], primes[0], &collisionCount);
+            rewind(testFile);
         }
         end = clock();
         double avgTime = ((end - start) / (double)CLOCKS_PER_SEC) / 5.0;
