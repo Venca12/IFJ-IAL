@@ -8,12 +8,12 @@
 
 #include "parser.h"
 #include "ast.h"
+#include "expr.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 bool at_word(Parser *p, char *word);
-void parser_error(Parser *p, int code, char *msg);
 Token fetch(Parser *p);
 void keep_token(Parser *p, Token t);
 void release_tokens(Parser *p);
@@ -48,14 +48,12 @@ AstNode *parse_func_type(Parser *p);
 AstNode *parse_lambda(Parser *p);
 AstNode *parser_parse_lambda(Parser *p);
 
-void token_fprint(FILE *out, Token *tok);
-
 bool at_word(Parser *p, char *word)
 {
     return p->tok.type == TOKEN_IDENTIFIER && strcmp(p->tok.value.text, word) == 0;
 }
 
-void parser_error(Parser *p, int code, char *msg)
+void parser_error(Parser *p, const int code, const char *msg)
 {
     if (p->error == 0)
     {
@@ -243,6 +241,24 @@ char *token_type_name(TokenType type)
         return "EOF";
     case TOKEN_ERROR:
         return "ERROR";
+    case TOKEN_KW_BOOLEAN:
+        return "Boolean";
+    case TOKEN_KW_FOR:
+        return "for";
+    case TOKEN_KW_TRUE:
+        return "true";
+    case TOKEN_KW_FALSE:
+        return "false";
+    case TOKEN_NOT:
+        return "!";
+    case TOKEN_AND:
+        return "&&";
+    case TOKEN_OR:
+        return "||";
+    case TOKEN_LEFT_ARROW:
+        return "<-";
+    case TOKEN_ARROW:
+        return "=>";
     }
     return "?";
 }
