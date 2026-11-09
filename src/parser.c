@@ -31,6 +31,14 @@ AstNode *parse_type(Parser *p);
 bool parse_paren_list(Parser *p, AstNode *(*parseItem)(Parser *p), AstList *out);
 AstNode *parse_block(Parser *p);
 AstNode *parse_stmt(Parser *p);
+AstNode *parse_rhs(Parser *p);
+AstNode *parse_var_def(Parser *p);
+AstNode *parse_assign(Parser *p);
+bool at_value_start(const Parser *p);
+AstNode *parse_return(Parser *p);
+AstNode *parse_call(Parser *p);
+AstNode *parse_if(Parser *p, bool asValue);
+AstNode *parse_while(Parser *p);
 
 void token_fprint(FILE *out, Token *tok);
 
@@ -447,4 +455,178 @@ AstNode *parse_stmt(Parser *p)
         return NULL;
     }
     return stmt;
+}
+
+AstNode *parse_rhs(Parser *p)
+{
+    if (accept(p, TOKEN_EOL))
+    {
+        return parse_block(p);
+    }
+    return parse_value(p);
+}
+
+AstNode *parse_var_def(Parser *p)
+{
+    int line = p->tok.line;
+    bool isVar = (p->tok.type == TOKEN_KW_VAR);
+    parser_next(p);
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER))
+    {
+        return NULL;
+    }
+    AstNode *type = NULL;
+    if (accept(p, TOKEN_COLON) == true)
+    {
+        type = parse_type(p);
+        if (type == NULL)
+        {
+            return NULL;
+        }
+    }
+    if (!expect(p, TOKEN_ASSIGN))
+    {
+        return NULL;
+    }
+    AstNode *init = parse_rhs(p);
+    if (init == NULL)
+    {
+        return NULL;
+    }
+    return ast_var_def(name.value.text, isVar, type, init, line);
+}
+
+AstNode *parse_assign(Parser *p)
+{
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER) || !expect(p, TOKEN_ASSIGN))
+    {
+        return NULL;
+    }
+    AstNode *value = parse_rhs(p);
+    if (value == NULL)
+    {
+        return NULL;
+    }
+    return ast_assign(name.value.text, value, name.line);
+}
+
+bool at_value_start(const Parser *p)
+{
+    switch (p->tok.type)
+    {
+    case TOKEN_KW_IF:
+    case TOKEN_LEFT_PAREN:
+    case TOKEN_IDENTIFIER:
+    case TOKEN_NUMBER_INT:
+    case TOKEN_NUMBER_DOUBLE:
+    case TOKEN_STRING:
+    case TOKEN_KW_TRUE:
+    case TOKEN_KW_FALSE:
+    case TOKEN_NOT:
+    case TOKEN_MINUS:
+        return true;
+    default:
+        return false;
+    }
+}
+
+AstNode *parse_return(Parser *p)
+{
+    int line = p->tok.line;
+    if (!expect(p, TOKEN_KW_RETURN))
+    {
+        return NULL;
+    }
+    if (!at_value_start(p))
+    {
+        return ast_return(NULL, line);
+    }
+    AstNode *value = parse_value(p);
+    if (value == NULL)
+    {
+        return NULL;
+    }
+    return ast_return(value, line);
+}
+
+AstNode *parse_call(Parser *p)
+{
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER))
+    {
+        return NULL;
+    }
+    AstNode *call = ast_call(name.value.text, name.line);
+    if (parse_paren_list(p, parse_value, &call->call.args) == false)
+    {
+        return NULL;
+    }
+    return call;
+}
+
+AstNode *parse_if(Parser *p, bool asValue)
+{
+    int line = p->tok.line;
+    if (!expect(p, TOKEN_KW_IF))
+    {
+        return NULL;
+    }
+    AstNode *cond = expr_parse(p);
+    if (cond == NULL || !expect(p, TOKEN_KW_THEN))
+    {
+        return NULL;
+    }
+    AstNode *thenBranch = parse_body(p);
+    if (thenBranch == NULL)
+    {
+        return NULL;
+    }
+    if (p->tok.type == TOKEN_EOL && p->nextTok.type == TOKEN_KW_ELSE)
+    {
+        parser_next(p);
+    }
+    AstNode *elseBranch = NULL;
+    if (accept(p, TOKEN_KW_ELSE))
+    {
+        if (p->tok.type == TOKEN_KW_IF)
+        {
+            elseBranch = parse_if(p, asValue);
+        }
+        else
+        {
+            elseBranch = parse_body(p);
+        }
+        if (elseBranch == NULL)
+        {
+            return NULL;
+        }
+    }
+    else if (asValue)
+    {
+        parser_error(p, 2, "if jako vyraz musi mit else");
+        return NULL;
+    }
+    return ast_if(cond, thenBranch, elseBranch, line);
+}
+
+AstNode *parse_while(Parser *p)
+{
+    int line = p->tok.line;
+    if (!expect(p, TOKEN_KW_WHILE))
+    {
+        return NULL;
+    }
+    AstNode *cond = expr_parse(p);
+    if (cond == NULL || !expect(p, TOKEN_KW_DO))
+    {
+        return NULL;
+    }
+    AstNode *body = parse_body(p);
+    if (body == NULL)
+    {
+        return NULL;
+    }
+    return ast_while(cond, body, line);
 }
