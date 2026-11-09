@@ -53,93 +53,108 @@ void symtable_free(Symtable* symtable)
 }
 
 // Algorithm adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/
-static unsigned computeHash( void *key, int len ) // FNV-1 hash
+static unsigned computeHash( char *key, int len, HashType hashToUse ) // FNV-1 hash
 {
-#ifdef USE_FNV
-    unsigned char *p = key;
-    unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
-
-    for ( int i = 0; i < len; i++ )
+    switch (hashToUse)
     {
-        hash = ( hash * FNV_PRIME ) ^ p[i]; // 32bit FNV prime = 16777619
-    }
-
-    return hash;
-#elifdef USE_FNV1A
-    unsigned char *p = key;
-    unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
-
-    for ( int i = 0; i < len; i++ )
+    case FNV1:
     {
-        hash = ( hash ^ p[i] ) * FNV_PRIME; // 32bit FNV prime = 16777619
-    }
+        char *p = key;
+        unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
 
-    return hash;
-#elifdef USE_CRC
-    uint32_t crc = 0xffffffff;
-    size_t i = 0;
-    while (s[i] != '\0')
-    {
-        uint8_t byte = s[i];
-        crc = crc ^ byte;
-        for (uint8_t j = 8; j > 0; --j)
+        for ( int i = 0; i < len; i++ )
         {
-            crc = (crc >> 1) ^ (0xEDB88320 & (-(crc & 1)));
+            hash = ( hash * FNV_PRIME ) ^ p[i]; // 32bit FNV prime = 16777619
         }
-        i++;
+
+        return hash;
     }
-    return crc ^ 0xffffffff;
-#elifdef USE_MEIYAN
-    typedef uint32_t* P;
-    uint32_t h = 0x811c9dc5;
-    while (count >= 8) {
-        h = (h ^ ((((*(P)key) << 5) | ((*(P)key) >> 27)) ^ *(P)(key + 4))) * 0xad3e7;
-        count -= 8;
-        key += 8;
+    case FNV1a:
+    {
+        char *p = key;
+        unsigned hash = FNV_OFFSET; // 32bit offset basis = 2166136261
+
+        for ( int i = 0; i < len; i++ )
+        {
+            hash = ( hash ^ p[i] ) * FNV_PRIME; // 32bit FNV prime = 16777619
+        }
+
+        return hash;
     }
+    case CRC32:
+    {
+        uint32_t crc = 0xffffffff;
+        size_t i = 0;
+        char *s = key;
+        while (s[i] != '\0')
+        {
+            uint8_t byte = s[i];
+            crc = crc ^ byte;
+            for (uint8_t j = 8; j > 0; --j)
+            {
+                crc = (crc >> 1) ^ (0xEDB88320 & (-(crc & 1)));
+            }
+            i++;
+        }
+        return crc ^ 0xffffffff;
+    }
+    case Meiyan:
+    {
+        typedef uint32_t* P;
+        uint32_t h = 0x811c9dc5;
+        while (len >= 8) {
+            h = (h ^ ((((*(P)key) << 5) | ((*(P)key) >> 27)) ^ *(P)(key + 4))) * 0xad3e7;
+            len -= 8;
+            key += 8;
+        }
 #define tmp h = (h ^ *(uint16_t*)key) * 0xad3e7; key += 2;
-    if (count & 4) { tmp tmp }
-    if (count & 2) { tmp }
-    if (count & 1) { h = (h ^ *key) * 0xad3e7; }
+        if (len & 4) { tmp tmp }
+        if (len & 2) { tmp }
+        if (len & 1) { h = (h ^ *key) * 0xad3e7; }
 #undef tmp
-    return h ^ (h >> 16);
-#elifdef USE_MEIYAN2
+        return h ^ (h >> 16);
+    }
+    case Meiyan2:
+    {
 #define ROL(x, n) (((x) << (n)) | ((x) >> (32-(n))))
-    const unsigned PRIME = 709607;
-    unsigned hash32 = 2166136261;
-    const char *p = str;
+        const unsigned PRIME = 709607;
+        unsigned hash32 = 2166136261;
+        const char *p = key;
 
-    // Idea comes from Igor Pavlov's 7zCRC, thanks.
-    /*
-        for(; wrdlen && ((unsigned)(ptrdiff_t)p&3); wrdlen -= 1, p++) {
-            hash32 = (hash32 ^ *p) * PRIME;
+        // Idea comes from Igor Pavlov's 7zCRC, thanks.
+        /*
+            for(; wrdlen && ((unsigned)(ptrdiff_t)p&3); wrdlen -= 1, p++) {
+                hash32 = (hash32 ^ *p) * PRIME;
+            }
+        */
+        for(; len >= 2*sizeof(uint32_t); len -= 2*sizeof(uint32_t), p += 2*sizeof(uint32_t)) {
+            hash32 = (hash32 ^ (ROL(*(uint32_t *)p,5)^*(uint32_t *)(p+4))) * PRIME;
         }
-    */
-    for(; len >= 2*sizeof(uint32_t); len -= 2*sizeof(uint32_t), p += 2*sizeof(uint32_t)) {
-        hash32 = (hash32 ^ (ROL(*(uint32_t *)p,5)^*(uint32_t *)(p+4))) * PRIME;
-    }
-    // Cases: 0,1,2,3,4,5,6,7
-    if (len & sizeof(uint32_t)) {
-        //		hash32 = (hash32 ^ *(uint32_t*)p) * PRIME;
-        //		p += sizeof(uint32_t);
-        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
-        p += sizeof(uint16_t);
-        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
-        p += sizeof(uint16_t);
-    }
-    if (len & sizeof(uint16_t)) {
-        hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
-        p += sizeof(uint16_t);
-    }
-    if (len & 1)
-        hash32 = (hash32 ^ *p) * PRIME;
+        // Cases: 0,1,2,3,4,5,6,7
+        if (len & sizeof(uint32_t)) {
+            //		hash32 = (hash32 ^ *(uint32_t*)p) * PRIME;
+            //		p += sizeof(uint32_t);
+            hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+            p += sizeof(uint16_t);
+            hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+            p += sizeof(uint16_t);
+        }
+        if (len & sizeof(uint16_t)) {
+            hash32 = (hash32 ^ *(uint16_t*)p) * PRIME;
+            p += sizeof(uint16_t);
+        }
+        if (len & 1)
+            hash32 = (hash32 ^ *p) * PRIME;
 
-    return hash32 ^ (hash32 >> 16);
+        return hash32 ^ (hash32 >> 16);
 #undef ROL
-#endif
+    }
+    default:
+        exit(99);
+    } // end switch
 }
 
-static void symtable_copy_members(Symtable *src, Symtable *dst)
+static void symtable_copy_members(Symtable *src, Symtable *dst, HashType hashToUse)
 {
     if (src == NULL || dst == NULL)
     {
@@ -152,25 +167,25 @@ static void symtable_copy_members(Symtable *src, Symtable *dst)
         if (src->members[i].id != NULL)
         {
             // rehash members to fit new table capacity
-            unsigned tablePos = fnv_hash(src->members[i].id, strlen(src->members[i].id));
+            unsigned tablePos = computeHash(src->members[i].id, strlen(src->members[i].id), hashToUse);
             dst->members[tablePos % dst->capacity] = src->members[i];
         }
     }
     dst->count = src->count;
 }
 
-static Symtable* symtable_grow(Symtable *symtable)
+static Symtable* symtable_grow(Symtable *symtable, HashType hashToUse)
 {
     Symtable* newSymtable = symtable_new_custom(symtable->capacity * 2); // create new symtable with double the previous capacity
-    symtable_copy_members(symtable, newSymtable); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
+    symtable_copy_members(symtable, newSymtable, hashToUse); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
     free(symtable->members);
     free(symtable); // destroy old table
     return newSymtable;
 }
 
-void symtable_add_member(Symtable **symtable, SymtableMember newMember)
+void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse)
 {
-    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id);
+    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id, hashToUse);
 
     if (redefinition_check != NULL)
     {
@@ -180,10 +195,10 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
 
     if ((*symtable)->count >= (int)round((*symtable)->capacity * 0.7))
     {
-        *symtable = symtable_grow(*symtable);
+        *symtable = symtable_grow(*symtable, hashToUse);
     }
 
-    unsigned tablePos = fnv_hash(newMember.id, strlen(newMember.id));
+    unsigned tablePos = computeHash(newMember.id, strlen(newMember.id), hashToUse);
 
     while ((*symtable)->members[tablePos % (*symtable)->capacity].id != NULL) // if there is a collision, move to next free index
     {
@@ -201,9 +216,9 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
     (*symtable)->count++;
 }
 
-SymtableMember* symtable_get_member(Symtable *symtable, char *id)
+SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse)
 {
-    unsigned tablePos = fnv_hash(id, strlen(id));
+    unsigned tablePos = computeHash(id, strlen(id), hashToUse);
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
     if (p->id == NULL)
     {

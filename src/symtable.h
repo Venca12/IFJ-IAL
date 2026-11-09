@@ -26,7 +26,14 @@ typedef enum DataType
     TYPE_FUNC,    ///< [LAMBDAS] function type (T1, T2) => R – parameter and result types are in the AST_TYPE node
 } DataType;
 
-
+typedef enum HashType
+{
+    FNV1,
+    FNV1a,
+    CRC32,
+    Meiyan,
+    Meiyan2
+} HashType;
 
 /**
  * @brief struct for symbol table members
@@ -86,8 +93,8 @@ void symtable_free(Symtable* symtable);
 /**
  * @brief adds new member to symtable and grows it to 2x the previous capacity if needed
  */
-void symtable_add_member(Symtable **symtable, SymtableMember newMember);
-SymtableMember* symtable_get_member(Symtable *symtable, char *id);
+void symtable_add_member(Symtable **symtable, SymtableMember newMember, HashType hashToUse);
+SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashToUse);
 /**
  * @brief initialise new symbol table with custom capacity, used when growing the table
  */

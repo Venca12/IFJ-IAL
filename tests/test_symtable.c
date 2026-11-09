@@ -17,6 +17,8 @@
 
 int main()
 {
+    HashType hashType = FNV1;
+
     Symtable *symtable = symtable_new_custom(TESTING_CAPACITY);
     SymtableMember testingMembers[3];
     printf("creating test symtable OK\n");
@@ -53,7 +55,7 @@ int main()
     printf("symtable_new init members OK\n");
 
     // testing symtable_add
-    symtable_add_member(&symtable, testingMembers[0]);
+    symtable_add_member(&symtable, testingMembers[0], hashType);
 
     assert(strcmp(symtable->members[0].id, testingMembers[0].id) == 0);
     printf("symtable_add new member id OK\n");
@@ -62,15 +64,15 @@ int main()
     printf("symtable_add count increase OK\n");
 
     // testing symtable_get
-    SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id);
+    SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashType);
 
     assert(strcmp(symtable->members[0].id, tempMember->id) == 0);
     printf("symtable_find OK\n");
 
     // testing symtable_grow
-    symtable_add_member(&symtable, testingMembers[1]);
-    SymtableMember *tempMember1 = symtable_get_member(symtable, testingMembers[0].id);
-    SymtableMember *tempMember2 = symtable_get_member(symtable, testingMembers[1].id);
+    symtable_add_member(&symtable, testingMembers[1], hashType);
+    SymtableMember *tempMember1 = symtable_get_member(symtable, testingMembers[0].id, hashType);
+    SymtableMember *tempMember2 = symtable_get_member(symtable, testingMembers[1].id, hashType);
 
     assert(symtable->count == 2);
     assert(tempMember1->id != NULL);
@@ -84,5 +86,34 @@ int main()
     printf("___________symtable all tests OK___________\n");
 
     symtable_free(symtable);
+
+    //==============================================================================================
+    // TESTING OTHER HASHES
+    //==============================================================================================
+    HashType hashTypes[4] = {FNV1a, CRC32, Meiyan, Meiyan2};
+
+    for (int i = 0; i < 4; i++)
+    {
+        Symtable *symtable = symtable_new();
+
+        // testing symtable_add
+        symtable_add_member(&symtable, testingMembers[0], hashTypes[i]);
+
+        // assert(strcmp(symtable->members[0].id, testingMembers[0].id) == 0);
+        // printf("symtable_add new member id OK\n");
+
+        assert(symtable->count == 1);
+        printf("symtable_add count increase OK\n");
+
+        // testing symtable_get
+        SymtableMember *tempMember = symtable_get_member(symtable, testingMembers[0].id, hashTypes[i]);
+
+        assert(strcmp(testingMembers[0].id, tempMember->id) == 0);
+        printf("symtable_find OK\n");
+
+        symtable_free(symtable);
+    }
+
+
     return 0;
 }
