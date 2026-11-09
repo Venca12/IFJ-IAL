@@ -40,6 +40,14 @@ AstNode *parse_call(Parser *p);
 AstNode *parse_if(Parser *p, bool asValue);
 AstNode *parse_while(Parser *p);
 
+AstNode *parse_value(Parser *p);
+AstNode *parse_line(Parser *p);
+AstNode *parse_body(Parser *p);
+AstNode *parse_for(Parser *p);
+AstNode *parse_func_type(Parser *p);
+AstNode *parse_lambda(Parser *p);
+AstNode *parser_parse_lambda(Parser *p);
+
 void token_fprint(FILE *out, Token *tok);
 
 bool at_word(Parser *p, char *word)
@@ -629,4 +637,223 @@ AstNode *parse_while(Parser *p)
         return NULL;
     }
     return ast_while(cond, body, line);
+}
+
+AstNode *parse_value(Parser *p)
+{
+    if (p->tok.type == TOKEN_KW_IF)
+    {
+        return parse_if(p, true);
+    }
+    if (parser_at_lambda(p))
+    {
+        return parse_lambda(p);
+    }
+    return expr_parse(p);
+}
+
+AstNode *parser_parse_call(Parser *p)
+{
+    return parse_call(p);
+}
+
+AstNode *parse_line(Parser *p)
+{
+    Token t = p->tok;
+    if (t.type == TOKEN_IDENTIFIER && p->nextTok.type == TOKEN_ASSIGN)
+    {
+        return parse_assign(p);
+    }
+    switch (t.type)
+    {
+    case TOKEN_KW_IF:
+        return parse_if(p, false);
+    case TOKEN_KW_WHILE:
+        return parse_while(p);
+    case TOKEN_KW_FOR:
+        return parse_for(p);
+    case TOKEN_KW_VAL:
+    case TOKEN_KW_VAR:
+        return parse_var_def(p);
+    case TOKEN_KW_RETURN:
+        return parse_return(p);
+    default:
+        return parse_value(p);
+    }
+}
+
+AstNode *parse_body(Parser *p)
+{
+    if (accept(p, TOKEN_EOL))
+    {
+        return parse_block(p);
+    }
+    if (p->tok.type == TOKEN_KW_VAL || p->tok.type == TOKEN_KW_VAR)
+    {
+        parser_error(p, 2, "definice nemuze byt jednoradkove telo");
+        return NULL;
+    }
+    return parse_line(p);
+}
+
+AstNode *parser_parse_if(Parser *p)
+{
+    return parse_if(p, true);
+}
+
+AstNode *parse_for(Parser *p)
+{
+    unsigned int line = p->tok.line;
+    if (!expect(p, TOKEN_KW_FOR))
+    {
+        return NULL;
+    }
+    bool multiline = accept(p, TOKEN_EOL);
+    if (multiline)
+    {
+        if (!expect(p, TOKEN_INDENT))
+        {
+            return NULL;
+        }
+    }
+    Token name = p->tok;
+    if (!expect(p, TOKEN_IDENTIFIER))
+    {
+        return NULL;
+    }
+    AstNode *loop = ast_for(name.value.text, line);
+    if (!expect(p, TOKEN_LEFT_ARROW))
+    {
+        return NULL;
+    }
+    loop->forStmt.from = expr_parse(p);
+    if (loop->forStmt.from == NULL)
+    {
+        return NULL;
+    }
+    if (at_word(p, "to"))
+    {
+        loop->forStmt.inclusive = true;
+    }
+    else if (at_word(p, "until"))
+    {
+        loop->forStmt.inclusive = false;
+    }
+    else
+    {
+        parser_error(p, 2, "ocekavano to nebo until");
+        return NULL;
+    }
+    parser_next(p);
+    loop->forStmt.to = expr_parse(p);
+    if (loop->forStmt.to == NULL)
+    {
+        return NULL;
+    }
+    if (at_word(p, "by"))
+    {
+        parser_next(p);
+        loop->forStmt.step = expr_parse(p);
+        if (loop->forStmt.step == NULL)
+        {
+            return NULL;
+        }
+    }
+    if (multiline == true)
+    {
+        if (!expect(p, TOKEN_EOL))
+        {
+            return NULL;
+        }
+    }
+    while (accept(p, TOKEN_KW_IF))
+    {
+        AstNode *guard = expr_parse(p);
+        if (guard == NULL)
+        {
+            return NULL;
+        }
+        ast_list_push(&loop->forStmt.guards, guard);
+        if (multiline)
+        {
+            if (!expect(p, TOKEN_EOL))
+            {
+                return NULL;
+            }
+        }
+    }
+    if (multiline)
+    {
+        if (!expect(p, TOKEN_DEDENT))
+        {
+            return NULL;
+        }
+    }
+    if (!expect(p, TOKEN_KW_DO))
+    {
+        return NULL;
+    }
+    loop->forStmt.body = parse_body(p);
+    if (loop->forStmt.body == NULL)
+    {
+        return NULL;
+    }
+    return loop;
+}
+
+AstNode *parse_func_type(Parser *p)
+{
+    AstNode *type = ast_type(TYPE_FUNC, p->tok.line);
+    if (!parse_paren_list(p, parse_type, &type->type.params))
+    {
+        return NULL;
+    }
+    if (!expect(p, TOKEN_ARROW))
+    {
+        return NULL;
+    }
+    type->type.ret = parse_type(p);
+    if (type->type.ret == NULL)
+    {
+        return NULL;
+    }
+    return type;
+}
+
+bool parser_at_lambda(const Parser *p)
+{
+    return p->tok.type == TOKEN_LEFT_PAREN && ((p->nextTok.type == TOKEN_IDENTIFIER && p->peek2.type == TOKEN_COLON) ||
+                                               (p->nextTok.type == TOKEN_RIGHT_PAREN && p->peek2.type == TOKEN_ARROW));
+}
+
+AstNode *parse_lambda(Parser *p)
+{
+    AstNode *lambda = ast_lambda(p->tok.line);
+    if (!parse_paren_list(p, parse_param, &lambda->lambda.params))
+    {
+        return NULL;
+    }
+    if (!expect(p, TOKEN_ARROW))
+    {
+        return NULL;
+    }
+    if (accept(p, TOKEN_EOL))
+    {
+        lambda->lambda.body = parse_block(p);
+    }
+    else
+    {
+        lambda->lambda.body = parse_value(p);
+    }
+
+    if (lambda->lambda.body == NULL)
+    {
+        return NULL;
+    }
+    return lambda;
+}
+
+AstNode *parser_parse_lambda(Parser *p)
+{
+    return parse_lambda(p);
 }

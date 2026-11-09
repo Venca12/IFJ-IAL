@@ -9,8 +9,12 @@
 #ifndef PARSER_H
 #define PARSER_H
 
+#include "ast.h"
 #include "lexer.h"
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdio.h>
 
 typedef struct Parser
 {
@@ -25,5 +29,20 @@ typedef struct Parser
     size_t ownedCap;
 } Parser;
 
+int parser_parse(Lexer *lexer, AstNode **out);
+
+void parser_next(Parser *p);
+
+void parser_error(Parser *p, int code, const char *msg);
+
+void token_fprint(FILE *out, const Token *tok);
+
+AstNode *parser_parse_call(Parser *p);
+
+AstNode *parser_parse_if(Parser *p);
+
+bool parser_at_lambda(const Parser *p);
+
+AstNode *parser_parse_lambda(Parser *p);
 
 #endif
