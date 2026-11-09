@@ -221,13 +221,13 @@ SymtableMember* symtable_get_member(Symtable *symtable, char *id, HashType hashT
 {
     unsigned tablePos = computeHash(id, strlen(id), hashToUse, fnvOffset, fnvPrime);
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
-    if (p->id == NULL)
-    {
-        return NULL;
-    }
 
     for (int i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
     {
+        if (p->id == NULL)
+        {
+            return NULL;
+        }
         if (strcmp(p->id, id) == 0)
         {
             return p;

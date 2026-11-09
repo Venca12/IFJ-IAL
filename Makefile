@@ -51,3 +51,6 @@ test_symtable: symtable
 
 symtable: tests/test_symtable.c src/symtable.c src/symtable.h
 	@$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o $@ -lm
+
+stresstest_symtable:  tests/test_symtable_stress.c src/symtable.c src/symtable.h
+	$(CC) $(CFLAGS) -Isrc src/symtable.c $< -o $@ -lm
