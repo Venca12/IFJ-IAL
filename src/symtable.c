@@ -46,7 +46,18 @@ void symtable_free(Symtable* symtable)
     free(symtable);
 }
 
-// Algorithm adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/
+/**
+ * @brief FNV1/a adapted from: https://web.archive.org/web/20080413165613/http://isthe.com/chongo/tech/comp/fnv/ \n
+ * CRC32: https://en.perfcode.com/c/examples/crc32 \n
+ * Meiyan: https://github.com/exebook/hashdict.c \n
+ * Meiyan2: http://www.sanmayce.com/Fastest_Hash/
+ *
+ * @param key string to be hashed
+ * @param len length of the key string
+ * @param hashToUse chooses hashing function
+ * @param fnvOffset offset variable for both FNV1/a functions, no use in other functions
+ * @param fnvPrime prime number used in both FNV1/a functions, no use in other functions
+ */
 static uint64_t computeHash( char *key, int len, HashType hashToUse, uint64_t fnvOffset, uint64_t fnvPrime ) // FNV-1 hash
 {
     switch (hashToUse)

@@ -26,6 +26,7 @@ typedef enum DataType
     TYPE_FUNC,    ///< [LAMBDAS] function type (T1, T2) => R – parameter and result types are in the AST_TYPE node
 } DataType;
 
+
 typedef enum HashType
 {
     FNV1,

@@ -1,6 +1,7 @@
 /**
 * @file test_symtable_stress.c
-* @brief test for symtable functions
+* @brief Stress testing symtable with different hash functions (FNV1/a, CRC32, and two variants of Meiyan FNV).
+* Testing dataset acquired from https://www.kaggle.com/datasets/bharatmane/multi-language-open-source-code-identifier-dataset
  * Project: Compiler IFJ26
  *
  * @author Bartolomej Pechacek <240191>
