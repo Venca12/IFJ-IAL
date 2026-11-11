@@ -48,6 +48,19 @@ AstNode *parse_func_type(Parser *p);
 AstNode *parse_lambda(Parser *p);
 AstNode *parser_parse_lambda(Parser *p);
 
+void parse_error(FILE *out, const Token *tok)
+{
+}
+AstNode *expr_parse(Parser *p)
+{
+    return NULL;
+}
+
+void token_fprint(FILE *out, const Token *tok)
+{
+}
+
+
 bool at_word(Parser *p, char *word)
 {
     return p->tok.type == TOKEN_IDENTIFIER && strcmp(p->tok.value.text, word) == 0;

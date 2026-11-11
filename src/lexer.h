@@ -75,6 +75,17 @@ typedef enum
     TOKEN_INDENT,
     TOKEN_DEDENT,
 
+    // extension
+    TOKEN_ARROW,
+    TOKEN_KW_BOOLEAN,
+    TOKEN_KW_FOR,
+    TOKEN_KW_TRUE,
+    TOKEN_KW_FALSE,
+    TOKEN_NOT,
+    TOKEN_AND,
+    TOKEN_OR,
+    TOKEN_LEFT_ARROW,
+
     // end of input and lexical error
     TOKEN_EOF,
     TOKEN_ERROR

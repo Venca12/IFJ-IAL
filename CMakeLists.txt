@@ -20,14 +20,16 @@ file(GLOB IFJ26_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_executable(ifj26 ${IFJ26_SOURCES}
         src/parser.c
-        src/ast.c)
+        src/ast.c
+        src/lexer.c
+        src/symtable.c)
 target_include_directories(ifj26 PRIVATE src)
 
 # testy lexeru: z tests/test_lexer_int.c vznikne program test_lexer_int
-file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_lexer_*.c)
+file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_*.c)
 foreach(TEST_SOURCE ${LEXER_TESTS})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
-    add_executable(${TEST_NAME} ${TEST_SOURCE} src/lexer.c)
+    add_executable(${TEST_NAME} ${TEST_SOURCE} src/lexer.c src/symtable.c)
     target_include_directories(${TEST_NAME} PRIVATE src)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
