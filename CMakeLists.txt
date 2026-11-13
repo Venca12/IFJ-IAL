@@ -24,6 +24,9 @@ add_executable(ifj26 ${IFJ26_SOURCES}
         src/lexer.c
         src/symtable.c)
 target_include_directories(ifj26 PRIVATE src)
+# AI-assisted code
+# Prompt: "Oprav CMake, protoze build pada na chybe undefined reference to round v symtable.c."
+target_link_libraries(ifj26 PRIVATE m)
 
 # testy lexeru: z tests/test_lexer_int.c vznikne program test_lexer_int
 file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_*.c)
@@ -31,6 +34,9 @@ foreach(TEST_SOURCE ${LEXER_TESTS})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE} src/lexer.c src/symtable.c)
     target_include_directories(${TEST_NAME} PRIVATE src)
+    # AI-assisted code
+    # Prompt: "Oprav CMake, protoze build testu pada na chybe undefined reference to round v symtable.c."
+    target_link_libraries(${TEST_NAME} PRIVATE m)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
 
