@@ -71,6 +71,34 @@ int main(void)
     token = get_token("0_1");
     assert(token.type == TOKEN_ERROR);
 
+    // Prompt: "Dej mi testy pro nepodporovane suffixy u int literalu"
+
+    // unsupported numeric suffixes after zero
+    token = get_token("0L");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("0l");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("0f");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("0F");
+    assert(token.type == TOKEN_ERROR);
+
+    // unsupported numeric suffixes after non-zero integer
+    token = get_token("12L");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("12l");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("12f");
+    assert(token.type == TOKEN_ERROR);
+
+    token = get_token("12F");
+    assert(token.type == TOKEN_ERROR);
+
     // Prompt: "Dej mi edge case testy pro int literaly"
 
     // number followed by operator
