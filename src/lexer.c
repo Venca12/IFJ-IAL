@@ -247,6 +247,14 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             return token;
         }
 
+        // unsupported numeric suffix
+        if (c == 'L' || c == 'l' || c == 'f' || c == 'F')
+        {
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
         if (c == EOF)
         {
             lexer->reachedEOF = true;
