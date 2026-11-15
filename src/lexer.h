@@ -120,6 +120,7 @@ typedef struct
     unsigned int indentStack[LEXER_MAX_INDENT_DEPTH];
     unsigned int indentTop;
     unsigned int pendingDedents;
+    bool pendingDivide;
     unsigned int lineIndent;
     bool indentProcessed;
     bool indentPrefixOpen;
