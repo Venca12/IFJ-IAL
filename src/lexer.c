@@ -1047,6 +1047,7 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->indentStack[0] = 0;
     lexer->indentTop = 0;
     lexer->pendingDedents = 0;
+    lexer->pendingDivide = false;
 
     reset_line_indentation(lexer);
 
@@ -1074,6 +1075,7 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
 
+    // returns remaining DEDENT tokens
     if (lexer->pendingDedents > 0)
     {
         lexer->pendingDedents--;
@@ -1081,6 +1083,15 @@ Token lexer_next_token(Lexer *lexer)
         token.type = TOKEN_DEDENT;
         token.line = lexer->line;
 
+        return token;
+    }
+
+    // returns pending divide token after indentation
+    if (lexer->pendingDivide)
+    {
+        lexer->pendingDivide = false;
+        lexer->lineHasToken = true;
+        token.type = TOKEN_DIVIDE;
         return token;
     }
 
@@ -1274,6 +1285,27 @@ Token lexer_next_token(Lexer *lexer)
         else
         {
             ungetc(next, lexer->input);
+        }
+
+        // real divide token must also process normal indentation
+        if (!lexer->lineHasToken && !lexer->indentProcessed && lexer->parenDepth == 0)
+        {
+            lexer->indentPrefixOpen = false;
+            lexer->indentProcessed = true;
+            lexer->logicalLineIndent = lexer->lineIndent;
+
+            if (lexer->leadingIndentTab)
+            {
+                lexer->hasError = true;
+                token.type = TOKEN_ERROR;
+                return token;
+            }
+
+            if (process_indentation(lexer, &token))
+            {
+                lexer->pendingDivide = true;
+                return token;
+            }
         }
 
         lexer->lineHasToken = true;
