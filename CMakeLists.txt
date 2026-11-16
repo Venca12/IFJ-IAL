@@ -20,7 +20,7 @@ file(GLOB IFJ26_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_executable(ifj26 ${IFJ26_SOURCES})
 target_include_directories(ifj26 PRIVATE src)
-
+target_link_libraries(ifj26 m)
 # testy lexeru: z tests/test_lexer_int.c vznikne program test_lexer_int
 file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_*.c)
 foreach(TEST_SOURCE ${LEXER_TESTS})
