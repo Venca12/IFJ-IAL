@@ -52,17 +52,23 @@ int main(void)
 {
     int failed = 0;
 
+    // AI-assisted code
+    // Prompt: "Oprav testy TOKEN_ARROW tak, aby testovaly => misto ->."
+
     TokenType arrow[] = {TOKEN_ARROW, TOKEN_EOF};
-    failed += test_tokens("->", arrow, 2, "arrow");
+    failed += test_tokens("=>", arrow, 2, "arrow");
 
-    TokenType minus[] = {TOKEN_MINUS, TOKEN_EOF};
-    failed += test_tokens("-", minus, 2, "minus");
+    TokenType assign[] = {TOKEN_ASSIGN, TOKEN_EOF};
+    failed += test_tokens("=", assign, 2, "assignment");
 
-    TokenType arrowAndMinus[] = {TOKEN_ARROW, TOKEN_MINUS, TOKEN_EOF};
-    failed += test_tokens("-> -", arrowAndMinus, 3, "arrow and minus");
+    TokenType equal[] = {TOKEN_EQUAL, TOKEN_EOF};
+    failed += test_tokens("==", equal, 2, "equal");
 
-    TokenType minusAndArrow[] = {TOKEN_MINUS, TOKEN_ARROW, TOKEN_EOF};
-    failed += test_tokens("-->", minusAndArrow, 3, "minus and arrow");
+    TokenType arrowAssign[] = {TOKEN_ARROW, TOKEN_ASSIGN, TOKEN_EOF};
+    failed += test_tokens("=> =", arrowAssign, 3, "arrow and assignment");
+
+    TokenType minusGreater[] = {TOKEN_MINUS, TOKEN_GREATER, TOKEN_EOF};
+    failed += test_tokens("->", minusGreater, 3, "minus then greater");
 
     TokenType minusIdentifier[] = {TOKEN_MINUS, TOKEN_IDENTIFIER, TOKEN_EOF};
     failed += test_tokens("-x", minusIdentifier, 3, "minus before identifier");
