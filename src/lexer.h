@@ -75,10 +75,6 @@ typedef enum
     TOKEN_INDENT,
     TOKEN_DEDENT,
 
-    // end of input and lexical error
-    TOKEN_EOF,
-    TOKEN_ERROR,
-
     // extension
     TOKEN_ARROW,
     TOKEN_KW_BOOLEAN,
@@ -89,6 +85,10 @@ typedef enum
     TOKEN_AND,
     TOKEN_OR,
     TOKEN_LEFT_ARROW,
+
+    // end of input and lexical error
+    TOKEN_EOF,
+    TOKEN_ERROR
 
 } TokenType;
 
@@ -120,6 +120,7 @@ typedef struct
     unsigned int indentStack[LEXER_MAX_INDENT_DEPTH];
     unsigned int indentTop;
     unsigned int pendingDedents;
+    bool pendingDivide;
     unsigned int lineIndent;
     bool indentProcessed;
     bool indentPrefixOpen;
