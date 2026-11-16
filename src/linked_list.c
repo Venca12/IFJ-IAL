@@ -59,12 +59,12 @@ LinkedList* list_create_first(void* data)
 
 ListEntry* list_prepend(LinkedList** list, void* data)
 {
-    if (data == NULL || list == NULL)
+    if (data == NULL || list == NULL || *list == NULL)
     {
         fprintf(stderr, "ERROR: list_prepend(): Invalid parameters passed to function.\n");
         exit(99);
     }
-    ListEntry* entry = (ListEntry*)malloc(sizeof(ListEntry));
+    ListEntry* entry = malloc(sizeof(ListEntry));
     if (entry == NULL)
     {
         out_of_memory("list_prepend");
@@ -82,18 +82,19 @@ ListEntry* list_prepend(LinkedList** list, void* data)
 
 void list_delete_first(LinkedList** list)
 {
-    if (list == NULL)
+    if (list == NULL || *list == NULL)
     {
         fprintf(stderr, "ERROR: list_delete_first(): Invalid parameters passed to function.\n");
         exit(99);
     }
     ListEntry* entry = (*list)->head;
+    if (entry == NULL)
+    {
+        return;
+    }
     (*list)->head = entry->next;
     (*list)->length--;
-    // TODO: free hash table
-    // free(entry->data);
     free(entry);
-    entry = NULL;
 }
 
 int list_delete_all(LinkedList** list)

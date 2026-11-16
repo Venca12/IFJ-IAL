@@ -50,14 +50,14 @@ LinkedList * list_create_first(void* data);
 ListEntry * list_prepend(LinkedList** list, void* data);
 
 /**
- * @brief Deletes first entry AND data associated from list. Exits on incorrect parameter passed.
- * @param list Existing list to delete first entry
+ * @brief Deletes first entry from list. Exits on incorrect parameter passed. Does nothing when empty list is passed.
+ * @param list Existing list to delete first entry from
  * @return Pointer to list
  */
 void list_delete_first(LinkedList** list);
 
 /**
- * @brief Deletes entire list AND data associated. Exits on incorrect parameter passed.
+ * @brief Deletes entire list. Exits on incorrect parameter passed.
  * @param list Existing list to delete
  * @return 0 if successful
  */
