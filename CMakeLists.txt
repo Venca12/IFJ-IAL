@@ -18,13 +18,9 @@ enable_testing()
 
 file(GLOB IFJ26_SOURCES CONFIGURE_DEPENDS src/*.c)
 
-add_executable(ifj26 ${IFJ26_SOURCES}
-        src/parser.c
-        src/ast.c
-        src/lexer.c
-        src/symtable.c)
+add_executable(ifj26 ${IFJ26_SOURCES})
 target_include_directories(ifj26 PRIVATE src)
-
+target_link_libraries(ifj26 m)
 # testy lexeru: z tests/test_lexer_int.c vznikne program test_lexer_int
 file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_*.c)
 foreach(TEST_SOURCE ${LEXER_TESTS})
@@ -33,4 +29,3 @@ foreach(TEST_SOURCE ${LEXER_TESTS})
     target_include_directories(${TEST_NAME} PRIVATE src)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
-

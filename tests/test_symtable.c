@@ -23,11 +23,9 @@ int main()
 
     testingMembers[0].id = "isFull";
     testingMembers[0].dataType = TYPE_BOOLEAN;
-    testingMembers[0].varBoolean.value = true;
-    testingMembers[0].varBoolean.isModifiable = true;
+    testingMembers[0].var.isModifiable = true;
     testingMembers[1].id = "numberOfElements";
-    testingMembers[1].varInt.value = 2;
-    testingMembers[1].varInt.isModifiable = false;
+    testingMembers[1].var.isModifiable = false;
     testingMembers[1].dataType = TYPE_INT;
 
     testingMembers[2].id = "SomeFunction";
