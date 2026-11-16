@@ -14,7 +14,7 @@
 
 Symtable* symtable_new()
 {
-    Symtable *newSymtable = malloc(sizeof(Symtable));
+    Symtable* newSymtable = malloc(sizeof(Symtable));
     if (newSymtable == NULL)
     {
         fprintf(stderr, "Error allocating symtable\n");
@@ -47,7 +47,7 @@ void symtable_free(Symtable* symtable)
 }
 
 // Algorithm adapted from: https://github.com/exebook/hashdict.c
-static unsigned meiyan_hash( char *key, int len )
+static unsigned meiyan_hash( char* key, int len )
 {
     typedef uint32_t* P;
     uint32_t h = 2166136261;
@@ -64,7 +64,7 @@ static unsigned meiyan_hash( char *key, int len )
     return h ^ (h >> 16);
 }
 
-static void symtable_copy_members(Symtable *src, Symtable *dst)
+static void symtable_copy_members(Symtable* src, Symtable* dst)
 {
     if (src == NULL || dst == NULL)
     {
@@ -97,9 +97,9 @@ static Symtable* symtable_grow(Symtable *symtable)
     return newSymtable;
 }
 
-void symtable_add_member(Symtable **symtable, SymtableMember newMember)
+void symtable_add_member(Symtable** symtable, SymtableMember newMember)
 {
-    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id);
+    SymtableMember* redefinition_check = symtable_get_member(*symtable, newMember.id);
 
     if (redefinition_check != NULL)
     {
@@ -130,7 +130,7 @@ void symtable_add_member(Symtable **symtable, SymtableMember newMember)
     (*symtable)->count++;
 }
 
-SymtableMember* symtable_get_member(Symtable *symtable, char *id)
+SymtableMember* symtable_get_member(Symtable* symtable, char *id)
 {
     unsigned tablePos = meiyan_hash(id, strlen(id));
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
@@ -153,7 +153,7 @@ SymtableMember* symtable_get_member(Symtable *symtable, char *id)
     return NULL;
 }
 
-Symtable * symtable_new_custom(const int capacity)
+Symtable* symtable_new_custom(const int capacity)
 {
     Symtable *newSymtable = malloc(sizeof(Symtable));
     if (newSymtable == NULL)
