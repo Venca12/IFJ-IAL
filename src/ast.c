@@ -192,6 +192,22 @@ AstNode *ast_expr_raw(const char *text, int line)
     return node;
 }
 
+AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line)
+{
+    AstNode *node = ast_new(AST_BINARY, line);
+    node->binaryOp.lNode = left;
+    node->binaryOp.rNode = right;
+    node->binaryOp.operator = operator;
+    return node;
+}
+
+AstNode *ast_neg(AstNode *expr, int line)
+{
+    AstNode *node = ast_new(AST_NEG, line);
+    node->neg.expr = expr;
+    return node;
+}
+
 void ast_list_push(AstList *list, AstNode *node)
 {
     if (list->count == list->cap)

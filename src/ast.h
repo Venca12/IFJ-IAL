@@ -12,6 +12,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include "precedence_table.h"
 
 /** Base of a type written in the source (the base member of an AST_TYPE node). */
 typedef enum DataType
@@ -54,6 +55,10 @@ typedef enum AstKind
     AST_BOOL_LIT,   ///< [BOOLTHEN] true, false
 
     AST_EXPR_RAW, ///< expression from the FAKE precedence analysis (token text only) – the real one builds a tree
+
+    // precedence
+    AST_NEG, // only possible unary operator is negation
+    AST_BINARY
 } AstKind;
 
 /** Node of the abstract syntax tree – see struct AstNode below. */
@@ -174,6 +179,16 @@ struct AstNode
         {
             char *text; ///< token text of the expression, e.g. "a + b"
         } exprRaw;      ///< AST_EXPR_RAW
+        struct
+        {
+            PrecOp operator; // +, *, ==, &&,...
+            AstNode* lNode;
+            AstNode* rNode;
+        }binaryOp;
+        struct
+        {
+            AstNode *expr; // negated expression
+        }neg;
     };
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
