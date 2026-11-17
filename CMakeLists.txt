@@ -34,4 +34,3 @@ foreach(TEST_SOURCE ${LEXER_TESTS})
     target_link_libraries(${TEST_NAME} m)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
-

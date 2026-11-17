@@ -40,34 +40,19 @@ typedef struct
         struct
         {
             bool isModifiable;
-            int value;
-        } varInt;
-        struct
-        {
-            bool isModifiable;
-            double value;
-        }varDouble;
-        struct
-        {
-            bool isModifiable;
-            char* value;
-        }varString;
-        struct
-        {
-            bool isModifiable;
-        }varUnit;
-        struct
-        {
-            bool isModifiable;
-            bool value;
-        }varBoolean;
+        }var;
         struct
         {
             DataType expectedReturnType;
             DataType returnType;
+            DataType* paramTypes;
             int numOfParams;
             bool isDefined;
         }func;
+        struct
+        {
+            int numOfOccurrences;
+        }defCounter; // for code generator labels
     };
 }SymtableMember;
 
@@ -78,7 +63,7 @@ typedef struct
 {
     int count; ///< number of elements currently in the table
     int capacity;
-    SymtableMember *members;
+    SymtableMember* members;
 }Symtable;
 
 Symtable* symtable_new();
@@ -86,8 +71,8 @@ void symtable_free(Symtable* symtable);
 /**
  * @brief adds new member to symtable and grows it to 2x the previous capacity if needed
  */
-void symtable_add_member(Symtable **symtable, SymtableMember newMember);
-SymtableMember* symtable_get_member(Symtable *symtable, char *id);
+void symtable_add_member(Symtable** symtable, SymtableMember newMember);
+SymtableMember* symtable_get_member(Symtable* symtable, char* id);
 /**
  * @brief initialise new symbol table with custom capacity, used when growing the table
  */
