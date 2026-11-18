@@ -15,26 +15,45 @@
 /**
  * @brief stack implemented via linked list that is used for storing non terminals
  */
-typedef struct exprElem ExprElem;
-struct exprElem
+typedef struct stackElem StackElem;
+struct stackElem
 {
     //AstNode** node;
     Token* token;
-    ExprElem* next;
+    StackElem* next;
     bool isExpr; // should be used for precedence analysis?
 };
 
 typedef struct
 {
-    ExprElem* top;
-    ExprElem* currElem;
+    StackElem* top;
+    StackElem* currElem;
 }ExprStack;
 
+typedef struct
+{
+    StackElem* exprElems;
+    int count;
+}Expr;
+
 ExprStack* stack_init();
-void stack_push(ExprStack* stack, AstNode* node);
-void stack_push_after(ExprStack* stack, AstNode* node);
-Token* stack_pop(ExprStack* stack);
-Token* stack_top(ExprStack* stack);
+/**
+ *
+ * @brief push new element to top of stack
+ */
+void stack_push(ExprStack* stack, Token* token);
+/**
+ *
+ * @brief push new element after top element of stack
+ */
+void stack_push_after(ExprStack* stack, Token* token);
+StackElem* stack_pop(ExprStack* stack);
+/**
+ *
+ * @brief pop whole inner expression between <>
+ */
+Expr* stack_pop_expr(ExprStack* stack);
+StackElem* stack_top(ExprStack* stack);
 void stack_destroy(ExprStack* stack);
 
 
