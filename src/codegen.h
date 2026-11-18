@@ -11,6 +11,7 @@
 
 #include "ast.h"
 #include "symtable.h"
+#include "linked_list.h"
 /**
  * @brief Generates function label and prepares local variables (parameters).
  * @param func Function definition node
@@ -36,7 +37,16 @@ char* gen_string_lit(const char* lit);
 
 void gen_builtin_funcs(const AstNode *call);
 
-void gen_ord(const AstNode* call, const Symtable* table, size_t* tempCounter);
+/**
+ * @brief Generates code for ord(value, index) built-in function. Exits with error 5 if ord() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param list List of symbol tables - probably not needed
+ * @param continueCounter Counter to secure "continue" labels never overlap
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounter, bool tempFrameActive);
 
 void gen_chr(const AstNode* call);
 

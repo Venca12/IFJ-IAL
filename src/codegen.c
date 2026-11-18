@@ -269,5 +269,78 @@ void gen_builtin_funcs(const AstNode* call)
     }
 }
 
+void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounter, const bool tempFrameActive)
+{
+    // Because of parameters being "parsed" before this gets called, their values are already on stack.
+    // Need to check whether their number and types correspond with function definition
+    if (call->call.args.count != 2)
+    {
+        fprintf(stderr, "ERROR: gen_ord(): incorrect number of arguments passed\n");
+        exit(5);
+    }
+    // types of passed params are stored in symtable
+    // TODO: I will leave this here for now, but typechecking shouldnt be needed here
+    Symtable* globTable = list->head->data;
+    SymtableMember* funcEntry = symtable_get_member(globTable, call->call.name);
+    if (!funcEntry)
+    {
+        fprintf(stderr, "ERROR: gen_ord(): unable to find function \n");
+    }
 
-int gen_start()
+    // TODO: Maybe save the temporary frame that couldve been used before calling this function and before returning, recover it?
+    // To do this, there needs to be a tracker on whether there is temporary frame in use - pushing undefined frame is a mistake
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME");
+    }
+    // Create temporary local variables, maybe no need to mangle their names, since they can live in a local frame
+    printf("CREATEFRAME");
+    printf("PUSHFRAME");
+    printf("DEFVAR LF@value");
+    printf("DEFVAR LF@index");
+    // Get their values from stack right to left
+    printf("POPS LF@index");
+    printf("POPS LF@value");
+    // First, get length of passed value, check if 0 -> return -1 on stack
+    // STRLEN needs an extra variable to store length in
+    printf("DEFVAR LF@strlen");
+    printf("STRLEN LF@strlen LF@value");
+    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen", *continueCounter);
+    // error state - string is empty
+    printf("PUSHS int@-1");
+    printf("RETURN");
+    // Create label to jump to and increment counter of "CONTINUE" labels - this counter should be program wide
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // Check if index is not out of bounds
+    printf("DEFVAR LF@outofbounds");
+    printf("LT LF@outofbounds LF@index int@0");
+    // If index is greater than zero, continue
+    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@false", *continueCounter);
+    // error state - index is negative
+    printf("PUSHS int@-1");
+    printf("RETURN");
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // If index is less than strlen, its ok
+    printf("LT LF@outofbounds LF@index LF@strlen");
+    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@true", *continueCounter);
+    // error state - index is greater or equal to strlen
+    printf("PUSHS int@-1");
+    printf("RETURN");
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // Now get the character at index, get its ascii
+    printf("DEFVAR LF@return");
+    printf("STRI2INT LF@return LF@value LF@index");
+    // Save to stack, pop frame, return
+    printf("PUSHS LF@return");
+    printf("POPFRAME"); // deletes used LF
+    if (tempFrameActive)
+    {
+        printf("POPFRAME"); // restores previous TF
+    }
+    printf("RETURN");
+}
+
+
