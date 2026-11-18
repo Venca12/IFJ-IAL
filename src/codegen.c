@@ -331,10 +331,10 @@ void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounte
     printf("LABEL CONTINUE%lu", *continueCounter);
     (*continueCounter)++;
     // Now get the character at index, get its ascii
-    printf("DEFVAR LF@return");
-    printf("STRI2INT LF@return LF@value LF@index");
+    printf("DEFVAR LF@result");
+    printf("STRI2INT LF@result LF@value LF@index");
     // Save to stack, pop frame, return
-    printf("PUSHS LF@return");
+    printf("PUSHS LF@result");
     printf("POPFRAME"); // deletes used LF
     if (tempFrameActive)
     {
@@ -343,4 +343,33 @@ void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounte
     printf("RETURN");
 }
 
+void gen_chr(const AstNode* call, const bool tempFrameActive)
+{
+    if (call->call.args.count != 1)
+    {
+        fprintf(stderr, "ERROR: gen_ord(): incorrect number of arguments passed\n");
+        exit(5);
+    }
+    // Potentially save used TF
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME");
+    }
+    // Create temporary local variables
+    printf("CREATEFRAME");
+    printf("PUSHFRAME");
+    printf("DEFVAR LF@code");
+    printf("POPS LF@code");
+
+    printf("DEFVAR LF@result");
+
+    printf("INT2CHAR LF@result LF@code");
+    printf("PUSHS LF@result");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+}
 
