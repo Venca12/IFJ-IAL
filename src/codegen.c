@@ -8,9 +8,12 @@
 
 #include "codegen.h"
 #include "ast.h"
+#include "symtable.h"
+#include "linked_list.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #define INTERNAL_ERR 99
 /* Function call / def:
  * Params are passed on stack, pushed left to right
@@ -23,6 +26,52 @@
  * 7. PUSHS - save return value to stack
  * 8. POPFRAME - clean local frame
  */
+
+typedef enum BuiltInFuncs
+{
+    CHR,
+    ORD,
+    PRINT,
+    TOSTR,
+    TOINT,
+    SUBSTR,
+    READINT,
+    READLINE,
+    STRLENGTH,
+    READDOUBLE
+} BuiltInFuncs;
+
+int gen_hash_builtin(const char* str)
+{
+    const size_t len = strlen(str);
+    switch (len)
+    {
+    case 3: // ord or chr
+        if (str[0] == 'c')
+        {
+            return CHR;
+        }
+        return ORD;
+    case 5: // print, toStr, toInt
+        if (str[0] == 'p')
+        {
+            return PRINT;
+        }
+        if (str[2] == 'S')
+        {
+            return TOSTR;
+        }
+        return TOINT;
+    case 6: // subStr
+    case 7: // readInt
+    case 8: // readLine
+    case 9: // strLength
+    case 10: // readDouble
+        return (int)len - 1;
+    default:
+        return -1;
+    }
+}
 
 void gen_function_header(const AstNode* func)
 {
@@ -50,14 +99,23 @@ void gen_function_header(const AstNode* func)
     }
 }
 
-void gen_function_call(const AstNode* call)
+void gen_function_call(const AstNode* call, Symtable* table)
 {
     if (call->kind != AST_CALL)
     {
         fprintf(stderr, "ERROR: gen_function_call(): called on non-call node\n");
         exit(INTERNAL_ERR);
     }
-    // (Evaluate and) Push parameter to stack
+
+    // Get function entry from global symbol table
+    const SymtableMember* tableEntry = symtable_get_member(table, call->call.name);
+    if (tableEntry == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_function_call(): table entry \"%s\" not found\n", call->call.name);
+        exit(INTERNAL_ERR);
+    }
+
+    // (Evaluate and) Push parameters to stack
     for (size_t i = 0; i < call->call.args.count; i++)
     {
         if (call->call.args.items == NULL || call->call.args.items[i] == NULL)
@@ -68,7 +126,9 @@ void gen_function_call(const AstNode* call)
         switch (call->call.args.items[i]->kind)
         {
         case AST_CALL:
-            gen_function_call(call->call.args.items[i]);
+            // If a function returns value on stack, this should be fine
+            // Function gets called, evaluated, its return value is left on stack, so original call can be made.
+            gen_function_call(call->call.args.items[i], table);
             break;
         case AST_ID:
             // Variable name in parameter
@@ -77,8 +137,10 @@ void gen_function_call(const AstNode* call)
             // So i need to know current level of indent
             break;
         case AST_EXPR_RAW:
+            // TODO: placeholder until precedence analysis makes expr tree
             gen_eval_expr(call->call.args.items[i]);
             break;
+        // All literals can be just pushed to stack
         case AST_BOOL_LIT:
             printf("PUSHS bool@%s\n", call->call.args.items[i]->boolLit.value ? "true" : "false");
             break;
@@ -92,11 +154,20 @@ void gen_function_call(const AstNode* call)
             printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value));
             break;
         default:
-            break;
+            fprintf(stderr, "ERROR: gen_function_call(): unexpected node type passed as a parameter\n");
+            exit(INTERNAL_ERR);
         }
     }
-
-    printf("CALL %s\n", call->call.name);
+    if (!tableEntry->func.isBuiltIn)
+    {
+        // user defined functions just get called
+        printf("CALL %s\n", call->call.name);
+    }
+    else
+    {
+        // code for prebuilt functions generates in place
+        gen_builtin_funcs(call);
+    }
 } // end gen_function_call
 
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
@@ -157,3 +228,46 @@ char* gen_string_lit(const char* lit)
 #undef SAFETY_FACTOR
     return result;
 }
+
+void gen_builtin_funcs(const AstNode* call)
+{
+    switch (gen_hash_builtin(call->call.name))
+    {
+    case ORD:
+        gen_ord(call);
+        break;
+    case CHR:
+        gen_chr(call);
+        break;
+    case PRINT:
+        gen_print(call);
+        break;
+    case TOSTR:
+        gen_tostr(call);
+        break;
+    case TOINT:
+        gen_toint(call);
+        break;
+    case SUBSTR:
+        gen_substr(call);
+        break;
+    case READINT:
+        gen_readint(call);
+        break;
+    case READLINE:
+        gen_readline(call);
+        break;
+    case STRLENGTH:
+        gen_strlength(call);
+        break;
+    case READDOUBLE:
+        gen_readdouble(call);
+        break;
+    default:
+        fprintf(stderr, "ERROR: gen_builtin_funcs(): unexpected node type passed as a parameter\n");
+        exit(INTERNAL_ERR);
+    }
+}
+
+
+int gen_start()
