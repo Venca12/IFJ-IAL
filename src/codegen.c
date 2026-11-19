@@ -38,7 +38,8 @@ typedef enum BuiltInFuncs
     READINT,
     READLINE,
     STRLENGTH,
-    READDOUBLE
+    READDOUBLE,
+    READBOOLEAN
 } BuiltInFuncs;
 
 int gen_hash_builtin(const char* str)
@@ -67,6 +68,7 @@ int gen_hash_builtin(const char* str)
     case 8: // readLine
     case 9: // strLength
     case 10: // readDouble
+    case 11: // readBoolean
         return (int)len - 1;
     default:
         return -1;
@@ -148,7 +150,7 @@ void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCou
             printf("PUSHS int@%lld\n", call->call.args.items[i]->intLit.value);
             break;
         case AST_DOUBLE_LIT:
-            printf("PUSHS double@%a\n", call->call.args.items[i]->doubleLit.value);
+            printf("PUSHS float@%a\n", call->call.args.items[i]->doubleLit.value);
             break;
         case AST_STRING_LIT:
             printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value));
@@ -262,16 +264,19 @@ void gen_builtin_funcs(const AstNode* call, size_t* continueCounter, bool tempFr
         gen_substr(call, continueCounter, tempFrameActive);
         break;
     case READINT:
-        gen_readint(call);
+        gen_readint(call, continueCounter, tempFrameActive);
         break;
     case READLINE:
-        gen_readline(call);
+        gen_readline(call, continueCounter, tempFrameActive);
         break;
     case STRLENGTH:
-        gen_strlength(call);
+        gen_strlength(call, continueCounter, tempFrameActive);
         break;
     case READDOUBLE:
-        gen_readdouble(call);
+        gen_readdouble(call, continueCounter, tempFrameActive);
+        break;
+    case READBOOLEAN:
+        gen_readboolean(call, continueCounter, tempFrameActive);
         break;
     default:
         fprintf(stderr, "ERROR: gen_builtin_funcs(): unexpected node type passed as a parameter\n");
@@ -533,5 +538,41 @@ void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFra
     // loop ends -> return on stack and end
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
+}
+
+void gen_readvalue(const AstNode *call, size_t *continueCounter, const bool tempFrameActive, const char* type, const char* defaultValue)
+{
+    gen_builtin_func_header(call, 0, tempFrameActive, "gen_readint");
+    printf("DEFVAR LF@result\n");
+    printf("READ LF@result %s\n", type);
+    // result can be nil -> in that case return 0
+    printf("JUMPIFNEQ CONTINUE%lu LF@result nil@nil\n", *continueCounter);
+    printf("PUSHS %s@%s\n", type, defaultValue);
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_readint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "int", "0");
+}
+
+void gen_readline(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "string", "");
+}
+
+void gen_readdouble(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "float", "0.0");
+}
+
+void gen_readboolean(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "bool", "false");
 }
 

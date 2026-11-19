@@ -95,7 +95,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, bool tempFrameActiv
 void gen_toint(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
 /**
- * @brief Generates code for subStr(value, start, end) built-in function. Exits with error 5 if toInt() has been called with
+ * @brief Generates code for subStr(value, start, end) built-in function. Exits with error 5 if subStr() has been called with
  * incorrect number of arguments. Runtime exit 40 when incorrect values for start and/or end are passed.
  * @param call Node in AST of type AST_CALL
  * @param continueCounter Global counter of CONTINUE labels generated
@@ -104,14 +104,56 @@ void gen_toint(const AstNode* call, size_t* continueCounter, bool tempFrameActiv
  */
 void gen_substr(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
-void gen_readint(const AstNode* call);
+/**
+ * @brief Generates code shared between all gen_readtype functions.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * @param type Which variable type to read. Supported are int, string, float and bool
+ * @param defaultValue Value to return if read fails. Has to correspond to selected type.
+ */
+void gen_readvalue(const AstNode *call, size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue);
 
-void gen_readline(const AstNode* call);
+/**
+ * @brief Generates code for readInt() built-in function. Exits with error 5 if readInt() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_readint(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
-void gen_strlength(const AstNode* call);
+/**
+ * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_readline(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
-void gen_readdouble(const AstNode* call);
+void gen_strlength(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
+/**
+ * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_readdouble(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
+/**
+ * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_readboolean(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
 #endif // IFJ_IAL_CODEGEN_H
