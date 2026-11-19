@@ -10,6 +10,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 // checks if character can be the first character of identifier
 static bool is_identifier_start(int c)
@@ -304,6 +305,22 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             return token;
         }
 
+        errno = 0;
+        char *endPtr = NULL;
+
+        long long value = strtoll(numberText, &endPtr, 10);
+
+        // checks integer overflow and complete conversion
+        if (errno == ERANGE || endPtr == numberText || *endPtr != '\0')
+        {
+            free(numberText);
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
+        token.value.intValue = value;
+
         if (c == EOF)
         {
             lexer->reachedEOF = true;
@@ -347,9 +364,6 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
                 return token;
             }
 
-            token.value.intValue =
-                token.value.intValue * 10 + (next - '0');
-
             c = fgetc(lexer->input);
             continue;
         }
@@ -362,9 +376,6 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             lexer->hasError = true;
             return token;
         }
-
-        token.value.intValue =
-            token.value.intValue * 10 + (c - '0');
 
         c = fgetc(lexer->input);
     }
@@ -383,6 +394,22 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
         lexer->hasError = true;
         return token;
     }
+
+    errno = 0;
+    char *endPtr = NULL;
+
+    long long value = strtoll(numberText, &endPtr, 10);
+
+    // checks integer overflow and complete conversion
+    if (errno == ERANGE || endPtr == numberText || *endPtr != '\0')
+    {
+        free(numberText);
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
+    }
+
+    token.value.intValue = value;
 
     if (c == EOF)
     {
