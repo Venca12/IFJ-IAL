@@ -189,7 +189,7 @@ struct AstNode
         {
             PrecOp operator; // - or !
             AstNode *expr; // negated expression
-        }neg;
+        }unaryOp;
     };
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
