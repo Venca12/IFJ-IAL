@@ -7,8 +7,19 @@
  */
 
 #include "../src/expr.h"
-
 #include <stdlib.h>
+
+bool expr_should_end(Token token)
+{
+    TokenType endTokens[8] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
+                             TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF};
+
+    if (token.type == TOKEN_EOL)
+    {
+        // if in parenthesis don't end expression
+    }
+    return false;
+}
 
 AstNode *expr_parse(Parser *p)
 {
@@ -16,6 +27,8 @@ AstNode *expr_parse(Parser *p)
     AstNode *node = NULL; // temp
 
     StackElem *input = get_stack_elem(p, stack, p->tok);
+
+    bool inBraces = false; // EOL inside () do not end the expression
 
     //TODO: add other tokens for precedence analysis end (THEN, DO, ...)
     //
@@ -70,8 +83,8 @@ AstNode *expr_parse(Parser *p)
         default:
             parser_error(p, 2, "Syntax error");
         }
-    } while (stack->top->operator != PREC_EOL);
-
+    } while (stack->top->operator == PREC_EOL);
+//while (expr_should_end(p->nextTok));
     return node;
 }
 
