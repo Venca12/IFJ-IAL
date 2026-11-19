@@ -24,6 +24,7 @@ typedef enum DataType
     TYPE_UNIT,    ///< Unit
     TYPE_BOOLEAN, ///< [BOOLTHEN] Boolean
     TYPE_FUNC,    ///< [LAMBDAS] function type (T1, T2) => R – parameter and result types are in the AST_TYPE node
+    TYPE_ANY      ///< For use in built-in functions (print, toStr)
 } DataType;
 
 
@@ -49,6 +50,7 @@ typedef struct
             DataType* paramTypes;
             int numOfParams;
             bool isDefined;
+            bool isBuiltIn;
         }func;
         struct
         {

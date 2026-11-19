@@ -1,0 +1,701 @@
+/**
+ * @file codegen.c
+ * @brief Code generator part of IFJ26 compiler
+ * Project: Compiler IFJ26
+ *
+ * @author Bartolomej Pechacek <240191>
+ */
+
+#include "codegen.h"
+#include "ast.h"
+#include "linked_list.h"
+#include "symtable.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define INTERNAL_ERR 99
+/* Function call / def:
+ * Params are passed on stack, pushed left to right
+ * 1. LABEL - name of func from global symtable / AST
+ * 2. CREATEFRAME - create temporary frame for local variables
+ * 3. PUSHFRAME - local frame
+ * 4. DEFVAR LF@name - define variables on local frame (parameters)
+ * 5. POPS LF@name - get their values from stack (right to left)
+ * 6. generate code for statements
+ * 7. PUSHS - save return value to stack
+ * 8. POPFRAME - clean local frame
+ */
+
+typedef enum BuiltInFuncs
+{
+    CHR,
+    ORD,
+    PRINT,
+    TOSTR,
+    TOINT,
+    SUBSTR,
+    READINT,
+    READLINE,
+    STRLENGTH,
+    READDOUBLE,
+    READBOOLEAN
+} BuiltInFuncs;
+
+int gen_hash_builtin(const char* str)
+{
+    const size_t len = strlen(str);
+    switch (len)
+    {
+    case 3: // ord or chr
+        if (str[0] == 'c')
+        {
+            return CHR;
+        }
+        return ORD;
+    case 5: // print, toStr, toInt
+        if (str[0] == 'p')
+        {
+            return PRINT;
+        }
+        if (str[2] == 'S')
+        {
+            return TOSTR;
+        }
+        return TOINT;
+    case 6: // subStr
+    case 7: // readInt
+    case 8: // readLine
+    case 9: // strLength
+    case 10: // readDouble
+    case 11: // readBoolean
+        return (int)len - 1;
+    default:
+        return -1;
+    }
+}
+
+void gen_start(const AstNode* tree, Symtable* table)
+{
+    size_t continueCounter = 0;
+    bool tempFrameActive = false;
+    LinkedList* list = list_create_first(table);
+    // Go through the whole tree
+    // Main can be defined wherever -> first instruction = JUMP main
+    printf("JUMP MAINFUNCLABEL\n");
+    // tree passed should be program node containing all function definitions
+    if (tree->kind != AST_PROGRAM)
+    {
+        fprintf(stderr, "ERROR: gen_start(): called on non-program node\n");
+        exit(INTERNAL_ERR);
+    }
+    gen_loop_over_program(tree, list, &continueCounter, &tempFrameActive);
+}
+
+void gen_loop_over_program(const AstNode* tree, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive)
+{
+    AstList funcDefList = tree->program.fns;
+    for (size_t i = 0; i < funcDefList.count; i++)
+    {
+        AstNode* funcDef = funcDefList.items[i];
+        gen_function_header(funcDef, *tempFrameActive);
+        gen_function_body(funcDef, tableList, tempFrameActive, continueCounter);
+    }
+}
+
+void gen_function_header(const AstNode* func, const bool tempFrameActive)
+{
+    if (func->kind != AST_FN_DEF)
+    {
+        fprintf(stderr, "ERROR: gen_function_header(): called on non-function node\n");
+        exit(INTERNAL_ERR);
+    }
+    printf("LABEL %s\n", func->fnDef.name);
+    // check if temporary frame was in use before
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME\n");
+    }
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n");
+
+    // Params could also be expressions, but here they will already be evaluated
+    // Going backwards from last param (leftmost param pushed first)
+    for (size_t i = func->fnDef.params.count; i > 0 ; i--)
+    {
+        if (func->fnDef.params.items == NULL || func->fnDef.params.items[i-1] == NULL)
+        {
+            fprintf(stderr, "ERROR: gen_function_header(): NULL parameter at index %ld\n", i-1);
+            exit(INTERNAL_ERR);
+        }
+        const AstNode *param = func->fnDef.params.items[i-1];
+        printf("DEFVAR LF@%s\n", param->param.name);
+        printf("POPS LF@%s\n", param->param.name);
+    }
+}
+
+void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter)
+{
+    // This should never happen, but just to be sure
+    if (func->kind != AST_FN_DEF)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): called on non-function node\n");
+        exit(INTERNAL_ERR);
+    }
+    // This shouldnt need to be global between all functions
+    size_t indentCounter = 0;
+    // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
+    // TODO: Presumes that even single line function bodies are still a statement inside a block node.
+    const AstNode* block = func->fnDef.body;
+    if (block->kind != AST_BLOCK)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
+        exit(INTERNAL_ERR);
+    }
+    // Inside block so any declared variable here will name mangle -> varname_funcname_indent maybe?
+    indentCounter++;
+    // Loop over statements in block, each could be a different node kind
+    for (size_t i = 0; i < block->block.stmts.count; i++)
+    {
+        const AstNode* statement = block->block.stmts.items[i];
+        switch (statement->kind)
+        {
+        case AST_CALL:
+            // TODO: calling specific function -> what to generate: PUSHS params, CALL funcname, that should be all
+            gen_function_call(statement, tableList, continueCounter, tempFrameActive);
+            break;
+        case AST_VAR_DEF:
+            // defining variable -> DEFVAR with name mangling, init value?
+            // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
+            // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
+            break;
+        case AST_ASSIGN:
+            // TODO: assignment - basically the same as var_def
+            break;
+        case AST_RETURN:
+            // this should just generate function exit instructions - restoring frames, maybe returning value on stack
+            // TODO: what variable to push on stack as a return value? Again, node AST_RETURN contains a node with value, but what does that mean?
+            gen_function_end(tempFrameActive);
+            break;
+        case AST_IF:
+            // this will definitely generated a new block -> new symtable, higher indent counter
+            // TODO: generate code for condition - this has to be expression
+            //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
+            //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
+            // TODO: generate code for then and else branches
+            break;
+        case AST_WHILE:
+            // TODO: Again, condition to evaluate, then generate code for body
+            break;
+        case AST_FOR:
+            // TODO: differently given condition, but still should be just eval condition -> then block body
+            break;
+        default:
+            fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
+            exit(INTERNAL_ERR);
+        }
+    }
+}
+
+void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, const bool tempFrameActive)
+{
+    if (call->kind != AST_CALL)
+    {
+        fprintf(stderr, "ERROR: gen_function_call(): called on non-call node\n");
+        exit(INTERNAL_ERR);
+    }
+
+    // Get function entry from global symbol table - at the end of the linked list
+    ListEntry* entry = tableList->head;
+    if (!entry) // this should never happen
+    {
+        fprintf(stderr, "ERROR: gen_function_call(): tableList->head is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+    while (entry->next != NULL)
+    {
+        entry = entry->next;
+    }
+    Symtable* table = entry->data;
+    if (!table)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): global table is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+
+    const SymtableMember* tableEntry = symtable_get_member(table, call->call.name);
+    if (tableEntry == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_function_call(): table entry \"%s\" not found\n", call->call.name);
+        exit(INTERNAL_ERR);
+    }
+
+    // (Evaluate and) Push parameters to stack
+    for (size_t i = 0; i < call->call.args.count; i++)
+    {
+        if (call->call.args.items == NULL || call->call.args.items[i] == NULL)
+        {
+            fprintf(stderr, "ERROR: gen_function_call(): NULL argument at index %ld\n", i-1);
+            exit(INTERNAL_ERR);
+        }
+        switch (call->call.args.items[i]->kind)
+        {
+        case AST_CALL:
+            // If a function returns value on stack, this should be fine
+            // Function gets called, evaluated, its return value is left on stack, so original call can be made.
+            gen_function_call(call->call.args.items[i], tableList, continueCounter, tempFrameActive);
+            break;
+        case AST_ID:
+            // Variable name in parameter
+            // This means variable was already defined, with some value
+            // Push variable into stack, by name - which is name mangled
+            // So i need to know current level of indent
+            break;
+        case AST_EXPR_RAW:
+            // TODO: placeholder until precedence analysis makes expr tree
+            gen_eval_expr(call->call.args.items[i]);
+            break;
+        // All literals can be just pushed to stack
+        case AST_BOOL_LIT:
+            printf("PUSHS bool@%s\n", call->call.args.items[i]->boolLit.value ? "true" : "false");
+            break;
+        case AST_INT_LIT:
+            printf("PUSHS int@%lld\n", call->call.args.items[i]->intLit.value);
+            break;
+        case AST_DOUBLE_LIT:
+            printf("PUSHS float@%a\n", call->call.args.items[i]->doubleLit.value);
+            break;
+        case AST_STRING_LIT:
+            printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value));
+            break;
+        default:
+            fprintf(stderr, "ERROR: gen_function_call(): unexpected node type passed as a parameter\n");
+            exit(INTERNAL_ERR);
+        }
+    }
+    if (!tableEntry->func.isBuiltIn)
+    {
+        // user defined functions just get called
+        printf("CALL %s\n", call->call.name);
+    }
+    else
+    {
+        // code for prebuilt functions generates in place
+        gen_builtin_funcs(call, continueCounter, tempFrameActive);
+    }
+} // end gen_function_call
+
+void gen_function_end(const bool tempFrameActive)
+{
+    printf("POPFRAME\n");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME\n");
+    }
+    printf("RETURN\n");
+}
+
+// NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
+void gen_eval_expr(const AstNode* expr)
+{
+    if (expr->kind != AST_EXPR_RAW)
+    {
+        fprintf(stderr, "ERROR: gen_eval_expr(): called on non-expr node\n");
+        exit(INTERNAL_ERR);
+    }
+}
+
+char* gen_string_lit(const char* lit)
+{
+    const size_t len = strlen(lit);
+    if (len == 0)
+    {
+        return NULL;
+    }
+#define SAFETY_FACTOR 2
+    char* result = malloc(len * SAFETY_FACTOR + 1);
+    if (!result)
+    {
+        fprintf(stderr, "ERROR: gen_string_lit(): malloc() failed\n");
+        exit(INTERNAL_ERR);
+    }
+    size_t newPos = 0;
+    size_t newCap = len * SAFETY_FACTOR;
+    for (size_t origPos = 0; origPos < len; origPos++)
+    {
+        // For each char in original literal, at most 5 characters (4+ending) get written.
+        // newCap is equal to how many actual chars can be written into result (not counting ending char)
+        // Thus newCap - 4 is the actual limit, when to reallocate
+        if (newPos > newCap - 4)
+        {
+            char* tmpResult = realloc(result, newCap * SAFETY_FACTOR + 1);
+            if (!tmpResult)
+            {
+                free(result);
+                fprintf(stderr, "ERROR: gen_string_lit(): realloc() failed\n");
+                exit(INTERNAL_ERR);
+            }
+            result = tmpResult;
+            newCap = newCap * SAFETY_FACTOR;
+        }
+
+        if (lit[origPos] <= 32 || lit[origPos] == 35 || lit[origPos] == 92)
+        {
+            snprintf(result + newPos, 5, "\\%03d", (unsigned)lit[origPos]); // 5 = 4 characters + ending
+            newPos += 4; // 4 characters written
+        }
+        else
+        {
+            result[newPos] = lit[origPos];
+            newPos++;
+        }
+    }
+#undef SAFETY_FACTOR
+    return result;
+}
+
+void gen_builtin_funcs(const AstNode* call, size_t* continueCounter, bool tempFrameActive)
+{
+    switch (gen_hash_builtin(call->call.name))
+    {
+    case ORD:
+        gen_ord(call, continueCounter, tempFrameActive);
+        break;
+    case CHR:
+        gen_chr(call, tempFrameActive);
+        break;
+    case PRINT:
+        gen_print(call, continueCounter, tempFrameActive);
+        break;
+    case TOSTR:
+        gen_tostr(call, continueCounter, tempFrameActive);
+        break;
+    case TOINT:
+        gen_toint(call, continueCounter, tempFrameActive);
+        break;
+    case SUBSTR:
+        gen_substr(call, continueCounter, tempFrameActive);
+        break;
+    case READINT:
+        gen_readint(call, continueCounter, tempFrameActive);
+        break;
+    case READLINE:
+        gen_readline(call, continueCounter, tempFrameActive);
+        break;
+    case STRLENGTH:
+        gen_strlength(call, tempFrameActive);
+        break;
+    case READDOUBLE:
+        gen_readdouble(call, continueCounter, tempFrameActive);
+        break;
+    case READBOOLEAN:
+        gen_readboolean(call, continueCounter, tempFrameActive);
+        break;
+    default:
+        fprintf(stderr, "ERROR: gen_builtin_funcs(): unexpected node type passed as a parameter\n");
+        exit(INTERNAL_ERR);
+    }
+}
+
+void gen_builtin_func_header(const AstNode* call, const size_t expectedNumParams, const bool tempFrameActive, const char* funcName)
+{
+    if (call->call.args.count != expectedNumParams)
+    {
+        fprintf(stderr, "ERROR: %s(): incorrect number of arguments passed\n", funcName);
+        exit(5);
+    }
+    // Maybe save the temporary frame that couldve been used before calling this function and before returning, recover it?
+    // To do this, there needs to be a tracker on whether there is temporary frame in use - pushing undefined frame is a mistake
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME\n");
+    }
+    // Create local frame
+    printf("CREATEFRAME\n");
+    printf("PUSHFRAME\n");
+
+    // Create temporary local variables, no need to mangle their names, since they can live in a local frame
+    for (size_t i = expectedNumParams; i > 0; i--)
+    {
+        printf("DEFVAR LF@param%lu\n", i);
+        printf("POPS LF@param%lu\n", i);
+    }
+}
+
+void gen_ord(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 2, tempFrameActive, "gen_ord");
+#define value "param1"
+#define index "param2"
+    // First, get length of passed value, check if 0 -> return -1 on stack
+    // STRLEN needs an extra variable to store length in
+    printf("DEFVAR LF@strlen\n");
+    printf("STRLEN LF@strlen LF@%s\n", value);
+    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen\n", *continueCounter);
+    // error state - string is empty
+    printf("PUSHS int@-1\n");
+    printf("RETURN\n");
+    // Create label to jump to and increment counter of "CONTINUE" labels - this counter should be program wide
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // Check if index is not out of bounds
+    printf("DEFVAR LF@outofbounds\n");
+    printf("LT LF@outofbounds LF@%s int@0\n", index);
+    // If index is greater than zero, continue
+    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@false\n", *continueCounter);
+    // error state - index is negative
+    printf("PUSHS int@-1\n");
+    printf("RETURN\n");
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // If index is less than strlen, its ok
+    printf("LT LF@outofbounds LF@%s LF@strlen\n", index);
+    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@true\n", *continueCounter);
+    // error state - index is greater or equal to strlen
+    printf("PUSHS int@-1\n");
+    printf("RETURN\n");
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // Now get the character at index, get its ascii
+    printf("DEFVAR LF@result\n");
+    printf("STRI2INT LF@result LF@%s LF@%s\n", value, index);
+    // Save to stack, pop frame, return
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+#undef value
+#undef index
+}
+
+void gen_chr(const AstNode* call, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_chr");
+
+    printf("DEFVAR LF@result\n");
+
+    printf("INT2CHAR LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_print");
+    // Temp vars to get type of parameter
+    printf("DEFVAR LF@type\n");
+    printf("TYPE LF@type LF@param1\n");
+    // TODO: Is this actually needed? Since WRITE doesnt have any return value specified, should it just print nothing
+    // TODO: when uninitialized value is passed? Is that even possible here?
+    // Type can return empty string when value is not initialized
+    printf("DEFVAR LF@strlen\n");
+    printf("STRLEN LF@strlen LF@type\n");
+    // Check if strlen was 0
+    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen\n", *continueCounter);
+    // How should i know what to return here?
+    printf("PUSHS int@-1\n");
+    printf("RETURN\n");
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // TODO: ENDTODO
+    // Check whether passed value is nil -> then it should print out a different string
+    printf("DEFVAR LF@compCheck\n");
+    printf("EQ LF@compCheck LF@type string@nil\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
+    printf("WRITE LF@param1\n");
+    gen_function_end(tempFrameActive);
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("WRITE string@()\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_tostr");
+    // Temp vars to get type of parameter
+    printf("DEFVAR LF@type\n");
+    printf("TYPE LF@type LF@param1\n");
+    // If value type is nil -> result = ()
+    // Int / float -> INT2STR / FLOAT2STR
+    // If value type is string -> return parameter
+    // If value type is bool -> then i guess return "true"/"false"
+    // Now that means 5 labels + ending
+    printf("DEFVAR LF@compCheck\n");
+    printf("EQ LF@compCheck LF@type string@string\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    // If parameter was string, do nothing
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@nil\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    // If param was nil / Unit
+    printf("PUSHS string@()\n");
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@int\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    // If param was int -> int2str
+    printf("DEFVAR LF@result\n");
+    printf("INT2STR LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@float\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    // If param was float -> float2str
+    printf("DEFVAR LF@result\n");
+    printf("FLOAT2STR LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // Now there shouldnt be anything left but bool, but lets check it anyway for safety
+    printf("EQ LF@compCheck LF@type string@bool\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", (*continueCounter)+1);
+    // Check which bool value to return
+    printf("EQ LF@compCheck bool@true LF@param1\n");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
+    // If bool is false
+    printf("PUSHS string@false\n");
+    gen_function_end(tempFrameActive);
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // Else it is true
+    printf("PUSHS string@true\n");
+    gen_function_end(tempFrameActive);
+    // It should never get here, returns empty string
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("PUSHS string@\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    // Prepare local frame, get param
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_toint");
+    // Check whether param is of type double
+    printf("DEFVAR LF@type\n");
+    printf("TYPE LF@type LF@param1\n");
+    // This should accept only double, but int can be implicitly converted to double
+    // In this case -> if it is int, simply return it back, it is already on stack
+    printf("JUMPIFNEQ CONTINUE%lu LF@type string@int\n", *continueCounter);
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("DEFVAR LF@result\n");
+    printf("FLOAT2INT LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+#define value "param1"
+#define start "param2"
+#define end "param3"
+    gen_builtin_func_header(call, 3, tempFrameActive, "gen_substr");
+    // Check for error 40
+    printf("DEFVAR LF@compCheck\n");
+    // Is start less than 0?
+    printf("LT LF@compCheck LF@%s int@0\n", start);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is end less than 0?
+    printf("LT LF@compCheck LF@%s int@0\n", end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is start greater than end?
+    printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is start greater or equal to strlen? -> Is start less than strlen?
+    printf("DEFVAR LF@strlen\n");
+    printf("LT LF@compCheck LF@%s LF@strlen\n", start);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@true\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is end greater than strlen?
+    printf("GT LF@compCheck LF@%s LF@strlen\n", end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // input checks complete
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // loop over the input string, start->end, GETCHAR - save the char, then CONCAT
+    printf("DEFVAR LF@result\n");
+    printf("DEFVAR LF@char\n");
+    // Get first char
+    printf("GETCHAR LF@result LF@%s LF@%s\n", value, start);
+    // Increase start value and check
+    printf("ADD LF@%s LF@%s int@1\n", start, start);
+    printf("LT LF@compCheck LF@%s LF@%s\n", start, end);
+    // Jump to end if it already reached end
+    printf("JUMPIFEQ ENDLOOPSUBSTR LF@compCheck bool@false\n");
+    // Otherwise start looping
+    printf("LABEL LOOPSUBSTR\n");
+    printf("GETCHAR LF@char LF@%s LF@%s\n", value, start);
+    printf("CONCAT LF@result LF@result LF@char\n");
+    // increase start, check if it is less than end, if yes, loop again
+    printf("ADD LF@%s LF@%s int@1\n", start, start);
+    printf("LT LF@compCheck LF@%s LF@%s\n", start, end);
+    printf("JUMPIFEQ LOOPSUBSTR LF@compCheck bool@true\n");
+    printf("LABEL ENDLOOPSUBSTR\n");
+    // loop ends -> return on stack and end
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+#undef value
+#undef start
+#undef end
+}
+
+void gen_readvalue(const AstNode *call, size_t *continueCounter, const bool tempFrameActive, const char* type, const char* defaultValue)
+{
+    gen_builtin_func_header(call, 0, tempFrameActive, "gen_readint");
+    printf("DEFVAR LF@result\n");
+    printf("READ LF@result %s\n", type);
+    // result can be nil -> in that case return 0
+    printf("JUMPIFNEQ CONTINUE%lu LF@result nil@nil\n", *continueCounter);
+    printf("PUSHS %s@%s\n", type, defaultValue);
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_readint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "int", "0");
+}
+
+void gen_readline(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "string", "");
+}
+
+void gen_readdouble(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "float", "0.0");
+}
+
+void gen_readboolean(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    gen_readvalue(call, continueCounter, tempFrameActive, "bool", "false");
+}
+
+void gen_strlength(const AstNode* call, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_strlength");
+    printf("DEFVAR LF@result\n");
+    printf("STRLEN LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
