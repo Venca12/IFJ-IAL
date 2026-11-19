@@ -11,11 +11,12 @@
 AstNode *expr_parse(Parser *p)
 {
     AstNode *node = NULL;
-    Token input = fetch(p);
+    Token input = p->tok;
     ExprStack* stack = stack_init(); // initialise stack with $(EOL) on top
     //while (stack->top->token != "$E")
     //{...}
-    input = fetch(p);
+    parser_next(p);
+    input = p->tok;
 
     //switch (precedenceTable[][])
     return node;
