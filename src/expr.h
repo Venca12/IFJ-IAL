@@ -14,8 +14,12 @@
 #include "../src/expr_stack.h"
 
 AstNode *expr_parse(Parser *p);
-PrecOp get_prec_operator(Token token);
-
+/**
+ *
+ * @brief get stack element containing generated node from input token
+ */
+StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token);
+AstNode* reduce_expr(ExprStack* stack);
 #endif // EXPR_H
 
 // dostanu expr, projde precedenckou od < do >, kdyz se narazi na > tak se zkontroluje pravidlo a vytvori se node pro expr strom co budu delat.
