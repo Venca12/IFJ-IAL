@@ -167,6 +167,7 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
             // defining variable -> DEFVAR with name mangling, init value?
             // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
+            gen_defvar(statement, tableList, indentCounter);
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
@@ -190,7 +191,6 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
             // TODO: differently given condition, but still should be just eval condition -> then block body
             break;
         case AST_ID:
-
             break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
@@ -295,6 +295,62 @@ void gen_function_end(const bool tempFrameActive)
         printf("POPFRAME\n");
     }
     printf("RETURN\n");
+}
+
+void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter)
+{
+    // TODO: Missing null checks
+    if (varDef == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): varDef is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): tableList is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+    char* name = varDef->varDef.name;
+    if (name == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): varDef.name is NULL\n");
+    }
+    ListEntry* table = tableList->head;
+    if (!table || !table->data)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): global table is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+    // Try to find variable in symtable
+    SymtableMember* member;
+    do
+    {
+        member = symtable_get_member(table->data, name);
+        if (member != NULL) break;
+        table = table->next;
+        indentCounter++;
+    } while (table != NULL);
+    printf("DEFVAR %s_%zu\n", name, indentCounter);
+
+    switch (varDef->varDef.type->type.base)
+    {
+    case TYPE_INT:
+        printf("MOVE %s_%zu int@%lld\n", name, indentCounter, varDef->varDef.init->intLit.value);
+        break;
+    case TYPE_DOUBLE:
+        printf("MOVE %s_%zu float@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
+        break;
+    case TYPE_BOOLEAN:
+        printf("MOVE %s_%zu bool@%s\n", name, indentCounter, varDef->varDef.init->boolLit.value ? "true" : "false");
+        break;
+    case TYPE_STRING:
+        printf("MOVE %s_%zu string@%s\n", name, indentCounter, varDef->varDef.init->stringLit.value);
+        break;
+    default:
+        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", member->dataType);
+        exit(INTERNAL_ERR);
+    }
+
 }
 
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED

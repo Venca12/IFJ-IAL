@@ -47,6 +47,8 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
  */
 void gen_function_end(bool tempFrameActive);
 
+void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter);
+
 void gen_eval_expr(const AstNode* expr);
 
 /**
