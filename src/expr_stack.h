@@ -18,8 +18,8 @@ typedef struct expr Expr;
 
 typedef enum
 {
-    EXPR_TOKEN, // i, +, $, ...
-    EXPR_NON_TOKEN, // E
+    EXPR_TERMINAL, // i, +, $, ...
+    EXPR_NON_TERMINAL, // E
     EXPR_SIGN, // <, >
     EXPR_BRACE // to put < instead of ( and > of )
 
@@ -46,11 +46,11 @@ ExprStack* stack_init();
 void stack_push(ExprStack* stack, StackElem* elem);
 /**
  *
- * @brief push new element after top element of stack
+ * @brief push new element after top token of stack
  */
 void stack_push_after(ExprStack* stack, StackElem* elem);
 StackElem* stack_pop(ExprStack* stack);
-StackElem* stack_top(ExprStack* stack);
+StackElem* stack_top_terminal(ExprStack* stack);
 /**
  *
  * @brief destroy stack while keeping nodes alive

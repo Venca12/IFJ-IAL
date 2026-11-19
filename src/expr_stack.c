@@ -26,7 +26,7 @@ ExprStack* stack_init()
         exit(99);
     }
 
-    stack->top->type = EXPR_TOKEN; // insert $ to stack top, for precedence analysis, $ does not need a node
+    stack->top->type = EXPR_TERMINAL; // insert $ to stack top, for precedence analysis, $ does not need a node
     stack->top->operator = PREC_EOL;
     stack->top->next = NULL;
     stack->currElem = stack->top;
@@ -45,16 +45,18 @@ void stack_push(ExprStack* stack, StackElem* elem)
     stack->top = elem;
 }
 
-void stack_push_after(ExprStack* stack, StackElem* elem)
+void stack_push_after(ExprStack* stack, StackElem* elem) // push < left of E, if there are any
 {
     if (stack == NULL || stack->top == NULL || elem == NULL || stack->top->next == NULL)
     {
         fprintf(stderr, "Error pushing to stack\n");
         exit(99);
     }
-
-    elem->next = stack->top->next;
-    stack->top->next = elem;
+    if (stack->top->type == EXPR_NON_TERMINAL)
+    {
+        elem->next = stack->top->next;
+        stack->top->next = elem;
+    }
 }
 
 StackElem* stack_pop(ExprStack* stack)
@@ -87,18 +89,23 @@ StackElem* stack_create_non_token(AstNode* node)
 
     elem->node = node;
     elem->next = NULL;
-    elem->type = EXPR_NON_TOKEN;
+    elem->type = EXPR_NON_TERMINAL;
     return elem;
 }
 
-StackElem* stack_top(ExprStack* stack)
+StackElem* stack_top_terminal(ExprStack* stack)
 {
     if (stack == NULL || stack->top == NULL) // stack top should contain $ when empty
     {
         fprintf(stderr, "Error accessing stack\n");
         exit(99);
     }
-    return stack->top;
+    StackElem* elem = stack->top;
+    while (elem->type != EXPR_TERMINAL)
+    {
+        elem = elem->next;
+    }
+    return elem;
 }
 
 void stack_destroy(ExprStack* stack)
