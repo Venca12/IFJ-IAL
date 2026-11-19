@@ -23,8 +23,10 @@ void gen_function_header(const AstNode* func);
  * functions return values on stack. Checks whether function is built-in or user defined.
  * @param call Function call node
  * @param table Global symbol table
+ * @param continueCounter Global counter of how many CONTINUE labels have been generated
+ * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
  */
-void gen_function_call(const AstNode* call, Symtable* table);
+void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for returning from function, cleans local frame, possibly restores previous temporary frame.
@@ -41,23 +43,45 @@ void gen_eval_expr(const AstNode* expr);
  */
 char* gen_string_lit(const char* lit);
 
-void gen_builtin_funcs(const AstNode *call);
+void gen_builtin_funcs(const AstNode *call, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for ord(value, index) built-in function. Exits with error 5 if ord() has been called with
  * incorrect number of arguments.
  * @param call Node in AST of type AST_CALL
- * @param list List of symbol tables - probably not needed
  * @param continueCounter Counter to secure "continue" labels never overlap
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
  * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
  */
-void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounter, bool tempFrameActive);
+void gen_ord(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
+/**
+ * @brief Generates code for chr(code) built-in function. Exits with error 5 if chr() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
 void gen_chr(const AstNode* call, bool tempFrameActive);
 
+/**
+ * @brief Generates code for print(value) built-in function. Exits with error 5 if print() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
 void gen_print(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
+/**
+ * @brief Generates code for toStr(value) built-in function. Exits with error 5 if toStr() has been called with
+ * incorrect number of arguments.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
 void gen_tostr(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
 void gen_toint(const AstNode* call);
