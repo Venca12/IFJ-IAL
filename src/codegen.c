@@ -8,6 +8,7 @@
 
 #include "codegen.h"
 #include "ast.h"
+#include "linked_list.h"
 #include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -73,13 +74,35 @@ int gen_hash_builtin(const char* str)
     }
 }
 
-void gen_start(const AstNode* tree, const Symtable* table)
+void gen_start(const AstNode* tree, Symtable* table)
 {
     size_t continueCounter = 0;
     bool tempFrameActive = false;
+    LinkedList* list = list_create_first(table);
+    // Go through the whole tree
+    // Main can be defined wherever -> first instruction = JUMP main
+    printf("JUMP MAINFUNCLABEL\n");
+    // tree passed should be program node containing all function definitions
+    if (tree->kind != AST_PROGRAM)
+    {
+        fprintf(stderr, "ERROR: gen_start(): called on non-program node\n");
+        exit(INTERNAL_ERR);
+    }
+    gen_loop_over_program(tree, list, &continueCounter, &tempFrameActive);
 }
 
-void gen_function_header(const AstNode* func)
+void gen_loop_over_program(const AstNode* tree, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive)
+{
+    AstList funcDefList = tree->program.fns;
+    for (size_t i = 0; i < funcDefList.count; i++)
+    {
+        AstNode* funcDef = funcDefList.items[i];
+        gen_function_header(funcDef, *tempFrameActive);
+        gen_function_body(funcDef, tableList, tempFrameActive, continueCounter);
+    }
+}
+
+void gen_function_header(const AstNode* func, const bool tempFrameActive)
 {
     if (func->kind != AST_FN_DEF)
     {
@@ -87,6 +110,11 @@ void gen_function_header(const AstNode* func)
         exit(INTERNAL_ERR);
     }
     printf("LABEL %s\n", func->fnDef.name);
+    // check if temporary frame was in use before
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME\n");
+    }
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
 
@@ -105,7 +133,70 @@ void gen_function_header(const AstNode* func)
     }
 }
 
-void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCounter, const bool tempFrameActive)
+void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter)
+{
+    // This should never happen, but just to be sure
+    if (func->kind != AST_FN_DEF)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): called on non-function node\n");
+        exit(INTERNAL_ERR);
+    }
+    // This shouldnt need to be global between all functions
+    size_t indentCounter = 0;
+    // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
+    // TODO: Presumes that even single line function bodies are still a statement inside a block node.
+    const AstNode* block = func->fnDef.body;
+    if (block->kind != AST_BLOCK)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
+        exit(INTERNAL_ERR);
+    }
+    // Inside block so any declared variable here will name mangle -> varname_funcname_indent maybe?
+    indentCounter++;
+    // Loop over statements in block, each could be a different node kind
+    for (size_t i = 0; i < block->block.stmts.count; i++)
+    {
+        const AstNode* statement = block->block.stmts.items[i];
+        switch (statement->kind)
+        {
+        case AST_CALL:
+            // TODO: calling specific function -> what to generate: PUSHS params, CALL funcname, that should be all
+            gen_function_call(statement, tableList, continueCounter, tempFrameActive);
+            break;
+        case AST_VAR_DEF:
+            // defining variable -> DEFVAR with name mangling, init value?
+            // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
+            // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
+            break;
+        case AST_ASSIGN:
+            // TODO: assignment - basically the same as var_def
+            break;
+        case AST_RETURN:
+            // this should just generate function exit instructions - restoring frames, maybe returning value on stack
+            // TODO: what variable to push on stack as a return value? Again, node AST_RETURN contains a node with value, but what does that mean?
+            gen_function_end(tempFrameActive);
+            break;
+        case AST_IF:
+            // this will definitely generated a new block -> new symtable, higher indent counter
+            // TODO: generate code for condition - this has to be expression
+            //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
+            //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
+            // TODO: generate code for then and else branches
+            break;
+        case AST_WHILE:
+            // TODO: Again, condition to evaluate, then generate code for body
+            break;
+        case AST_FOR:
+            // TODO: differently given condition, but still should be just eval condition -> then block body
+            break;
+        default:
+            fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
+            exit(INTERNAL_ERR);
+        }
+    }
+}
+
+void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, const bool tempFrameActive)
 {
     if (call->kind != AST_CALL)
     {
@@ -113,7 +204,24 @@ void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCou
         exit(INTERNAL_ERR);
     }
 
-    // Get function entry from global symbol table
+    // Get function entry from global symbol table - at the end of the linked list
+    ListEntry* entry = tableList->head;
+    if (!entry) // this should never happen
+    {
+        fprintf(stderr, "ERROR: gen_function_call(): tableList->head is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+    while (entry->next != NULL)
+    {
+        entry = entry->next;
+    }
+    Symtable* table = entry->data;
+    if (!table)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): global table is NULL\n");
+        exit(INTERNAL_ERR);
+    }
+
     const SymtableMember* tableEntry = symtable_get_member(table, call->call.name);
     if (tableEntry == NULL)
     {
@@ -134,7 +242,7 @@ void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCou
         case AST_CALL:
             // If a function returns value on stack, this should be fine
             // Function gets called, evaluated, its return value is left on stack, so original call can be made.
-            gen_function_call(call->call.args.items[i], table, continueCounter, tempFrameActive);
+            gen_function_call(call->call.args.items[i], tableList, continueCounter, tempFrameActive);
             break;
         case AST_ID:
             // Variable name in parameter

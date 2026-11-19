@@ -11,29 +11,35 @@
 
 #include "ast.h"
 #include "symtable.h"
+#include "linked_list.h"
 
 /**
  * @brief Entry point to code generator.
  * @param tree Program node of AST
  * @param table Global symbol table (containing function names)
  */
-void gen_start(const AstNode* tree, const Symtable* table);
+void gen_start(const AstNode* tree, Symtable* table);
+
+void gen_loop_over_program(const AstNode* tree, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive);
 
 /**
  * @brief Generates function label and prepares local variables (parameters).
  * @param func Function definition node
+ * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
  */
-void gen_function_header(const AstNode* func);
+void gen_function_header(const AstNode* func, bool tempFrameActive);
+
+void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter);
 
 /**
  * @brief Generates function call code. Evaluates possible expressions in parameters, before passing them on stack. Expects
  * functions return values on stack. Checks whether function is built-in or user defined.
  * @param call Function call node
- * @param table Global symbol table
+ * @param tableList Linked list of all active symbol tables - contains global table at the end
  * @param continueCounter Global counter of how many CONTINUE labels have been generated
  * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
  */
-void gen_function_call(const AstNode* call, Symtable* table, size_t* continueCounter, bool tempFrameActive);
+void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for returning from function, cleans local frame, possibly restores previous temporary frame.
