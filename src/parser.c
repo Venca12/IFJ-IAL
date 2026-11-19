@@ -693,7 +693,11 @@ AstNode *parse_while(Parser *p)
     {
         return NULL;
     }
-    AstNode *body = parse_body(p);
+    if (!expect(p, TOKEN_EOL))
+    {
+        return NULL;
+    }
+    AstNode *body = parse_block(p);
     if (body == NULL)
     {
         return NULL;
