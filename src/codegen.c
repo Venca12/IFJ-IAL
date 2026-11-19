@@ -427,3 +427,121 @@ void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFram
     }
     printf("RETURN");
 }
+
+//TODO: Refactor this
+void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    if (call->call.args.count != 1)
+    {
+        fprintf(stderr, "ERROR: gen_tostr(): incorrect number of arguments passed\n");
+        exit(5);
+    }
+    // Potentially save used TF
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME");
+    }
+    // Create temporary local variables
+    printf("CREATEFRAME");
+    printf("PUSHFRAME");
+    printf("DEFVAR LF@value");
+    printf("POPS LF@value");
+    // Temp vars to get type of parameter
+    printf("DEFVAR LF@type");
+    printf("TYPE LF@type LF@value");
+    // If value type is nil -> result = ()
+    // Int / float -> INT2STR / FLOAT2STR
+    // If value type is string -> return parameter
+    // If value type is bool -> then i guess return "true"/"false"
+    // Now that means 5 labels + ending
+    printf("DEFVAR LF@compCheck");
+    printf("EQ LF@compCheck LF@type string@string");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false", *continueCounter);
+    // If parameter was string, do nothing
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@nil");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false", *continueCounter);
+    // If param was nil / Unit
+    printf("PUSHS string@()");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@int");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false", *continueCounter);
+    // If param was int -> int2str
+    printf("DEFVAR LF@result");
+    printf("INT2STR LF@result LF@value");
+    printf("PUSHS LF@result");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    printf("EQ LF@compCheck LF@type string@float");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false", *continueCounter);
+    // If param was float -> float2str
+    printf("DEFVAR LF@result");
+    printf("FLOAT2STR LF@result LF@value");
+    printf("PUSHS LF@result");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // Now there shouldnt be anything left but bool, but lets check it anyway for safety
+    printf("EQ LF@compCheck LF@type string@bool");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false", (*continueCounter)+1);
+    // Check which bool value to return
+    printf("EQ LF@compCheck bool@true LF@value");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true", *continueCounter);
+    // If bool is false
+    printf("PUSHS string@false");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // Else it is true
+    printf("PUSHS string@true");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+    // It should never get here, returns empty string
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    printf("PUSHS string@\n");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+}
