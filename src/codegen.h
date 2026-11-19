@@ -26,6 +26,12 @@ void gen_function_header(const AstNode* func);
  */
 void gen_function_call(const AstNode* call, Symtable* table);
 
+/**
+ * @brief Generates code for returning from function, cleans local frame, possibly restores previous temporary frame.
+ * @param tempFrameActive If a temporary frame has been used prior to function call, and should be restored
+ */
+void gen_function_end(bool tempFrameActive);
+
 void gen_eval_expr(const AstNode* expr);
 
 /**

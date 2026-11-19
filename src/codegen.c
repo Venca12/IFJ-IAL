@@ -170,6 +170,16 @@ void gen_function_call(const AstNode* call, Symtable* table)
     }
 } // end gen_function_call
 
+void gen_function_end(const bool tempFrameActive)
+{
+    printf("POPFRAME\n");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME\n");
+    }
+    printf("RETURN\n");
+}
+
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
 void gen_eval_expr(const AstNode* expr)
 {
@@ -335,12 +345,7 @@ void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounte
     printf("STRI2INT LF@result LF@value LF@index\n");
     // Save to stack, pop frame, return
     printf("PUSHS LF@result\n");
-    printf("POPFRAME\n"); // deletes used LF
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n"); // restores previous TF
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 }
 
 void gen_chr(const AstNode* call, const bool tempFrameActive)
@@ -365,12 +370,7 @@ void gen_chr(const AstNode* call, const bool tempFrameActive)
 
     printf("INT2CHAR LF@result LF@code\n");
     printf("PUSHS LF@result\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 }
 
 void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -411,24 +411,14 @@ void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("EQ LF@compCheck LF@type string@nil\n");
     printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
     printf("WRITE LF@value\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
     printf("WRITE string@()\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 }
 
-//TODO: Refactor this
+// TODO: Refactor this
 void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
 {
     if (call->call.args.count != 1)
@@ -458,12 +448,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("EQ LF@compCheck LF@type string@string\n");
     printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
     // If parameter was string, do nothing
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
@@ -471,12 +456,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
     // If param was nil / Unit
     printf("PUSHS string@()\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
@@ -486,12 +466,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("DEFVAR LF@result\n");
     printf("INT2STR LF@result LF@value\n");
     printf("PUSHS LF@result\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
@@ -501,12 +476,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("DEFVAR LF@result\n");
     printf("FLOAT2STR LF@result LF@value\n");
     printf("PUSHS LF@result\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
@@ -518,30 +488,15 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
     // If bool is false
     printf("PUSHS string@false\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
     // Else it is true
     printf("PUSHS string@true\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
     // It should never get here, returns empty string
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS string@\n");
-    printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
-    printf("RETURN\n");
+    gen_function_end(tempFrameActive);
 }
