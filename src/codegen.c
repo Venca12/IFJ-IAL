@@ -347,7 +347,7 @@ void gen_chr(const AstNode* call, const bool tempFrameActive)
 {
     if (call->call.args.count != 1)
     {
-        fprintf(stderr, "ERROR: gen_ord(): incorrect number of arguments passed\n");
+        fprintf(stderr, "ERROR: gen_chr(): incorrect number of arguments passed\n");
         exit(5);
     }
     // Potentially save used TF
@@ -373,3 +373,57 @@ void gen_chr(const AstNode* call, const bool tempFrameActive)
     printf("RETURN");
 }
 
+void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    if (call->call.args.count != 1)
+    {
+        fprintf(stderr, "ERROR: gen_print(): incorrect number of arguments passed\n");
+        exit(5);
+    }
+    // Potentially save used TF
+    if (tempFrameActive)
+    {
+        printf("PUSHFRAME");
+    }
+    // Create temporary local variables
+    printf("CREATEFRAME");
+    printf("PUSHFRAME");
+    printf("DEFVAR LF@value");
+    printf("POPS LF@value");
+    // Temp vars to get type of parameter
+    printf("DEFVAR LF@type");
+    printf("TYPE LF@type LF@value");
+    // TODO: Is this actually needed? Since WRITE doesnt have any return value specified, should it just print nothing
+    // TODO: when uninitialized value is passed? Is that even possible here?
+    // Type can return empty string when value is not initialized
+    printf("DEFVAR LF@strlen");
+    printf("STRLEN LF@strlen LF@type");
+    // Check if strlen was 0
+    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen", *continueCounter);
+    // How should i know what to return here?
+    printf("PUSHS int@-1");
+    printf("RETURN");
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    // TODO: ENDTODO
+    // Check whether passed value is nil -> then it should print out a different string
+    printf("DEFVAR LF@compCheck");
+    printf("EQ LF@compCheck LF@type string@nil");
+    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true", *continueCounter);
+    printf("WRITE LF@value");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+    printf("LABEL CONTINUE%lu", *continueCounter);
+    (*continueCounter)++;
+    printf("WRITE string@()");
+    printf("POPFRAME");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME");
+    }
+    printf("RETURN");
+}

@@ -50,7 +50,7 @@ void gen_ord(const AstNode* call, const LinkedList* list, size_t* continueCounte
 
 void gen_chr(const AstNode* call, bool tempFrameActive);
 
-void gen_print(const AstNode* call);
+void gen_print(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
 void gen_tostr(const AstNode* call);
 
