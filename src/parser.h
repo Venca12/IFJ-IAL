@@ -45,5 +45,4 @@ bool parser_at_lambda(const Parser *p);
 
 AstNode *parser_parse_lambda(Parser *p);
 
-Token fetch(Parser *p);
 #endif
