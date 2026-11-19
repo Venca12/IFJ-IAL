@@ -12,8 +12,6 @@
 
 #include "parser.h"
 #include "../src/expr_stack.h"
-#include "../src/precedence_table.h"
-#include "../src/lexer.h"
 
 AstNode *expr_parse(Parser *p);
 PrecOp get_prec_operator(Token token);
