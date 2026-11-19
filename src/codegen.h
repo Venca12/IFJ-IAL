@@ -94,7 +94,15 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, bool tempFrameActiv
  */
 void gen_toint(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
-void gen_substr(const AstNode* call);
+/**
+ * @brief Generates code for subStr(value, start, end) built-in function. Exits with error 5 if toInt() has been called with
+ * incorrect number of arguments. Runtime exit 40 when incorrect values for start and/or end are passed.
+ * @param call Node in AST of type AST_CALL
+ * @param continueCounter Global counter of CONTINUE labels generated
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
+void gen_substr(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
 void gen_readint(const AstNode* call);
 

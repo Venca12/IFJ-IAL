@@ -259,7 +259,7 @@ void gen_builtin_funcs(const AstNode* call, size_t* continueCounter, bool tempFr
         gen_toint(call, continueCounter, tempFrameActive);
         break;
     case SUBSTR:
-        gen_substr(call);
+        gen_substr(call, continueCounter, tempFrameActive);
         break;
     case READINT:
         gen_readint(call);
@@ -472,8 +472,66 @@ void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFram
 
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
-    printf("DEFVAR LF@result");
+    printf("DEFVAR LF@result\n");
     printf("FLOAT2INT LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
 }
+
+void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+#define value "param1"
+#define start "param2"
+#define end "param3"
+    gen_builtin_func_header(call, 3, tempFrameActive, "gen_substr");
+    // Check for error 40
+    printf("DEFVAR LF@compCheck\n");
+    // Is start less than 0?
+    printf("LT LF@compCheck LF@%s int@0\n", start);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is end less than 0?
+    printf("LT LF@compCheck LF@%s int@0\n", end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is start greater than end?
+    printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is start greater or equal to strlen? -> Is start less than strlen?
+    printf("DEFVAR LF@strlen\n");
+    printf("LT LF@compCheck LF@%s LF@strlen\n", start);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@true\n", *continueCounter);
+    printf("EXIT 40\n");
+    // Is end greater than strlen?
+    printf("GT LF@compCheck LF@%s LF@strlen\n", end);
+    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("EXIT 40\n");
+    // input checks complete
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    // loop over the input string, start->end, GETCHAR - save the char, then CONCAT
+    printf("DEFVAR LF@result\n");
+    printf("DEFVAR LF@char\n");
+    // Get first char
+    printf("GETCHAR LF@result LF@%s LF@%s\n", value, start);
+    // Increase start value and check
+    printf("ADD LF@%s LF@%s int@1\n", start, start);
+    printf("LT LF@compCheck LF@%s LF@%s\n", start, end);
+    // Jump to end if it already reached end
+    printf("JUMPIFEQ ENDLOOPSUBSTR LF@compCheck bool@false\n");
+    // Otherwise start looping
+    printf("LABEL LOOPSUBSTR\n");
+    printf("GETCHAR LF@char LF@%s LF@%s\n", value, start);
+    printf("CONCAT LF@result LF@result LF@char\n");
+    // increase start, check if it is less than end, if yes, loop again
+    printf("ADD LF@%s LF@%s int@1\n", start, start);
+    printf("LT LF@compCheck LF@%s LF@%s\n", start, end);
+    printf("JUMPIFEQ LOOPSUBSTR LF@compCheck bool@true\n");
+    printf("LABEL ENDLOOPSUBSTR\n");
+    // loop ends -> return on stack and end
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}
+
