@@ -1,5 +1,5 @@
 /**
-* @file test_symtable_grow.c
+* @file test_symtable.c
 * @brief test for symtable functions
  * Project: Compiler IFJ26
  *

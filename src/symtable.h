@@ -1,6 +1,6 @@
 /**
 * @file symtable.h
- * @brief symbol table for IFJ26
+ * @brief symbol table for IFJ26 implemented via hashtable using the meiyan hashing function
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
@@ -40,11 +40,12 @@ typedef struct
     {
         struct
         {
+            DataType expectedDataType; // for type control
             bool isModifiable;
         }var;
         struct
         {
-            DataType expectedReturnType;
+            DataType expectedReturnType; // for type control
             DataType returnType;
             DataType* paramTypes;
             int numOfParams;
