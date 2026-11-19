@@ -424,6 +424,15 @@ void gen_builtin_func_header(const AstNode* call, const size_t expectedNumParams
     }
 }
 
+void gen_builtin_func_end(const bool tempFrameActive)
+{
+    printf("POPFRAME\n");
+    if (tempFrameActive)
+    {
+        printf("POPFRAME\n");
+    }
+}
+
 void gen_ord(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
 {
     gen_builtin_func_header(call, 2, tempFrameActive, "gen_ord");
@@ -463,7 +472,7 @@ void gen_ord(const AstNode* call, size_t* continueCounter, const bool tempFrameA
     printf("STRI2INT LF@result LF@%s LF@%s\n", value, index);
     // Save to stack, pop frame, return
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 #undef value
 #undef index
 }
@@ -476,7 +485,7 @@ void gen_chr(const AstNode* call, const bool tempFrameActive)
 
     printf("INT2CHAR LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 }
 
 void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -503,11 +512,12 @@ void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("EQ LF@compCheck LF@type string@nil\n");
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     printf("WRITE LF@param1\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("WRITE string@()\n");
-    gen_function_end(tempFrameActive);
+    printf("PUSHS nil@nil\n");
+    gen_builtin_func_end(tempFrameActive);
 }
 
 void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -525,7 +535,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("EQ LF@compCheck LF@type string@string\n");
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If parameter was string, do nothing
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
@@ -533,7 +543,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If param was nil / Unit
     printf("PUSHS string@()\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
@@ -543,7 +553,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("DEFVAR LF@result\n");
     printf("INT2STR LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
@@ -553,7 +563,7 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("DEFVAR LF@result\n");
     printf("FLOAT2STR LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
@@ -565,17 +575,17 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     // If bool is false
     printf("PUSHS string@false\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // Else it is true
     printf("PUSHS string@true\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
     // It should never get here, returns empty string
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS string@\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 }
 
 void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -588,14 +598,14 @@ void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFram
     // This should accept only double, but int can be implicitly converted to double
     // In this case -> if it is int, simply return it back, it is already on stack
     printf("JUMPIFNEQ CONTINUE%zu LF@type string@int\n", *continueCounter);
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("DEFVAR LF@result\n");
     printf("FLOAT2INT LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 }
 
 void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -652,7 +662,7 @@ void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFra
     printf("LABEL ENDLOOPSUBSTR\n");
     // loop ends -> return on stack and end
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 #undef value
 #undef start
 #undef end
@@ -666,12 +676,12 @@ void gen_readvalue(const AstNode *call, size_t *continueCounter, const bool temp
     // result can be nil -> in that case return 0
     printf("JUMPIFNEQ CONTINUE%zu LF@result nil@nil\n", *continueCounter);
     printf("PUSHS %s@%s\n", type, defaultValue);
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 
     printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 }
 
 void gen_readint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
@@ -700,5 +710,5 @@ void gen_strlength(const AstNode* call, const bool tempFrameActive)
     printf("DEFVAR LF@result\n");
     printf("STRLEN LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
-    gen_function_end(tempFrameActive);
+    gen_builtin_func_end(tempFrameActive);
 }
