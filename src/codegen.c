@@ -331,7 +331,11 @@ void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCount
         indentCounter++;
     } while (table != NULL);
     printf("DEFVAR %s_%zu\n", name, indentCounter);
-
+    if (varDef->varDef.type == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): varDef.type is NULL\n");
+        exit(INTERNAL_ERR);
+    }
     switch (varDef->varDef.type->type.base)
     {
     case TYPE_INT:
@@ -674,24 +678,24 @@ void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFra
     printf("DEFVAR LF@compCheck\n");
     // Is start less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", start);
-    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is end less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", end);
-    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is start greater than end?
     printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
-    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is start greater or equal to strlen? -> Is start less than strlen?
     printf("DEFVAR LF@strlen\n");
     printf("LT LF@compCheck LF@%s LF@strlen\n", start);
-    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@true\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     printf("EXIT 40\n");
     // Is end greater than strlen?
     printf("GT LF@compCheck LF@%s LF@strlen\n", end);
-    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // input checks complete
 
