@@ -9,11 +9,9 @@
 #include "codegen.h"
 #include "ast.h"
 #include "symtable.h"
-#include "linked_list.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 #define INTERNAL_ERR 99
 /* Function call / def:
  * Params are passed on stack, pushed left to right
@@ -270,7 +268,7 @@ void gen_builtin_funcs(const AstNode* call, size_t* continueCounter, bool tempFr
         gen_readline(call, continueCounter, tempFrameActive);
         break;
     case STRLENGTH:
-        gen_strlength(call, continueCounter, tempFrameActive);
+        gen_strlength(call, tempFrameActive);
         break;
     case READDOUBLE:
         gen_readdouble(call, continueCounter, tempFrameActive);
@@ -576,3 +574,11 @@ void gen_readboolean(const AstNode* call, size_t* continueCounter, const bool te
     gen_readvalue(call, continueCounter, tempFrameActive, "bool", "false");
 }
 
+void gen_strlength(const AstNode* call, const bool tempFrameActive)
+{
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_strlength");
+    printf("DEFVAR LF@result\n");
+    printf("STRLEN LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
+    gen_function_end(tempFrameActive);
+}

@@ -134,7 +134,7 @@ void gen_readint(const AstNode* call, size_t* continueCounter, bool tempFrameAct
  */
 void gen_readline(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
 
-void gen_strlength(const AstNode* call, size_t* continueCounter, bool tempFrameActive);
+void gen_strlength(const AstNode* call, bool tempFrameActive);
 
 /**
  * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
