@@ -6,7 +6,7 @@
  * @author Klara Venhodova <240226>
  */
 
-#include "../src/expr.h"
+#include "expr.h"
 
 #include <stdlib.h>
 

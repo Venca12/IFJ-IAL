@@ -9,6 +9,8 @@
 #include "lexer.h"
 #include "parser.h"
 #include "ast.h"
+#include "semantic.h"
+#include "codegen.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -29,7 +31,18 @@ int main(int argc, char **argv){
         ast_print_tree(stderr, ast);
     }
 
-    //pridat gramatiku
+    Symtable *symtable;
+
+    error = semantic_analyze(ast, &symtable);
+    if (error != 0)
+    {
+        ast_free_all();
+        return error;
+    }
+
+
+    gen_start(ast, symtable);
+
 
     ast_free_all();
 }
