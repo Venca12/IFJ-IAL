@@ -50,6 +50,24 @@ AstNode *parser_parse_lambda(Parser *p);
 
 void token_fprint(FILE *out, const Token *tok)
 {
+    switch (tok->type)
+    {
+    case TOKEN_IDENTIFIER:
+        fputs(tok->value.text != NULL ? tok->value.text : "<ID bez jména>", out);
+        break;
+    case TOKEN_NUMBER_INT:
+        fprintf(out, "%lld", tok->value.intValue);
+        break;
+    case TOKEN_NUMBER_DOUBLE:
+        ast_print_double(out, tok->value.doubleValue);
+        break;
+    case TOKEN_STRING:
+        ast_print_string(out, tok->value.text);
+        break;
+    default:
+        fputs(token_type_name(tok->type), out);
+        break;
+    }
 }
 
 
@@ -158,6 +176,29 @@ bool expect_line_end(Parser *p)
         return true;
     }
     return expect(p, TOKEN_EOL);
+}
+
+int parser_parse(Lexer *lexer, AstNode **out)
+{
+    Parser p = {0};
+    p.lexer = lexer;
+    p.tok = fetch(&p);
+    p.nextTok = fetch(&p);
+    p.peek2 = fetch(&p);
+    AstNode *program = parse_program(&p);
+    release_tokens(&p);
+    if (p.error != 0)
+    {
+        *out = NULL;
+        return p.error;
+    }
+    if (program == NULL)
+    {
+        *out = NULL;
+        return 99;
+    }
+    *out = program;
+    return 0;
 }
 
 char *token_type_name(TokenType type)
@@ -652,7 +693,11 @@ AstNode *parse_while(Parser *p)
     {
         return NULL;
     }
-    AstNode *body = parse_body(p);
+    if (!expect(p, TOKEN_EOL))
+    {
+        return NULL;
+    }
+    AstNode *body = parse_block(p);
     if (body == NULL)
     {
         return NULL;
