@@ -25,13 +25,8 @@ ExprStack* stack_init()
         fprintf(stderr, "Error allocating stack\n");
         exit(99);
     }
-    stack->top->exprToken.token = malloc(sizeof(Token));
-    if (stack->top->exprToken.token == NULL)
-    {
-        fprintf(stderr, "Error allocating token\n");
-        exit(99);
-    }
-    stack->top->exprToken.token->type = TOKEN_EOL; // insert $ to stack top, for precedence analysis
+
+    stack->top->type = EXPR_TOKEN; // insert $ to stack top, for precedence analysis, $ does not need a node
     stack->top->next = NULL;
     stack->currElem = stack->top;
 
@@ -45,23 +40,8 @@ void stack_push(ExprStack* stack, StackElem* elem)
         fprintf(stderr, "Error pushing to stack\n");
         exit(99);
     }
-    StackElem* newElem = malloc(sizeof(StackElem));
-    if (newElem == NULL)
-    {
-        fprintf(stderr, "Error pushing to stack\n");
-        exit(99);
-    }
-
-    if (elem->isExpr)
-    {
-        newElem->exprToken.expr = elem->exprToken.expr;
-    }
-    else
-    {
-        newElem->exprToken.token = elem->exprToken.token;
-    }
-    newElem->next = stack->top;
-    stack->top = newElem;
+    elem->next = stack->top;
+    stack->top = elem;
 }
 
 void stack_push_after(ExprStack* stack, StackElem* elem)
@@ -71,24 +51,9 @@ void stack_push_after(ExprStack* stack, StackElem* elem)
         fprintf(stderr, "Error pushing to stack\n");
         exit(99);
     }
-    StackElem* newElem = malloc(sizeof(StackElem));
-    if (newElem == NULL)
-    {
-        fprintf(stderr, "Error pushing to stack\n");
-        exit(99);
-    }
 
-    if (elem->isExpr)
-    {
-        newElem->exprToken.expr = elem->exprToken.expr;
-    }
-    else
-    {
-        newElem->exprToken.token = elem->exprToken.token;
-    }
-
-    newElem->next = stack->top->next;
-    stack->top->next = newElem;
+    elem->next = stack->top->next;
+    stack->top->next = elem;
 }
 
 StackElem* stack_pop(ExprStack* stack)
@@ -104,56 +69,25 @@ StackElem* stack_pop(ExprStack* stack)
     return elem;
 }
 
-Expr* expr_init()
+StackElem* stack_create_non_token(AstNode* node)
 {
-    Expr* newExpr = malloc(sizeof(Expr));
-    if (newExpr == NULL)
+    if (node == NULL)
     {
-        fprintf(stderr, "Error allocating new expr\n");
+        fprintf(stderr, "Error creating stack elem\n");
         exit(99);
     }
-    newExpr->count = 0;
-    return newExpr;
-}
 
-Expr* stack_pop_expr(ExprStack* stack)
-{
-    Expr* newExpr = expr_init();
-
-    if (stack == NULL ||stack->top == NULL || newExpr == NULL)
+    StackElem* elem = malloc(sizeof(StackElem));
+    if (elem == NULL)
     {
-        fprintf(stderr, "Error popping from stack\n");
+        fprintf(stderr, "Error creating stack elem\n");
         exit(99);
     }
-    if (stack->top->exprToken.token->type != TOKEN_GREATER) // if there is no closed expression there is nothing to pop
-    {
-        return NULL;
-    }
 
-    Token *tracker = stack->top->exprToken.token; // start from >
-    int i = 0;
-
-    while (tracker->type != TOKEN_LESS) // go from > to <
-    {
-        newExpr->exprElems[i] = *stack_pop(stack);
-
-        if (!newExpr->exprElems[i].isExpr)
-        {
-            tracker = stack->top->exprToken.token;
-        }
-
-        i++;
-        newExpr->count++;
-
-        if (stack->top == NULL)
-        {
-            fprintf(stderr, "Error popping from stack\n");
-            exit(99);
-        }
-    }
-
-    newExpr->exprElems[i] = *stack_pop(stack); // pop >
-    return newExpr;
+    elem->node = node;
+    elem->next = NULL;
+    elem->type = EXPR_NON_TOKEN;
+    return elem;
 }
 
 StackElem* stack_top(ExprStack* stack)
@@ -180,44 +114,8 @@ void stack_destroy(ExprStack* stack)
 
         if (elem != NULL)
         {
-            if (elem->isExpr)
-            {
-                free(elem->exprToken.expr);
-            }
-            else
-            {
-                free(elem->exprToken.token);
-            }
             free(elem);
         }
     }
     free(stack);
-}
-
-void expr_destroy(Expr* expr)
-{
-    if (expr == NULL)
-    {
-        fprintf(stderr, "Error destroying expr\n");
-        exit(99);
-    }
-
-    for (int i = 0; i < expr->count; i++)
-    {
-        if (expr->exprElems[i].isExpr)
-        {
-            if (expr->exprElems[i].exprToken.expr != NULL)
-            {
-                free(expr->exprElems[i].exprToken.expr);
-            }
-        }
-        else
-        {
-            if (expr->exprElems[i].exprToken.token != NULL)
-            {
-                free(expr->exprElems[i].exprToken.token);
-            }
-        }
-    }
-    free(expr);
 }
