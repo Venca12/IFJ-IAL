@@ -189,6 +189,9 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
         case AST_FOR:
             // TODO: differently given condition, but still should be just eval condition -> then block body
             break;
+        case AST_ID:
+
+            break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
             exit(INTERNAL_ERR);
@@ -416,8 +419,8 @@ void gen_builtin_func_header(const AstNode* call, const size_t expectedNumParams
     // Create temporary local variables, no need to mangle their names, since they can live in a local frame
     for (size_t i = expectedNumParams; i > 0; i--)
     {
-        printf("DEFVAR LF@param%lu\n", i);
-        printf("POPS LF@param%lu\n", i);
+        printf("DEFVAR LF@param%zu\n", i);
+        printf("POPS LF@param%zu\n", i);
     }
 }
 
@@ -430,30 +433,30 @@ void gen_ord(const AstNode* call, size_t* continueCounter, const bool tempFrameA
     // STRLEN needs an extra variable to store length in
     printf("DEFVAR LF@strlen\n");
     printf("STRLEN LF@strlen LF@%s\n", value);
-    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen\n", *continueCounter);
+    printf("JUMPIFNEQ CONTINUE%zu int@0 LF@strlen\n", *continueCounter);
     // error state - string is empty
     printf("PUSHS int@-1\n");
     printf("RETURN\n");
     // Create label to jump to and increment counter of "CONTINUE" labels - this counter should be program wide
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // Check if index is not out of bounds
     printf("DEFVAR LF@outofbounds\n");
     printf("LT LF@outofbounds LF@%s int@0\n", index);
     // If index is greater than zero, continue
-    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@outofbounds bool@false\n", *continueCounter);
     // error state - index is negative
     printf("PUSHS int@-1\n");
     printf("RETURN\n");
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // If index is less than strlen, its ok
     printf("LT LF@outofbounds LF@%s LF@strlen\n", index);
-    printf("JUMPIFEQ CONTINUE%lu LF@outofbounds bool@true\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@outofbounds bool@true\n", *continueCounter);
     // error state - index is greater or equal to strlen
     printf("PUSHS int@-1\n");
     printf("RETURN\n");
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // Now get the character at index, get its ascii
     printf("DEFVAR LF@result\n");
@@ -488,20 +491,20 @@ void gen_print(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("DEFVAR LF@strlen\n");
     printf("STRLEN LF@strlen LF@type\n");
     // Check if strlen was 0
-    printf("JUMPIFNEQ CONTINUE%lu int@0 LF@strlen\n", *continueCounter);
+    printf("JUMPIFNEQ CONTINUE%zu int@0 LF@strlen\n", *continueCounter);
     // How should i know what to return here?
     printf("PUSHS int@-1\n");
     printf("RETURN\n");
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // TODO: ENDTODO
     // Check whether passed value is nil -> then it should print out a different string
     printf("DEFVAR LF@compCheck\n");
     printf("EQ LF@compCheck LF@type string@nil\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     printf("WRITE LF@param1\n");
     gen_function_end(tempFrameActive);
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("WRITE string@()\n");
     gen_function_end(tempFrameActive);
@@ -520,56 +523,56 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     // Now that means 5 labels + ending
     printf("DEFVAR LF@compCheck\n");
     printf("EQ LF@compCheck LF@type string@string\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If parameter was string, do nothing
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("EQ LF@compCheck LF@type string@nil\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If param was nil / Unit
     printf("PUSHS string@()\n");
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("EQ LF@compCheck LF@type string@int\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If param was int -> int2str
     printf("DEFVAR LF@result\n");
     printf("INT2STR LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("EQ LF@compCheck LF@type string@float\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     // If param was float -> float2str
     printf("DEFVAR LF@result\n");
     printf("FLOAT2STR LF@result LF@param1\n");
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // Now there shouldnt be anything left but bool, but lets check it anyway for safety
     printf("EQ LF@compCheck LF@type string@bool\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@false\n", (*continueCounter)+1);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", (*continueCounter)+1);
     // Check which bool value to return
     printf("EQ LF@compCheck bool@true LF@param1\n");
-    printf("JUMPIFEQ CONTINUE%lu LF@compCheck bool@true\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     // If bool is false
     printf("PUSHS string@false\n");
     gen_function_end(tempFrameActive);
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // Else it is true
     printf("PUSHS string@true\n");
     gen_function_end(tempFrameActive);
     // It should never get here, returns empty string
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS string@\n");
     gen_function_end(tempFrameActive);
@@ -584,10 +587,10 @@ void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("TYPE LF@type LF@param1\n");
     // This should accept only double, but int can be implicitly converted to double
     // In this case -> if it is int, simply return it back, it is already on stack
-    printf("JUMPIFNEQ CONTINUE%lu LF@type string@int\n", *continueCounter);
+    printf("JUMPIFNEQ CONTINUE%zu LF@type string@int\n", *continueCounter);
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("DEFVAR LF@result\n");
     printf("FLOAT2INT LF@result LF@param1\n");
@@ -605,28 +608,28 @@ void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFra
     printf("DEFVAR LF@compCheck\n");
     // Is start less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", start);
-    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is end less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", end);
-    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is start greater than end?
     printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
-    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // Is start greater or equal to strlen? -> Is start less than strlen?
     printf("DEFVAR LF@strlen\n");
     printf("LT LF@compCheck LF@%s LF@strlen\n", start);
-    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@true\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@true\n", *continueCounter);
     printf("EXIT 40\n");
     // Is end greater than strlen?
     printf("GT LF@compCheck LF@%s LF@strlen\n", end);
-    printf("JUMPIFEQ CONTINUE%lu\n LF@compCheck bool@false\n", *continueCounter);
+    printf("JUMPIFEQ CONTINUE%zu\n LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT 40\n");
     // input checks complete
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     // loop over the input string, start->end, GETCHAR - save the char, then CONCAT
     printf("DEFVAR LF@result\n");
@@ -661,11 +664,11 @@ void gen_readvalue(const AstNode *call, size_t *continueCounter, const bool temp
     printf("DEFVAR LF@result\n");
     printf("READ LF@result %s\n", type);
     // result can be nil -> in that case return 0
-    printf("JUMPIFNEQ CONTINUE%lu LF@result nil@nil\n", *continueCounter);
+    printf("JUMPIFNEQ CONTINUE%zu LF@result nil@nil\n", *continueCounter);
     printf("PUSHS %s@%s\n", type, defaultValue);
     gen_function_end(tempFrameActive);
 
-    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
