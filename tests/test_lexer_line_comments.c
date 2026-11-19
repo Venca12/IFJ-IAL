@@ -56,7 +56,19 @@ static int test_three_tokens(const char *input, TokenType expectedFirst, TokenTy
 
     fclose(file);
 
-    if (first.type == expectedFirst && second.type == expectedSecond && third.type == expectedThird)
+    bool passed = first.type == expectedFirst &&
+                second.type == expectedSecond &&
+                third.type == expectedThird;
+
+    // AI-assisted code
+    // Prompt: "Oprav memory leak v test_three_tokens tak, aby se vsechny tokeny
+    // po vyhodnoceni testu uvolnily pomoci token_free()."
+
+    token_free(&first);
+    token_free(&second);
+    token_free(&third);
+
+    if (passed)
     {
         // printf("PASS: %s\n", name);
         return 0;

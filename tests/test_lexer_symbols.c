@@ -64,14 +64,23 @@ static int test_two_tokens(const char *input, TokenType expectedFirst, TokenType
 
     fclose(file);
 
-    if (first.type == expectedFirst && second.type == expectedSecond)
+    bool passed = first.type == expectedFirst &&
+                second.type == expectedSecond;
+
+    // AI-assisted code
+    // Prompt: "Oprav memory leak v test_two_tokens tak, aby se oba tokeny
+    // po vyhodnoceni testu uvolnily pomoci token_free()."
+
+    token_free(&first);
+    token_free(&second);
+
+    if (passed)
     {
         // printf("PASS: %s\n", name);
         return 0;
     }
 
     printf("FAIL: %s\n", name);
-
     return 1;
 }
 
