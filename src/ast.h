@@ -13,18 +13,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include "precedence_operator.h"
-
-/** Base of a type written in the source (the base member of an AST_TYPE node). */
-typedef enum DataType
-{
-    TYPE_NONE,    ///< type not known yet – for semantic analysis (an omitted type is a NULL pointer in the AST)
-    TYPE_INT,     ///< Int
-    TYPE_DOUBLE,  ///< Double
-    TYPE_STRING,  ///< String
-    TYPE_UNIT,    ///< Unit
-    TYPE_BOOLEAN, ///< [BOOLTHEN] Boolean
-    TYPE_FUNC,    ///< [LAMBDAS] function type (T1, T2) => R – parameter and result types are in the AST_TYPE node
-} DataType;
+#include "symtable.h"
 
 /** Kind of a node. Expression nodes (binary and unary operations) are to be added by precedence analysis. */
 typedef enum AstKind
