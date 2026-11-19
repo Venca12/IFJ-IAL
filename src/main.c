@@ -6,9 +6,30 @@
  * @author David Vencalek <xvencad00>
  */
 
-#include <stdio.h>
+#include "lexer.h"
+#include "parser.h"
+#include "ast.h"
 
-int main(void){
-    printf("Hello world");
-    return 0;
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv){
+    Lexer lexer;
+    lexer_init(&lexer, stdin);
+    AstNode *ast;
+    int error = parser_parse(&lexer, &ast);
+    if (error != 0)
+    {
+        ast_free_all();
+        return error;
+    }
+
+    if (argc > 1 && strcmp(argv[1], "--ast") == 0)
+    {
+        ast_print_tree(stderr, ast);
+    }
+
+    //pridat gramatiku
+
+    ast_free_all();
 }
