@@ -1,21 +1,26 @@
 /**
- * @file expr.h
- * @brief Entry point of precedence analysis of expressions (interface parser → expressions)
+* @file expr.c
+* @brief parsing of expressions
  * Project: Compiler IFJ26
  *
- * @author David Vencalek <xvencad00>
+ * @author Klara Venhodova <240226>
  */
+
 
 #ifndef EXPR_H
 #define EXPR_H
 
 #include "parser.h"
 #include "../src/expr_stack.h"
-#include "../src/precedence_table.h"
-#include "../src/lexer.h"
+#include "precedence_table.h"
 
 AstNode *expr_parse(Parser *p);
-
+/**
+ *
+ * @brief get stack element containing generated node from input token
+ */
+StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token);
+StackElem* reduce_expr(ExprStack* stack);
 #endif // EXPR_H
 
 // dostanu expr, projde precedenckou od < do >, kdyz se narazi na > tak se zkontroluje pravidlo a vytvori se node pro expr strom co budu delat.

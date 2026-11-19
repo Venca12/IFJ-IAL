@@ -19,16 +19,106 @@ ExprStack* stack_init()
         exit(99);
     }
 
-    stack->top = malloc(sizeof(ExprElem));
+    stack->top = malloc(sizeof(StackElem));
     if (stack->top == NULL)
     {
         fprintf(stderr, "Error allocating stack\n");
         exit(99);
     }
-    stack->top->token = malloc(sizeof(Token));
-    stack->top->token->type = TOKEN_EOL; // insert $ to stack top, for precedence analysis
+
+    stack->top->type = EXPR_TOKEN; // insert $ to stack top, for precedence analysis, $ does not need a node
     stack->top->next = NULL;
     stack->currElem = stack->top;
 
     return stack;
+}
+
+void stack_push(ExprStack* stack, StackElem* elem)
+{
+    if (stack == NULL || stack->top == NULL || elem == NULL)
+    {
+        fprintf(stderr, "Error pushing to stack\n");
+        exit(99);
+    }
+    elem->next = stack->top;
+    stack->top = elem;
+}
+
+void stack_push_after(ExprStack* stack, StackElem* elem)
+{
+    if (stack == NULL || stack->top == NULL || elem == NULL || stack->top->next == NULL)
+    {
+        fprintf(stderr, "Error pushing to stack\n");
+        exit(99);
+    }
+
+    elem->next = stack->top->next;
+    stack->top->next = elem;
+}
+
+StackElem* stack_pop(ExprStack* stack)
+{
+    if (stack == NULL || stack->top == NULL)
+    {
+        fprintf(stderr, "Error popping from stack\n");
+        exit(99);
+    }
+    //TODO: make sure that pop skips expression enclosing help tokens >
+    StackElem* elem = stack->top;
+    stack->top = stack->top->next;
+    return elem;
+}
+
+StackElem* stack_create_non_token(AstNode* node)
+{
+    if (node == NULL)
+    {
+        fprintf(stderr, "Error creating stack elem\n");
+        exit(99);
+    }
+
+    StackElem* elem = malloc(sizeof(StackElem));
+    if (elem == NULL)
+    {
+        fprintf(stderr, "Error creating stack elem\n");
+        exit(99);
+    }
+
+    elem->node = node;
+    elem->next = NULL;
+    elem->type = EXPR_NON_TOKEN;
+    return elem;
+}
+
+StackElem* stack_top(ExprStack* stack)
+{
+    if (stack == NULL || stack->top == NULL) // stack top should contain $ when empty
+    {
+        fprintf(stderr, "Error accessing stack\n");
+        exit(99);
+    }
+    return stack->top;
+}
+
+void stack_destroy(ExprStack* stack)
+{
+    if (stack == NULL)
+    {
+        fprintf(stderr, "Error destroying stack\n");
+        exit(99);
+    }
+    StackElem* elem;
+
+    while (stack->top != NULL)
+    {
+        elem = stack->top;
+        stack->top = stack->top->next;
+
+        if (elem != NULL)
+        {
+            elem->next = NULL;
+            free(elem);
+        }
+    }
+    free(stack);
 }

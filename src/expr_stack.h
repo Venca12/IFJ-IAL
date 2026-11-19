@@ -9,32 +9,52 @@
 #define IFJ26_EXPR_STACK_H
 
 #include "../src/ast.h"
-#include <stdbool.h>
-#include "../src/lexer.h"
 
 /**
  * @brief stack implemented via linked list that is used for storing non terminals
  */
-typedef struct exprElem ExprElem;
-struct exprElem
-{
-    //AstNode** node;
-    Token* token;
-    ExprElem* next;
-    bool isExpr; // should be used for precedence analysis?
-};
+typedef struct stackElem StackElem;
+typedef struct expr Expr;
 
+typedef enum
+{
+    EXPR_TOKEN, // i, +, $, ...
+    EXPR_NON_TOKEN, // E
+    EXPR_SIGN, // <, >
+    EXPR_BRACE // to put < instead of ( and > of )
+
+}StackElemType;
+
+struct stackElem
+{
+    AstNode* node;
+    StackElemType type;
+    PrecOp operator;
+    StackElem* next;
+};
 typedef struct
 {
-    ExprElem* top;
-    ExprElem* currElem;
+    StackElem* top;
+    StackElem* currElem;
 }ExprStack;
 
 ExprStack* stack_init();
-void stack_push(ExprStack* stack, AstNode* node);
-void stack_push_after(ExprStack* stack, AstNode* node);
-Token* stack_pop(ExprStack* stack);
-Token* stack_top(ExprStack* stack);
+/**
+ *
+ * @brief push new element to top of stack
+ */
+void stack_push(ExprStack* stack, StackElem* elem);
+/**
+ *
+ * @brief push new element after top element of stack
+ */
+void stack_push_after(ExprStack* stack, StackElem* elem);
+StackElem* stack_pop(ExprStack* stack);
+StackElem* stack_top(ExprStack* stack);
+/**
+ *
+ * @brief destroy stack while keeping nodes alive
+ */
 void stack_destroy(ExprStack* stack);
 
 

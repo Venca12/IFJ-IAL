@@ -1,6 +1,6 @@
 /**
 * @file expr.c
-* @brief precedence analysis of expressions
+* @brief parsing of expressions
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
@@ -8,23 +8,264 @@
 
 #include "../src/expr.h"
 
-AstNode *expr_parse(Parser *p)
-{
-    AstNode *node = NULL;
-    Token input;
-    ExprStack* stack = stack_init();
-    //while (stack.top != "$E")
-    //{...}
-    //input = fetch(p);
+#include <stdlib.h>
 
-    //switch (precedenceTable[][])
+AstNode *expr_parse(Parser* p)
+{
+    ExprStack* stack = stack_init(); // initialise stack with $(EOL) on top
+    AstNode *node = NULL; // temp
+
+    parser_next(p);
+    StackElem* input = get_stack_elem(p, stack, p->tok);
+
+    //TODO: add other tokens for precedence analysis end (THEN, DO, ...)
+    while (stack->top->type != EXPR_NON_TOKEN && stack->top->next->operator == PREC_EOL) // while stack is not ($E)
+    {
+        StackElem *stackTop = stack->top;
+        switch (precedenceTable[stackTop->operator][input->operator])
+        {
+        case '<':
+            StackElem *elemLess = malloc(sizeof(StackElem));
+            if (elemLess == NULL)
+            {
+                fprintf(stderr,"error in expression parsing");
+                exit(99);
+            }
+            elemLess->operator = PREC_LESS;
+            elemLess->type = EXPR_SIGN;
+            elemLess->next = NULL;
+
+            stack_push_after(stack, elemLess);
+        case '=':
+            stack_push(stack, input);
+            parser_next(p);
+            input = get_stack_elem(p, stack, p->tok);
+            break;
+
+        case '>':
+            // check rules
+            stack_push(stack,reduce_expr(stack)); // reduce inner expression and push back to stack
+            break;
+        default:
+            fprintf(stderr,"error in expression parsing");
+            exit(2);
+        }
+    }
+
     return node;
 }
 
-// PrecOp get_prec_operator(Token token)
-// {
-//     switch (token.type)
-//     {
-//
-//     }
-// }
+/**
+ *
+ * @brief checks if the minus is unary or binary for correct node creation
+ */
+bool is_unary_minus(ExprStack stack)
+{
+    StackElem elem = *stack.top->next;
+    if (elem.operator == PREC_MINUS )
+    {
+        if (elem.next->operator == PREC_LESS) // -E   <== <-<i>> / $<-<(i-i>)>>
+        {
+            return true;
+        }
+    }
+    return false; // E - E
+}
+
+StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
+{
+    int line = p->tok.line;
+    StackElem* elem = malloc(sizeof(StackElem));
+    if(elem == NULL)
+    {
+        fprintf(stderr,"error in expression parsing");
+        exit(2);
+    }
+    elem->next = NULL;
+
+    switch (token.type)
+    {
+    case TOKEN_IDENTIFIER:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_id(token.value.text, line);
+        break;
+    case TOKEN_PLUS:
+        elem->operator =  PREC_PLUS;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_MINUS, NULL,NULL, line);
+        break;
+    case TOKEN_MINUS:
+        elem->operator =  PREC_MINUS;
+        elem->type = EXPR_TOKEN;
+
+        if (is_unary_minus(*stack))
+        {
+            elem->node = ast_unary(PREC_MINUS, NULL, line); // just -
+        }
+        else
+        {
+            elem->node = ast_binary(PREC_MINUS, NULL,NULL, line);
+        }
+        break;
+    case TOKEN_STAR:
+        elem->operator = PREC_STAR;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_STAR, NULL,NULL, line);
+        break;
+    case TOKEN_DIVIDE:
+        elem->operator = PREC_DIVIDE;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_DIVIDE, NULL,NULL, line);
+        break;
+    case TOKEN_EQUAL:
+        elem->operator = PREC_EQUAL;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_EQUAL, NULL,NULL, line);
+        break;
+    case TOKEN_NOT_EQUAL:
+        elem->operator = PREC_NOT_EQUAL;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_NOT_EQUAL, NULL,NULL, line);
+        break;
+    case TOKEN_LESS:
+        elem->operator = PREC_LESS;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_LESS, NULL,NULL, line);
+        break;
+    case TOKEN_LESS_EQUAL:
+        elem->operator = PREC_LESS_EQUAL;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_LESS_EQUAL, NULL,NULL, line);
+        break;
+    case TOKEN_GREATER:
+        elem->operator = PREC_GREATER;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_GREATER, NULL,NULL, line);
+        break;
+    case TOKEN_GREATER_EQUAL:
+        elem->operator = PREC_GREATER_EQUAL;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_GREATER_EQUAL, NULL,NULL, line);
+        break;
+    case TOKEN_LEFT_PAREN:
+        elem->operator = PREC_LEFT_PAREN;
+        elem->type = EXPR_BRACE;
+        break;
+    case TOKEN_RIGHT_PAREN:
+        elem->operator = PREC_RIGHT_PAREN;
+        elem->type = EXPR_BRACE;
+        break;
+    case TOKEN_EOL:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TOKEN;
+        break;
+    case TOKEN_NOT:
+        elem->operator = PREC_NOT;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_unary(PREC_NOT, NULL, line);
+        break;
+    case TOKEN_AND:
+        elem->operator = PREC_AND;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_AND, NULL,NULL, line);
+        break;
+    case TOKEN_OR:
+        elem->operator = PREC_OR;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_binary(PREC_OR, NULL,NULL, line);
+        break;
+    case TOKEN_NUMBER_INT:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_int_lit(token.value.intValue ,line);
+        break;
+    case TOKEN_NUMBER_DOUBLE:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_double_lit(token.value.doubleValue ,line);
+        break;
+    case TOKEN_STRING:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        elem->node = ast_string_lit(token.value.text ,line);
+        break;
+    case TOKEN_KW_TRUE:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        break;
+    case TOKEN_KW_FALSE:
+        elem->operator = PREC_IDENTIFIER;
+        elem->type = EXPR_TOKEN;
+        break;
+    default:
+        elem->operator = ' ';
+        break;
+    }
+    return elem;
+}
+
+StackElem* reduce_expr(ExprStack* stack)
+{
+    if (stack->top->operator != PREC_GREATER) // if there is no closed expression there is nothing to pop
+    {
+        return NULL;
+    }
+    StackElem* elem = stack->top; // reduced expression
+    StackElem* elemBuffer = elem; // for tracking elements out of stack (right side of operators)
+    bool inExpr = true;
+
+    while (inExpr) // go from > to <  *could be while true
+    {
+        if (elemBuffer->operator == ' ') // syntax error
+        {
+            fprintf(stderr, "error in precedence analysis");
+            exit(2);
+        }
+
+        if (elemBuffer->type == EXPR_BRACE || elemBuffer->type == EXPR_SIGN) // free () and <> as they are not needed for node creation
+        {
+            if (elemBuffer->operator == PREC_LESS) // elem = reduced E, frees < and ends the function
+            {
+                stack->top = elemBuffer->next;
+                free(elemBuffer); // () and <> should have uninitialised nodes
+                inExpr = false;
+                break;
+            }
+            elemBuffer = elem;
+            elem = stack_pop(stack); // move to next element
+            free(elemBuffer); // () and <> should have uninitialised nodes
+            continue;
+        }
+
+        if (elem->next->operator == PREC_LESS) // just <i>
+        {
+            elemBuffer = elem->next;
+            continue; // goes to <
+        }
+        else if (elem->type == EXPR_NON_TOKEN)
+        {
+            elemBuffer = elem;
+            elem = stack_pop(stack);
+            continue;
+        }
+        else if (elem->node->kind == AST_UNARY)
+        {
+            elem->node->unaryOp.expr = elemBuffer->node;
+            elemBuffer = stack_pop(stack); // assume <
+        }
+        else if (elem->node->kind == AST_BINARY)
+        {
+            elem->node->binaryOp.rNode = elemBuffer->node; // -E
+            free(elemBuffer);
+
+            elemBuffer = stack_pop(stack);
+
+            elem->node->binaryOp.lNode = elemBuffer->node; // E-
+            free(elemBuffer);
+
+            elemBuffer = stack_pop(stack); // assume <
+        }
+    }
+    return elem;
+}
