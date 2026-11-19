@@ -51,6 +51,10 @@ void stack_push(ExprStack* stack, StackElem* elem);
 void stack_push_after(ExprStack* stack, StackElem* elem);
 StackElem* stack_pop(ExprStack* stack);
 StackElem* stack_top(ExprStack* stack);
+/**
+ *
+ * @brief destroy stack while keeping nodes alive
+ */
 void stack_destroy(ExprStack* stack);
 
 

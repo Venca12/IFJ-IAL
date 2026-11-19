@@ -99,6 +99,7 @@ StackElem* stack_top(ExprStack* stack)
     }
     return stack->top;
 }
+
 void stack_destroy(ExprStack* stack)
 {
     if (stack == NULL)
@@ -107,6 +108,7 @@ void stack_destroy(ExprStack* stack)
         exit(99);
     }
     StackElem* elem;
+
     while (stack->top != NULL)
     {
         elem = stack->top;
@@ -114,6 +116,7 @@ void stack_destroy(ExprStack* stack)
 
         if (elem != NULL)
         {
+            elem->next = NULL;
             free(elem);
         }
     }
