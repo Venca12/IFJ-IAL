@@ -1,10 +1,11 @@
 /**
- * @file expr.h
- * @brief Entry point of precedence analysis of expressions (interface parser → expressions)
+* @file expr.c
+* @brief parsing of expressions
  * Project: Compiler IFJ26
  *
- * @author David Vencalek <xvencad00>
+ * @author Klara Venhodova <240226>
  */
+
 
 #ifndef EXPR_H
 #define EXPR_H
@@ -15,6 +16,7 @@
 #include "../src/lexer.h"
 
 AstNode *expr_parse(Parser *p);
+PrecOp get_prec_operator(Token token);
 
 #endif // EXPR_H
 

@@ -11,17 +11,27 @@
 #include "../src/ast.h"
 #include <stdbool.h>
 #include "../src/lexer.h"
+#include "expr.h"
 
 /**
  * @brief stack implemented via linked list that is used for storing non terminals
  */
 typedef struct stackElem StackElem;
+typedef struct expr Expr;
+
 struct stackElem
 {
     //AstNode** node;
-    Token* token;
+    bool isExpr; // for choosing union member
+    struct
+    {
+        union
+        {
+            Token* token;
+            Expr* expr;
+        };
+    }exprToken;
     StackElem* next;
-    bool isExpr; // should be used for precedence analysis?
 };
 
 typedef struct
@@ -30,23 +40,25 @@ typedef struct
     StackElem* currElem;
 }ExprStack;
 
-typedef struct
+struct expr // could be changed to just AstNode?
 {
     StackElem* exprElems;
+    AstNode* node;
     int count;
-}Expr;
+};
 
 ExprStack* stack_init();
 /**
  *
  * @brief push new element to top of stack
  */
-void stack_push(ExprStack* stack, Token* token);
+void stack_push(ExprStack* stack, StackElem* elem);
 /**
  *
  * @brief push new element after top element of stack
  */
-void stack_push_after(ExprStack* stack, Token* token);
+void stack_push_after(ExprStack* stack, StackElem* elem);
+Expr* expr_init();
 StackElem* stack_pop(ExprStack* stack);
 /**
  *
