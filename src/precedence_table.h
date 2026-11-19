@@ -25,11 +25,11 @@ typedef enum
     PREC_NOT_EQUAL,
     PREC_AND,
     PREC_OR,
-    PREC_NEGATION,
+    PREC_NOT,
     PREC_IDENTIFIER,
     PREC_LEFT_PAREN,
     PREC_RIGHT_PAREN,
-    PREC_EXPRESSION
+    PREC_EOL
 }PrecOp;
 
 /**
