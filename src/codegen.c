@@ -256,7 +256,7 @@ void gen_builtin_funcs(const AstNode* call, size_t* continueCounter, bool tempFr
         gen_tostr(call, continueCounter, tempFrameActive);
         break;
     case TOINT:
-        gen_toint(call);
+        gen_toint(call, continueCounter, tempFrameActive);
         break;
     case SUBSTR:
         gen_substr(call);
@@ -455,5 +455,25 @@ void gen_tostr(const AstNode* call, size_t* continueCounter, const bool tempFram
     printf("LABEL CONTINUE%lu\n", *continueCounter);
     (*continueCounter)++;
     printf("PUSHS string@\n");
+    gen_function_end(tempFrameActive);
+}
+
+void gen_toint(const AstNode* call, size_t* continueCounter, const bool tempFrameActive)
+{
+    // Prepare local frame, get param
+    gen_builtin_func_header(call, 1, tempFrameActive, "gen_toint");
+    // Check whether param is of type double
+    printf("DEFVAR LF@type\n");
+    printf("TYPE LF@type LF@param1\n");
+    // This should accept only double, but int can be implicitly converted to double
+    // In this case -> if it is int, simply return it back, it is already on stack
+    printf("JUMPIFNEQ CONTINUE%lu LF@type string@int\n", *continueCounter);
+    gen_function_end(tempFrameActive);
+
+    printf("LABEL CONTINUE%lu\n", *continueCounter);
+    (*continueCounter)++;
+    printf("DEFVAR LF@result");
+    printf("FLOAT2INT LF@result LF@param1\n");
+    printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
 }
