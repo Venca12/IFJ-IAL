@@ -215,6 +215,8 @@ AstNode *ast_string_lit(const char *value, int line);
 AstNode *ast_unit_lit(int line);
 AstNode *ast_bool_lit(bool value, int line);
 AstNode *ast_expr_raw(const char *text, int line);
+AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line);
+AstNode *ast_unary(PrecOp operator, AstNode *expr, int line);
 void ast_list_push(AstList *list, AstNode *node);
 void ast_free_all(void);
 bool ast_ends_with_block(const AstNode *node);

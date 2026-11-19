@@ -201,7 +201,7 @@ AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line)
     return node;
 }
 
-AstNode *ast_neg(PrecOp operator, AstNode *expr, int line)
+AstNode *ast_unary(PrecOp operator, AstNode *expr, int line)
 {
     AstNode *node = ast_new(AST_UNARY, line);
     node->neg.expr = expr;
