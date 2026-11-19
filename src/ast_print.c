@@ -14,6 +14,7 @@
 // by ./ifj26 --ast and test_parser -v. When a kind of node is added to ast.h, add it to ast_print_sexpr() (and to the
 // tree output if needed), otherwise it is printed as an unknown node.
 // Public functions are documented in ast.h, the internal ones here.
+// 2026-11-19: added AST_BINARY and AST_UNARY (prompt: "pridas tam jeste test co vypise strom a na oba ty programy?").
 
 #include "ast.h"
 
@@ -35,6 +36,8 @@ const char *data_type_name(DataType type)
         return "Boolean";
     case TYPE_FUNC:
         return "func";
+    case TYPE_ANY:
+        return "Any";
     case TYPE_NONE:
         break;
     }
@@ -106,6 +109,46 @@ void ast_print_string(FILE *out, const char *s)
         }
     }
     fputc('"', out);
+}
+
+/**
+ * @brief Returns the source text of an operator of AST_BINARY or AST_UNARY.
+ * @param op operator
+ * @return text of the operator, "?" for an unknown one
+ */
+static const char *operator_name(PrecOp op)
+{
+    switch (op)
+    {
+    case PREC_PLUS:
+        return "+";
+    case PREC_MINUS:
+        return "-";
+    case PREC_STAR:
+        return "*";
+    case PREC_DIVIDE:
+        return "/";
+    case PREC_LESS:
+        return "<";
+    case PREC_GREATER:
+        return ">";
+    case PREC_LESS_EQUAL:
+        return "<=";
+    case PREC_GREATER_EQUAL:
+        return ">=";
+    case PREC_EQUAL:
+        return "==";
+    case PREC_NOT_EQUAL:
+        return "!=";
+    case PREC_AND:
+        return "&&";
+    case PREC_OR:
+        return "||";
+    case PREC_NOT:
+        return "!";
+    default:
+        return "?";
+    }
 }
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -281,6 +324,18 @@ void ast_print_sexpr(FILE *out, const AstNode *node)
     case AST_EXPR_RAW:
         fprintf(out, "[%s]", node->exprRaw.text);
         break;
+    case AST_BINARY: // (+ a 1)
+        fprintf(out, "(%s ", operator_name(node->binaryOp.operator));
+        ast_print_sexpr(out, node->binaryOp.lNode);
+        fputc(' ', out);
+        ast_print_sexpr(out, node->binaryOp.rNode);
+        fputc(')', out);
+        break;
+    case AST_UNARY: // (- a), (! a)
+        fprintf(out, "(%s ", operator_name(node->unaryOp.operator));
+        ast_print_sexpr(out, node->unaryOp.expr);
+        fputc(')', out);
+        break;
     default:
         fprintf(out, "<neznámý uzel %d>", (int)node->kind);
         break;
@@ -331,6 +386,10 @@ static bool is_inline(const AstNode *node)
         return true;
     case AST_LAMBDA:
         return is_inline(node->lambda.body);
+    case AST_BINARY:
+        return is_inline(node->binaryOp.lNode) && is_inline(node->binaryOp.rNode);
+    case AST_UNARY:
+        return is_inline(node->unaryOp.expr);
     case AST_IF:
         return is_inline(node->ifStmt.cond) && is_inline(node->ifStmt.thenBranch) &&
                (node->ifStmt.elseBranch == NULL || is_inline(node->ifStmt.elseBranch));
@@ -406,6 +465,17 @@ static void print_inline(FILE *out, const AstNode *node)
             fputs(" else ", out);
             print_inline(out, node->ifStmt.elseBranch);
         }
+        break;
+    case AST_BINARY: // (a + 1) – parentheses show how the expression was grouped
+        fputc('(', out);
+        print_inline(out, node->binaryOp.lNode);
+        fprintf(out, " %s ", operator_name(node->binaryOp.operator));
+        print_inline(out, node->binaryOp.rNode);
+        fputc(')', out);
+        break;
+    case AST_UNARY:
+        fputs(operator_name(node->unaryOp.operator), out);
+        print_inline(out, node->unaryOp.expr);
         break;
     default:
         ast_print_sexpr(out, node); // leaves, types and [expression] look the same in both formats

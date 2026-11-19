@@ -5,6 +5,7 @@
 # Expressions are parsed by tests/fake_expr.c instead of src/expr.c (the precedence analysis is not finished yet).
 #
 # make        builds the compiler ./ifj26
+# make test   prints the syntax tree (--ast) of the test programs and the exit codes
 # make zip    builds the archive $(LOGIN).zip for the submission (needs the file rozdeleni)
 # make clean  removes the binary, object files and the archive
 
@@ -19,7 +20,9 @@ HDRS = $(wildcard src/*.h)
 OBJS = $(SRCS:.c=.o)
 BIN = ifj26
 
-.PHONY: all zip clean
+.PHONY: all test zip clean
+
+TEST_PROGRAMS = tests/zaklad.ifj26 tests/rozsireni.ifj26
 
 all: $(BIN)
 
@@ -29,6 +32,14 @@ $(BIN): $(OBJS)
 # every object depends on all headers – simpler than generated dependencies, the project is small
 %.o: %.c $(HDRS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+test: $(BIN)
+	@for prog in $(TEST_PROGRAMS); do \
+		echo "=== $$prog"; \
+		./$(BIN) --ast < $$prog; \
+		echo "navratovy kod: $$?"; \
+		echo; \
+	done
 
 zip: clean
 	@test -f rozdeleni || { echo "chybi soubor rozdeleni" >&2; exit 1; }
