@@ -11,7 +11,14 @@
 
 #include "ast.h"
 #include "symtable.h"
-#include "linked_list.h"
+
+/**
+ * @brief Entry point to code generator.
+ * @param tree Program node of AST
+ * @param table Global symbol table (containing function names)
+ */
+void gen_start(const AstNode* tree, const Symtable* table);
+
 /**
  * @brief Generates function label and prepares local variables (parameters).
  * @param func Function definition node

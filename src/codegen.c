@@ -73,6 +73,12 @@ int gen_hash_builtin(const char* str)
     }
 }
 
+void gen_start(const AstNode* tree, const Symtable* table)
+{
+    size_t continueCounter = 0;
+    bool tempFrameActive = false;
+}
+
 void gen_function_header(const AstNode* func)
 {
     if (func->kind != AST_FN_DEF)
@@ -536,6 +542,9 @@ void gen_substr(const AstNode* call, size_t* continueCounter, const bool tempFra
     // loop ends -> return on stack and end
     printf("PUSHS LF@result\n");
     gen_function_end(tempFrameActive);
+#undef value
+#undef start
+#undef end
 }
 
 void gen_readvalue(const AstNode *call, size_t *continueCounter, const bool tempFrameActive, const char* type, const char* defaultValue)
