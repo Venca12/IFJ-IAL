@@ -143,6 +143,19 @@ int main(void)
     assert(token.type == TOKEN_NUMBER_INT);
     assert(token.value.intValue == 2147483648LL);
 
+    // AI-assisted code
+    // Prompt: "Pridej test hranicni hodnoty long long a test integer overflow,
+    // ktery musi skoncit TOKEN_ERROR."
+
+    // maximum signed 64-bit integer
+    token = get_token("9223372036854775807");
+    assert(token.type == TOKEN_NUMBER_INT);
+    assert(token.value.intValue == 9223372036854775807LL);
+
+    // integer overflow
+    token = get_token("9223372036854775808");
+    assert(token.type == TOKEN_ERROR);
+
     printf("Integer tests passed\n");
 
     return 0;
