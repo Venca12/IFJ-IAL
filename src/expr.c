@@ -15,7 +15,7 @@ AstNode *expr_parse(Parser* p)
     ExprStack* stack = stack_init(); // initialise stack with $(EOL) on top
     AstNode *node = NULL; // temp
 
-    parser_next(p);
+    //parser_next(p);
     StackElem* input = get_stack_elem(p, stack, p->tok);
 
     //TODO: add other tokens for precedence analysis end (THEN, DO, ...)
