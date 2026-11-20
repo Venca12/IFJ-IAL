@@ -7,9 +7,10 @@
  */
 
 #include "expr_stack.h"
-
 #include <stdlib.h>
 
+//TODO: check if it's possible to make stack->top not a pointer
+// no malloc other than stack struct, $ will be placed on top in expr.c when parsing starts
 ExprStack* stack_init()
 {
     ExprStack* stack = malloc(sizeof(ExprStack));
