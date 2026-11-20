@@ -40,8 +40,13 @@ AstNode *expr_parse(Parser *p)
 
     do
     {
-        StackElem stackToken = *stack_top_terminal(stack);
-        switch (precedenceTable[stackToken.operator][input->operator])
+        if (p->tok.type == TOKEN_EOL) // skip EOL token when inside ()
+        {
+            parser_next(p);
+        }
+
+        StackElem stackTerminal = *stack_top_terminal(stack);
+        switch (precedenceTable[stackTerminal.operator][input->operator])
         {
         case '<':
             StackElem *elemLess = malloc(sizeof(StackElem));
