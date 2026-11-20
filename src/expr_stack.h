@@ -19,9 +19,9 @@ typedef struct expr Expr;
 typedef enum
 {
     EXPR_TERMINAL, // i, +, $, ...
-    EXPR_NON_TERMINAL, // E
-    EXPR_SIGN, // <, >
-    EXPR_BRACE // to put < instead of ( and > of )
+    EXPR_NON_TERMINAL, // E (node with enclosed expression)
+    EXPR_SIGN, // <, > (to differentiate from operators <, >)
+    EXPR_BRACE // for deleting (, ) terminals
 
 }StackElemType;
 
@@ -45,10 +45,14 @@ ExprStack* stack_init();
 void stack_push(ExprStack* stack, StackElem* elem);
 /**
  *
- * @brief push new element after top token of stack
+ * @brief push new element after top terminal of stack
  */
 void stack_push_after(ExprStack* stack, StackElem* elem);
 StackElem* stack_pop(ExprStack* stack);
+/**
+ *
+ * @brief returns topmost terminal, used for correct '<' placement
+ */
 StackElem* stack_top_terminal(ExprStack* stack);
 /**
  *
