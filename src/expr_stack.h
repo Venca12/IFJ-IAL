@@ -35,7 +35,6 @@ struct stackElem
 typedef struct
 {
     StackElem* top;
-    StackElem* currElem;
 }ExprStack;
 
 ExprStack* stack_init();

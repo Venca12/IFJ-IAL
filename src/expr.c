@@ -9,14 +9,22 @@
 #include "../src/expr.h"
 #include <stdlib.h>
 
-bool expr_should_end(Token token)
+bool expr_should_end(Token token, bool inBraces)
 {
     TokenType endTokens[8] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
                              TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF};
 
-    if (token.type == TOKEN_EOL)
+    if (inBraces && token.type == TOKEN_EOL)
     {
-        // if in parenthesis don't end expression
+        return false;
+    }
+
+    for (int i = 0; i < 8; i++)
+    {
+        if (token.type == endTokens[i])
+        {
+            return true;
+        }
     }
     return false;
 }
@@ -30,9 +38,6 @@ AstNode *expr_parse(Parser *p)
 
     bool inBraces = false; // EOL inside () do not end the expression
 
-    //TODO: add other tokens for precedence analysis end (THEN, DO, ...)
-    //
-    // while (stack->top->type != EXPR_NON_TOKEN && stack->top->next->operator == PREC_EOL) // while stack is not ($E)
     do
     {
         StackElem stackToken = *stack_top_terminal(stack);
@@ -69,7 +74,7 @@ AstNode *expr_parse(Parser *p)
             elemGreat->next = NULL;
             stack_push(stack, elemGreat); // enclose inner expression
 
-            stack_push(stack, reduce_expr(stack)); // reduce inner expression and push back to stack
+            stack_push(stack, reduce_expr(stack, inBraces)); // reduce inner expression and push back to stack
 
             if (p->nextTok.type == TOKEN_EOL) // or THEN, DO...
             {
@@ -83,8 +88,8 @@ AstNode *expr_parse(Parser *p)
         default:
             parser_error(p, 2, "Syntax error");
         }
-    } while (stack->top->operator == PREC_EOL);
-//while (expr_should_end(p->nextTok));
+    } while (!expr_should_end(p->nextTok, inBraces));
+//while (stack->top->operator == PREC_EOL);
     return node;
 }
 
@@ -108,7 +113,7 @@ bool is_unary_minus(ExprStack stack)
 
 StackElem *get_stack_elem(Parser *p, ExprStack *stack, Token token)
 {
-    int line = p->tok.line;
+    unsigned line = p->tok.line;
     StackElem *elem = malloc(sizeof(StackElem));
     if (elem == NULL)
     {
@@ -232,10 +237,12 @@ StackElem *get_stack_elem(Parser *p, ExprStack *stack, Token token)
     case TOKEN_KW_TRUE:
         elem->operator = PREC_IDENTIFIER;
         elem->type = EXPR_TERMINAL;
+        elem->node = ast_bool_lit(true, line);
         break;
     case TOKEN_KW_FALSE:
         elem->operator = PREC_IDENTIFIER;
         elem->type = EXPR_TERMINAL;
+        elem->node = ast_bool_lit(false, line);
         break;
     default:
         elem->operator = ' ';
@@ -244,7 +251,7 @@ StackElem *get_stack_elem(Parser *p, ExprStack *stack, Token token)
     return elem;
 }
 
-StackElem *reduce_expr(ExprStack *stack)
+StackElem *reduce_expr(ExprStack *stack, bool inBraces)
 {
     if (stack->top->operator != PREC_GREATER) // if there is no closed expression there is nothing to pop
     {
@@ -265,13 +272,23 @@ StackElem *reduce_expr(ExprStack *stack)
         if (elemBuffer->type == EXPR_BRACE || elemBuffer->type == EXPR_SIGN)
         // free () and <> as they are not needed for node creation
         {
-            if (elemBuffer->operator == PREC_LESS) // elem = reduced E, frees < and ends the function
+            if (elemBuffer->operator == PREC_LEFT_PAREN) // EOL behind operator in expression in braces does not end the expression
+            {
+                inBraces = true;
+            }
+            else if (elemBuffer->operator == PREC_RIGHT_PAREN)
+            {
+                inBraces = false;
+            }
+
+            if (elemBuffer->operator == PREC_LESS) // elem = reduced E, frees < and returns inner expression node
             {
                 stack->top = elemBuffer->next;
                 free(elemBuffer); // () and <> should have uninitialised nodes
                 inExpr = false;
                 break;
             }
+
             elemBuffer = elem;
             elem = stack_pop(stack); // move to next element
             free(elemBuffer); // () and <> should have uninitialised nodes
