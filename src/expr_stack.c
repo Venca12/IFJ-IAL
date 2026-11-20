@@ -29,7 +29,6 @@ ExprStack* stack_init()
     stack->top->type = EXPR_TERMINAL; // insert $ to stack top, for precedence analysis, $ does not need a node
     stack->top->operator = PREC_EOL;
     stack->top->next = NULL;
-    stack->currElem = stack->top;
 
     return stack;
 }
