@@ -8,3 +8,7 @@ compile_commands.json
 .cache/
 
 .idea/
+
+*.o
+*.d
+ifj26_fake
