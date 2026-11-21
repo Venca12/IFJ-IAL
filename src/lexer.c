@@ -10,6 +10,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 // checks if character can be the first character of identifier
 static bool is_identifier_start(int c)
@@ -27,6 +28,29 @@ static bool is_identifier_char(int c)
 static bool is_digit(int c)
 {
     return c >= '0' && c <= '9';
+}
+
+// adds one character to number text
+static bool append_number_char(char **text, size_t *length, size_t *capacity, char c)
+{
+    if (*length + 1 >= *capacity)
+    {
+        *capacity *= 2;
+
+        char *newText = realloc(*text, *capacity);
+
+        if (newText == NULL)
+        {
+            return false;
+        }
+
+        *text = newText;
+    }
+
+    (*text)[(*length)++] = c;
+    (*text)[*length] = '\0';
+
+    return true;
 }
 
 #pragma region identifier_type
@@ -210,7 +234,7 @@ static Token read_identifier(Lexer *lexer, int firstChar)
 }
 #pragma endregion
 
-static Token read_double_literal(Lexer *lexer, double value, int c);
+static Token read_double_literal(Lexer *lexer, char *numberText, size_t length, size_t capacity, int c);
 
 #pragma region read_int_literal
 // reads integer literal from input
@@ -219,22 +243,46 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
     Token token;
     token.type = TOKEN_NUMBER_INT;
     token.line = lexer->line;
-    token.value.intValue = firstChar - '0'; // get integer value
+    token.value.intValue = firstChar - '0';
+
+    size_t capacity = 16;
+    size_t length = 0;
+
+    char *numberText = malloc(capacity);
+
+    if (numberText == NULL)
+    {
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
+    }
+
+    numberText[0] = '\0';
+
+    if (!append_number_char(&numberText, &length, &capacity, (char)firstChar))
+    {
+        free(numberText);
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
+    }
 
     int c = fgetc(lexer->input);
 
     // non zero literal cannot start with zero
     if (firstChar == '0')
     {
-
         if (c == '.' || c == 'e' || c == 'E')
         {
-            return read_double_literal(lexer, 0.0, c);
+            return read_double_literal(
+                lexer, numberText, length, capacity, c);
         }
 
         // hexadecimal, binary and octal prefixes are not supported
-        if (c == 'x' || c == 'X' || c == 'b' || c == 'B' || c == 'o' || c == 'O')
+        if (c == 'x' || c == 'X' || c == 'b' || c == 'B' ||
+            c == 'o' || c == 'O')
         {
+            free(numberText);
             token.type = TOKEN_ERROR;
             lexer->hasError = true;
             return token;
@@ -242,6 +290,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
 
         if (is_digit(c) || c == '_')
         {
+            free(numberText);
             token.type = TOKEN_ERROR;
             lexer->hasError = true;
             return token;
@@ -250,10 +299,27 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
         // unsupported numeric suffix
         if (c == 'L' || c == 'l' || c == 'f' || c == 'F')
         {
+            free(numberText);
             token.type = TOKEN_ERROR;
             lexer->hasError = true;
             return token;
         }
+
+        errno = 0;
+        char *endPtr = NULL;
+
+        long long value = strtoll(numberText, &endPtr, 10);
+
+        // checks integer overflow and complete conversion
+        if (errno == ERANGE || endPtr == numberText || *endPtr != '\0')
+        {
+            free(numberText);
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
+        token.value.intValue = value;
 
         if (c == EOF)
         {
@@ -264,6 +330,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             ungetc(c, lexer->input);
         }
 
+        free(numberText);
         return token;
     }
 
@@ -276,6 +343,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             // underscore must be between two digits
             if (!is_digit(next))
             {
+                free(numberText);
                 token.type = TOKEN_ERROR;
                 lexer->hasError = true;
 
@@ -287,29 +355,61 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
                 return token;
             }
 
-            token.value.intValue = token.value.intValue * 10 + (next - '0');
+            if (!append_number_char(
+                    &numberText, &length, &capacity, (char)next))
+            {
+                free(numberText);
+                token.type = TOKEN_ERROR;
+                lexer->hasError = true;
+                return token;
+            }
 
             c = fgetc(lexer->input);
             continue;
         }
 
-        token.value.intValue = token.value.intValue * 10 + (c - '0');
+        if (!append_number_char(
+                &numberText, &length, &capacity, (char)c))
+        {
+            free(numberText);
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
 
         c = fgetc(lexer->input);
     }
 
     if (c == '.' || c == 'e' || c == 'E')
     {
-        return read_double_literal(lexer, (double)token.value.intValue, c);
+        return read_double_literal(
+            lexer, numberText, length, capacity, c);
     }
 
     // unsupported numeric suffix
     if (c == 'L' || c == 'l' || c == 'f' || c == 'F')
     {
+        free(numberText);
         token.type = TOKEN_ERROR;
         lexer->hasError = true;
         return token;
     }
+
+    errno = 0;
+    char *endPtr = NULL;
+
+    long long value = strtoll(numberText, &endPtr, 10);
+
+    // checks integer overflow and complete conversion
+    if (errno == ERANGE || endPtr == numberText || *endPtr != '\0')
+    {
+        free(numberText);
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
+    }
+
+    token.value.intValue = value;
 
     if (c == EOF)
     {
@@ -320,27 +420,37 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
         ungetc(c, lexer->input);
     }
 
+    free(numberText);
     return token;
 }
 #pragma endregion
 
 // reads Double literal from input
-static Token read_double_literal(Lexer *lexer, double value, int c)
+static Token read_double_literal(Lexer *lexer, char *numberText,
+                                 size_t length, size_t capacity, int c)
 {
     Token token;
-
     token.type = TOKEN_NUMBER_DOUBLE;
     token.line = lexer->line;
-    token.value.doubleValue = value;
+    token.value.doubleValue = 0.0;
 
     // decimal part
     if (c == '.')
     {
+        if (!append_number_char(&numberText, &length, &capacity, '.'))
+        {
+            free(numberText);
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
+
         c = fgetc(lexer->input);
 
-        // one digit must follow decimal point (at least)
+        // one digit must follow decimal point
         if (!is_digit(c))
         {
+            free(numberText);
             token.type = TOKEN_ERROR;
             lexer->hasError = true;
 
@@ -352,8 +462,6 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
             return token;
         }
 
-        double divisor = 10.0;
-
         while (is_digit(c) || c == '_')
         {
             if (c == '_')
@@ -363,6 +471,7 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
                 // underscore must be between two digits
                 if (!is_digit(next))
                 {
+                    free(numberText);
                     token.type = TOKEN_ERROR;
                     lexer->hasError = true;
 
@@ -374,15 +483,27 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
                     return token;
                 }
 
-                token.value.doubleValue += (double)(next - '0') / divisor;
-                divisor *= 10.0;
+                if (!append_number_char(
+                        &numberText, &length, &capacity, (char)next))
+                {
+                    free(numberText);
+                    token.type = TOKEN_ERROR;
+                    lexer->hasError = true;
+                    return token;
+                }
 
                 c = fgetc(lexer->input);
                 continue;
             }
 
-            token.value.doubleValue += (double)(c - '0') / divisor;
-            divisor *= 10.0;
+            if (!append_number_char(
+                    &numberText, &length, &capacity, (char)c))
+            {
+                free(numberText);
+                token.type = TOKEN_ERROR;
+                lexer->hasError = true;
+                return token;
+            }
 
             c = fgetc(lexer->input);
         }
@@ -391,16 +512,26 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
     // exponent
     if (c == 'e' || c == 'E')
     {
-        int exponentSign = 1;
-        int exponentValue = 0;
+        if (!append_number_char(
+                &numberText, &length, &capacity, (char)c))
+        {
+            free(numberText);
+            token.type = TOKEN_ERROR;
+            lexer->hasError = true;
+            return token;
+        }
 
         c = fgetc(lexer->input);
 
         if (c == '+' || c == '-')
         {
-            if (c == '-')
+            if (!append_number_char(
+                    &numberText, &length, &capacity, (char)c))
             {
-                exponentSign = -1;
+                free(numberText);
+                token.type = TOKEN_ERROR;
+                lexer->hasError = true;
+                return token;
             }
 
             c = fgetc(lexer->input);
@@ -409,6 +540,7 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
         // exponent must contain at least one digit
         if (!is_digit(c))
         {
+            free(numberText);
             token.type = TOKEN_ERROR;
             lexer->hasError = true;
 
@@ -429,6 +561,7 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
                 // underscore must be between two digits
                 if (!is_digit(next))
                 {
+                    free(numberText);
                     token.type = TOKEN_ERROR;
                     lexer->hasError = true;
 
@@ -440,39 +573,33 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
                     return token;
                 }
 
-                exponentValue = exponentValue * 10 + (next - '0');
+                if (!append_number_char(
+                        &numberText, &length, &capacity, (char)next))
+                {
+                    free(numberText);
+                    token.type = TOKEN_ERROR;
+                    lexer->hasError = true;
+                    return token;
+                }
 
                 c = fgetc(lexer->input);
                 continue;
             }
 
-            exponentValue = exponentValue * 10 + (c - '0');
+            if (!append_number_char(
+                    &numberText, &length, &capacity, (char)c))
+            {
+                free(numberText);
+                token.type = TOKEN_ERROR;
+                lexer->hasError = true;
+                return token;
+            }
 
             c = fgetc(lexer->input);
         }
-
-        // apply exponent
-        for (int i = 0; i < exponentValue; i++)
-        {
-            if (exponentSign == 1)
-            {
-                token.value.doubleValue *= 10.0;
-            }
-            else
-            {
-                token.value.doubleValue /= 10.0;
-            }
-        }
-
-        // Double literal must stay inside IEEE 754 binary64 range (checks Double literal overflow)
-        if (!isfinite(token.value.doubleValue))
-        {
-            token.type = TOKEN_ERROR;
-            lexer->hasError = true;
-            return token;
-        }
     }
 
+    // optional Double suffix
     if (c == 'd' || c == 'D')
     {
         c = fgetc(lexer->input);
@@ -481,10 +608,26 @@ static Token read_double_literal(Lexer *lexer, double value, int c)
     // f/F suffix is not supported
     if (c == 'f' || c == 'F')
     {
+        free(numberText);
         token.type = TOKEN_ERROR;
         lexer->hasError = true;
         return token;
     }
+
+    char *endPtr = NULL;
+    token.value.doubleValue = strtod(numberText, &endPtr);
+
+    // complete literal must be converted and must fit into Double
+    if (endPtr == numberText || *endPtr != '\0' ||
+        !isfinite(token.value.doubleValue))
+    {
+        free(numberText);
+        token.type = TOKEN_ERROR;
+        lexer->hasError = true;
+        return token;
+    }
+
+    free(numberText);
 
     if (c == EOF)
     {
@@ -1393,8 +1536,23 @@ Token lexer_next_token(Lexer *lexer)
 
         if (is_digit(next))
         {
+            size_t capacity = 16;
+            size_t length = 0;
+
+            char *numberText = malloc(capacity);
+
+            if (numberText == NULL)
+            {
+                lexer->hasError = true;
+                return token;
+            }
+
+            numberText[0] = '\0';
+
             ungetc(next, lexer->input);
-            return read_double_literal(lexer, 0.0, c);
+
+            return read_double_literal(
+                lexer, numberText, length, capacity, '.');
         }
 
         if (next == EOF)

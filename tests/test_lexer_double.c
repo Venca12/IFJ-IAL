@@ -14,6 +14,7 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static bool double_equal(double first, double second)
 {
@@ -59,6 +60,36 @@ static int test_double(const char *input, double expectedValue, const char *name
         nextToken.type == TOKEN_EOF)
     {
         // printf("PASS: %s\n", name);
+        return 0;
+    }
+
+    printf("FAIL: %s\n", name);
+    return 1;
+}
+
+// AI-assisted code
+// Prompt: "Pridej test, ktery overi, ze Double literal je preveden presne stejne
+// jako standardni funkce strtod(), vcetne porovnani vysledne double hodnoty."
+
+static int test_double_exact(const char *input, const char *name)
+{
+    FILE *file = tmpfile();
+    assert(file != NULL);
+
+    fputs(input, file);
+    rewind(file);
+
+    Lexer lexer;
+    lexer_init(&lexer, file);
+
+    Token token = lexer_next_token(&lexer);
+    double expectedValue = strtod(input, NULL);
+
+    fclose(file);
+
+    if (token.type == TOKEN_NUMBER_DOUBLE &&
+        token.value.doubleValue == expectedValue)
+    {
         return 0;
     }
 
@@ -155,6 +186,7 @@ int main(void)
     failed += test_double("1.5", 1.5, "1.5");
     failed += test_double("12.34", 12.34, "12.34");
     failed += test_double("123.456", 123.456, "123.456");
+    failed += test_double_exact("3.14159", "3.14159 exact strtod value");
 
     // printf("\n--- Missing integer part ---\n");
 
