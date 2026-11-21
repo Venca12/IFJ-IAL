@@ -72,7 +72,8 @@ struct AstNode
     union {
         struct
         {
-            AstList fns; ///< AST_FN_DEF nodes
+            AstList fns;                ///< AST_FN_DEF nodes
+            Symtable* globalSymtable;   ///< global symtable, contains all function names
         } program;       ///< AST_PROGRAM
         struct
         {
@@ -95,7 +96,8 @@ struct AstNode
         } type;             ///< AST_TYPE
         struct
         {
-            AstList stmts; ///< statements in source order
+            AstList stmts;              ///< statements in source order
+            Symtable* localSymtable;    ///< local symbol table
         } block;           ///< AST_BLOCK
         struct
         {
