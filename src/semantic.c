@@ -198,6 +198,14 @@ static int collect_functions(AstNode *program)
     return 0;
 }
 
+// stores function types for local variables
+typedef struct FunctionTypeBinding
+{
+    char *id;
+    AstNode *type;
+    struct FunctionTypeBinding *next;
+} FunctionTypeBinding;
+
 // stores information needed during semantic analysis
 typedef struct
 {
@@ -215,6 +223,11 @@ typedef struct
 
     // tells if analysis is currently inside lambda
     bool insideLambda;
+
+    FunctionTypeBinding *functionTypes;
+
+    bool dependencyOOM;
+
 } SemanticContext;
 
 // searches for variable from the innermost scope outwards
@@ -242,6 +255,88 @@ static SymtableMember *find_variable(SemanticContext *context, char *name)
     return NULL;
 }
 
+// finds the type of a local function variable
+static AstNode *find_local_function_type(SemanticContext *context, SymtableMember *member)
+{
+    if (member == NULL || member->dataType != TYPE_FUNC)
+    {
+        return NULL;
+    }
+
+    for (FunctionTypeBinding *binding = context->functionTypes; binding != NULL; binding = binding->next)
+    {
+        if (binding->id == member->id)
+        {
+            return binding->type;
+        }
+    }
+
+    return NULL;
+}
+
+// saves the type of a local function variable
+static int save_local_function_type(SemanticContext *context, char *name, AstNode *type)
+{
+    SymtableMember *member = find_variable(context, name);
+
+    if (member == NULL || member->dataType != TYPE_FUNC || type == NULL || type->kind != AST_TYPE || type->type.base != TYPE_FUNC)
+    {
+        return 99;
+    }
+
+    FunctionTypeBinding *binding = malloc(sizeof(FunctionTypeBinding));
+
+    if (binding == NULL)
+    {
+        return 99;
+    }
+
+    binding->id = member->id;
+    binding->type = type;
+    binding->next = context->functionTypes;
+    context->functionTypes = binding;
+
+    return 0;
+}
+
+// removes function types belonging to a scope before it is freed
+static void free_temporary_scope(SemanticContext *context, Symtable *table)
+{
+    if (table == NULL)
+    {
+        return;
+    }
+
+    for (int i = 0; i < table->capacity; i++)
+    {
+        char *id = table->members[i].id;
+
+        if (id == NULL)
+        {
+            continue;
+        }
+
+        FunctionTypeBinding **current = &context->functionTypes;
+
+        while (*current != NULL)
+        {
+            FunctionTypeBinding *binding = *current;
+
+            if (binding->id == id)
+            {
+                *current = binding->next;
+                free(binding);
+            }
+            else
+            {
+                current = &binding->next;
+            }
+        }
+    }
+
+    symtable_free(table);
+}
+
 // searches for user function definition
 static AstNode *find_user_function(SemanticContext *context, char *name)
 {
@@ -263,50 +358,156 @@ static AstNode *find_user_function(SemanticContext *context, char *name)
     return NULL;
 }
 
-// checks if function calls target function directly or indirectly
-static bool reaches_function(SemanticContext *context, AstNode *node, char *targetName, bool *visited)
+// finds the full type of a function returned by a value or a call
+static AstNode *infer_function_value_type(SemanticContext *context, AstNode *expression)
 {
-    if (node == NULL)
+    if (expression == NULL)
+    {
+        return NULL;
+    }
+
+    if (expression->kind == AST_ID)
+    {
+        SymtableMember *member = find_variable(context, expression->id.name);
+        return find_local_function_type(context, member);
+    }
+
+    if (expression->kind == AST_CALL)
+    {
+        AstNode *resultType = NULL;
+        SymtableMember *member = find_variable(context, expression->call.name);
+
+        if (member != NULL)
+        {
+            AstNode *calleeType = find_local_function_type(context, member);
+
+            if (calleeType != NULL)
+            {
+                resultType = calleeType->type.ret;
+            }
+        }
+        else
+        {
+            AstNode *function = find_user_function(context, expression->call.name);
+
+            if (function != NULL)
+            {
+                resultType = function->fnDef.retType;
+            }
+        }
+
+        if (resultType != NULL && resultType->kind == AST_TYPE && resultType->type.base == TYPE_FUNC)
+        {
+            return resultType;
+        }
+    }
+
+    return NULL;
+}
+
+// tracks local names that hide global functions
+typedef struct ShadowedName
+{
+    const char *name;
+    const struct ShadowedName *next;
+} ShadowedName;
+
+// checks if a name is hidden by a local variable
+static bool has_shadowed_name(const ShadowedName *names, const char *name)
+{
+    for (const ShadowedName *item = names; item != NULL; item = item->next)
+    {
+        if (strcmp(item->name, name) == 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names);
+
+// checks a function body with its parameters in scope
+static bool reaches_function_body(SemanticContext *context, AstNode *function, char *targetName, bool *visited)
+{
+    size_t count = function->fnDef.params.count;
+
+    if (count == 0)
+    {
+        return reaches_function_scoped(context, function->fnDef.body, targetName, visited, NULL);
+    }
+
+    ShadowedName *parameters = calloc(count, sizeof(ShadowedName));
+
+    if (parameters == NULL)
+    {
+        context->dependencyOOM = true;
+        return false;
+    }
+
+    const ShadowedName *names = NULL;
+
+    for (size_t i = 0; i < count; i++)
+    {
+        parameters[i].name = function->fnDef.params.items[i]->param.name;
+        parameters[i].next = names;
+        names = &parameters[i];
+    }
+
+    bool reached = reaches_function_scoped(context, function->fnDef.body, targetName, visited, names);
+
+    free(parameters);
+    return reached;
+}
+
+// follows function calls while respecting local variables
+static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names)
+{
+    if (node == NULL || context->dependencyOOM)
     {
         return false;
     }
 
     if (node->kind == AST_CALL)
     {
-        if (strcmp(node->call.name, targetName) == 0)
+        if (!has_shadowed_name(names, node->call.name))
         {
-            return true;
-        }
-
-        AstNode *calledFunction = find_user_function(context, node->call.name);
-
-        if (calledFunction != NULL)
-        {
-            size_t functionIndex = context->program->program.fns.count;
-
-            for (size_t i = 0; i < context->program->program.fns.count; i++)
+            if (strcmp(node->call.name, targetName) == 0)
             {
-                if (context->program->program.fns.items[i] == calledFunction)
-                {
-                    functionIndex = i;
-                    break;
-                }
+                return true;
             }
 
-            if (functionIndex < context->program->program.fns.count && !visited[functionIndex])
-            {
-                visited[functionIndex] = true;
+            AstNode *calledFunction = find_user_function(context, node->call.name);
 
-                if (reaches_function(context, calledFunction->fnDef.body, targetName, visited))
+            if (calledFunction != NULL)
+            {
+                size_t functionIndex = context->program->program.fns.count;
+
+                for (size_t i = 0; i < context->program->program.fns.count; i++)
                 {
-                    return true;
+                    if (context->program->program.fns.items[i] == calledFunction)
+                    {
+                        functionIndex = i;
+                        break;
+                    }
+                }
+
+                if (functionIndex < context->program->program.fns.count && !visited[functionIndex])
+                {
+                    visited[functionIndex] = true;
+
+                    if (reaches_function_body(context, calledFunction, targetName, visited))
+                    {
+                        return true;
+                    }
                 }
             }
         }
 
         for (size_t i = 0; i < node->call.args.count; i++)
         {
-            if (reaches_function(context, node->call.args.items[i], targetName, visited))
+            if (reaches_function_scoped(context, node->call.args.items[i], targetName, visited, names))
             {
                 return true;
             }
@@ -317,70 +518,160 @@ static bool reaches_function(SemanticContext *context, AstNode *node, char *targ
 
     if (node->kind == AST_BLOCK)
     {
-        for (size_t i = 0; i < node->block.stmts.count; i++)
+        size_t count = node->block.stmts.count;
+
+        if (count == 0)
         {
-            if (reaches_function(context, node->block.stmts.items[i], targetName, visited))
+            return false;
+        }
+
+        ShadowedName *locals = calloc(count, sizeof(ShadowedName));
+
+        if (locals == NULL)
+        {
+            context->dependencyOOM = true;
+            return false;
+        }
+
+        const ShadowedName *current = names;
+
+        for (size_t i = 0; i < count; i++)
+        {
+            AstNode *statement = node->block.stmts.items[i];
+
+            if (reaches_function_scoped(context, statement, targetName, visited, current))
             {
+                free(locals);
                 return true;
+            }
+
+            // variable is visible only after its definition
+            if (statement->kind == AST_VAR_DEF)
+            {
+                locals[i].name = statement->varDef.name;
+                locals[i].next = current;
+                current = &locals[i];
             }
         }
 
+        free(locals);
         return false;
     }
 
     if (node->kind == AST_VAR_DEF)
     {
-        return reaches_function(context, node->varDef.init, targetName, visited);
+        return reaches_function_scoped(context, node->varDef.init, targetName, visited, names);
     }
 
     if (node->kind == AST_ASSIGN)
     {
-        return reaches_function(context, node->assign.value, targetName, visited);
+        return reaches_function_scoped(context, node->assign.value, targetName, visited, names);
     }
 
     if (node->kind == AST_RETURN)
     {
-        return reaches_function(context, node->ret.value, targetName, visited);
+        return reaches_function_scoped(context, node->ret.value, targetName, visited, names);
     }
 
     if (node->kind == AST_IF)
     {
-        if (reaches_function(context, node->ifStmt.cond, targetName, visited))
+        if (reaches_function_scoped(context, node->ifStmt.cond, targetName, visited, names))
         {
             return true;
         }
 
-        if (reaches_function(context, node->ifStmt.thenBranch, targetName, visited))
+        if (reaches_function_scoped(context, node->ifStmt.thenBranch, targetName, visited, names))
         {
             return true;
         }
 
-        return reaches_function(context, node->ifStmt.elseBranch, targetName, visited);
+        return reaches_function_scoped(context, node->ifStmt.elseBranch, targetName, visited, names);
     }
 
     if (node->kind == AST_WHILE)
     {
-        if (reaches_function(context, node->whileStmt.cond, targetName, visited))
+        if (reaches_function_scoped(context, node->whileStmt.cond, targetName, visited, names))
         {
             return true;
         }
 
-        return reaches_function(context, node->whileStmt.body, targetName, visited);
+        return reaches_function_scoped(context, node->whileStmt.body, targetName, visited, names);
+    }
+
+    if (node->kind == AST_FOR)
+    {
+        if (reaches_function_scoped(context, node->forStmt.from, targetName, visited, names) ||
+            reaches_function_scoped(context, node->forStmt.to, targetName, visited, names) ||
+            reaches_function_scoped(context, node->forStmt.step, targetName, visited, names))
+        {
+            return true;
+        }
+
+        ShadowedName loopVariable = {node->forStmt.var, names};
+
+        for (size_t i = 0; i < node->forStmt.guards.count; i++)
+        {
+            if (reaches_function_scoped(context, node->forStmt.guards.items[i], targetName, visited, &loopVariable))
+            {
+                return true;
+            }
+        }
+
+        return reaches_function_scoped(context, node->forStmt.body, targetName, visited, &loopVariable);
+    }
+
+    if (node->kind == AST_LAMBDA)
+    {
+        size_t count = node->lambda.params.count;
+
+        if (count == 0)
+        {
+            return reaches_function_scoped(context, node->lambda.body, targetName, visited, NULL);
+        }
+
+        ShadowedName *parameters = calloc(count, sizeof(ShadowedName));
+
+        if (parameters == NULL)
+        {
+            context->dependencyOOM = true;
+            return false;
+        }
+
+        // lambda parameters hide global functions
+        const ShadowedName *current = NULL;
+
+        for (size_t i = 0; i < count; i++)
+        {
+            parameters[i].name = node->lambda.params.items[i]->param.name;
+            parameters[i].next = current;
+            current = &parameters[i];
+        }
+
+        bool reached = reaches_function_scoped(context, node->lambda.body, targetName, visited, current);
+
+        free(parameters);
+        return reached;
+    }
+
+    if (node->kind == AST_ID && !has_shadowed_name(names, node->id.name) &&
+        find_user_function(context, node->id.name) != NULL)
+    {
+        return strcmp(node->id.name, targetName) == 0;
     }
 
     if (node->kind == AST_BINARY)
     {
-        if (reaches_function(context, node->binaryOp.lNode, targetName, visited))
+        if (reaches_function_scoped(context, node->binaryOp.lNode, targetName, visited, names))
         {
             return true;
         }
 
-        return reaches_function(context, node->binaryOp.rNode, targetName, visited);
+        return reaches_function_scoped(context, node->binaryOp.rNode, targetName, visited, names);
     }
 
     if (node->kind == AST_UNARY)
     {
-        return reaches_function(context, node->unaryOp.expr, targetName, visited);
+        return reaches_function_scoped(context, node->unaryOp.expr, targetName, visited, names);
     }
 
     return false;
@@ -409,9 +700,14 @@ static int check_recursive_return_types(SemanticContext *context)
 
         visited[i] = true;
 
-        bool recursive = reaches_function(context, function->fnDef.body, function->fnDef.name, visited);
+        bool recursive = reaches_function_body(context, function, function->fnDef.name, visited);
 
         free(visited);
+
+        if (context->dependencyOOM)
+        {
+            return 99;
+        }
 
         if (recursive)
         {
@@ -442,6 +738,11 @@ static int check_identifier(SemanticContext *context, AstNode *identifier)
 static bool types_compatible(DataType expected, DataType actual);
 static int get_expression_type(SemanticContext *context, AstNode *expression, DataType *type);
 static int check_function_call(SemanticContext *context, AstNode *call);
+static int get_if_expression_type(SemanticContext *context, AstNode *statement, DataType *type);
+static int check_lambda_expression(SemanticContext *context, AstNode *lambda, AstNode *expectedType, DataType *bodyType);
+static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType);
+static int check_function_argument_value(SemanticContext *context, AstNode *argument, AstNode *expectedType);
+static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, AstNode **fullType);
 
 // checks identifiers used inside an expression
 static int check_expression_identifiers(SemanticContext *context, AstNode *expression)
@@ -494,6 +795,69 @@ static int check_function_call(SemanticContext *context, AstNode *call)
         return 99;
     }
 
+    // local function variables can also be called
+    SymtableMember *local = find_variable(context, call->call.name);
+
+    if (local != NULL)
+    {
+        AstNode *functionType = find_local_function_type(context, local);
+
+        if (functionType == NULL || functionType->type.ret == NULL)
+        {
+            return 3;
+        }
+
+        if (call->call.args.count != functionType->type.params.count)
+        {
+            return 5;
+        }
+
+        for (size_t i = 0; i < call->call.args.count; i++)
+        {
+            AstNode *argument = call->call.args.items[i];
+            AstNode *expected = functionType->type.params.items[i];
+
+            if (expected != NULL && expected->kind == AST_TYPE && expected->type.base == TYPE_FUNC)
+            {
+                int error = check_function_argument_value(context, argument, expected);
+
+                if (error != 0)
+                {
+                    return error;
+                }
+
+                continue;
+            }
+
+            int error = check_expression_identifiers(context, argument);
+
+            if (error != 0)
+            {
+                return error;
+            }
+
+            DataType actual = TYPE_NONE;
+            error = get_expression_type(context, argument, &actual);
+
+            if (error != 0)
+            {
+                return error;
+            }
+
+            if (expected == NULL || expected->kind != AST_TYPE)
+            {
+                return 99;
+            }
+
+            if (!types_compatible(expected->type.base, actual))
+            {
+                return 5;
+            }
+        }
+
+        return 0;
+    }
+
     // function must exist in the global table
     SymtableMember *function = symtable_get_member(context->global, call->call.name);
 
@@ -525,6 +889,23 @@ static int check_function_call(SemanticContext *context, AstNode *call)
     for (size_t i = 0; i < call->call.args.count; i++)
     {
         AstNode *argument = call->call.args.items[i];
+
+        if (!function->func.isBuiltIn)
+        {
+            AstNode *parameter = userFunction->fnDef.params.items[i];
+
+            if (parameter != NULL && parameter->kind == AST_PARAM && parameter->param.type != NULL && parameter->param.type->type.base == TYPE_FUNC)
+            {
+                int error = check_function_argument_value(context, argument, parameter->param.type);
+
+                if (error != 0)
+                {
+                    return error;
+                }
+
+                continue;
+            }
+        }
 
         int error = check_expression_identifiers(context, argument);
 
@@ -653,6 +1034,21 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
 
     if (expression->kind == AST_CALL)
     {
+        SymtableMember *local = find_variable(context, expression->call.name);
+
+        if (local != NULL)
+        {
+            AstNode *functionType = find_local_function_type(context, local);
+
+            if (functionType == NULL || functionType->type.ret == NULL)
+            {
+                return 3;
+            }
+
+            *type = functionType->type.ret->type.base;
+            return 0;
+        }
+
         SymtableMember *function = symtable_get_member(context->global, expression->call.name);
 
         if (function == NULL || function->dataType != TYPE_FUNC)
@@ -662,6 +1058,25 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
 
         *type = function->func.returnType;
         return 0;
+    }
+
+    if (expression->kind == AST_LAMBDA)
+    {
+        DataType bodyType = TYPE_NONE;
+        int error = check_lambda_expression(context, expression, NULL, &bodyType);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        *type = TYPE_FUNC;
+        return 0;
+    }
+
+    if (expression->kind == AST_IF)
+    {
+        return get_if_expression_type(context, expression, type);
     }
 
     if (expression->kind == AST_UNARY)
@@ -841,6 +1256,26 @@ static int check_assignment(SemanticContext *context, AstNode *assignment)
         return 7;
     }
 
+    // check the full type when assigning a function
+    if (member->dataType == TYPE_FUNC)
+    {
+        AstNode *expectedType = find_local_function_type(context, member);
+
+        if (expectedType == NULL)
+        {
+            return 6;
+        }
+
+        int error = check_function_value(context, assignment->assign.value, expectedType);
+
+        if (error == 5)
+        {
+            return 6;
+        }
+
+        return error;
+    }
+
     // check variables used on the right side
     int error = check_expression_identifiers(context, assignment->assign.value);
 
@@ -882,6 +1317,12 @@ static int check_return(SemanticContext *context, AstNode *returnStatement)
         return 99;
     }
 
+    // return is not allowed inside a lambda
+    if (context->insideLambda)
+    {
+        return 10;
+    }
+
     if (context->currentFunction == NULL || context->currentFunction->kind != AST_FN_DEF)
     {
         return 99;
@@ -904,6 +1345,19 @@ static int check_return(SemanticContext *context, AstNode *returnStatement)
         }
 
         return 0;
+    }
+
+    // a returned function must match the complete function type
+    if (expectedType == TYPE_FUNC)
+    {
+        int error = check_function_value(context, returnStatement->ret.value, context->currentFunction->fnDef.retType);
+
+        if (error == 5)
+        {
+            return 6;
+        }
+
+        return error;
     }
 
     // check returned expression
@@ -1025,6 +1479,18 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
     // check one-line function body
     if (function->fnDef.body->kind != AST_BLOCK)
     {
+        if (expectedType == TYPE_FUNC)
+        {
+            int error = check_function_value(context, function->fnDef.body, function->fnDef.retType);
+
+            if (error == 5)
+            {
+                return 6;
+            }
+
+            return error;
+        }
+
         int error = check_expression_identifiers(context, function->fnDef.body);
 
         if (error != 0)
@@ -1084,10 +1550,41 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
 
     AstNode *lastStatement = body->block.stmts.items[body->block.stmts.count - 1];
 
-    // if at the end must return from every branch
+    // return in both if branches was already checked
+    if (expectedType == TYPE_FUNC && lastStatement->kind == AST_IF && statement_ends_with_return(lastStatement))
+    {
+        return 0;
+    }
+
+    if (expectedType == TYPE_FUNC)
+    {
+        int error = check_function_value(context, lastStatement, function->fnDef.retType);
+
+        if (error == 5)
+        {
+            return 6;
+        }
+
+        return error;
+    }
+
+    // last if can return a value or end with returns in every branch
     if (lastStatement->kind == AST_IF)
     {
-        if (!statement_ends_with_return(lastStatement))
+        if (statement_ends_with_return(lastStatement))
+        {
+            return 0;
+        }
+
+        DataType resultType = TYPE_NONE;
+        int error = get_if_expression_type(context, lastStatement, &resultType);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        if (!types_compatible(expectedType, resultType))
         {
             return 6;
         }
@@ -1098,7 +1595,7 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
     DataType resultType = TYPE_NONE;
 
     // these statements produce unit
-    if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE)
+    if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE || lastStatement->kind == AST_FOR)
     {
         resultType = TYPE_UNIT;
     }
@@ -1188,7 +1685,7 @@ static int get_if_branch_type(SemanticContext *context, AstNode *statement, Data
         return 0;
     }
 
-    if (statement->kind == AST_VAR_DEF || statement->kind == AST_ASSIGN || statement->kind == AST_WHILE)
+    if (statement->kind == AST_VAR_DEF || statement->kind == AST_ASSIGN || statement->kind == AST_WHILE || statement->kind == AST_FOR)
     {
         *type = TYPE_UNIT;
         return 0;
@@ -1231,21 +1728,30 @@ static int infer_function_return_type(SemanticContext *context, AstNode *functio
             AstNode *lastStatement = body->block.stmts.items[body->block.stmts.count - 1];
 
             // these statements produce unit
-            if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE)
+            if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE || lastStatement->kind == AST_FOR)
             {
                 resultType = TYPE_UNIT;
             }
 
             else if (lastStatement->kind == AST_IF)
             {
-                int error = get_if_branch_type(context, lastStatement, &resultType);
+                int error = 0;
+
+                if (lastStatement->ifStmt.elseBranch != NULL)
+                {
+                    error = get_if_expression_type(context, lastStatement, &resultType);
+                }
+                else
+                {
+                    error = get_if_branch_type(context, lastStatement, &resultType);
+                }
 
                 if (error != 0)
                 {
                     return error;
                 }
             }
-            
+
             else
             {
                 int error = get_expression_type(context, lastStatement, &resultType);
@@ -1321,6 +1827,26 @@ static int add_parameter(Symtable **table, AstNode *parameter)
 
     // add parameter to the local table
     symtable_add_member(table, member);
+
+    return 0;
+}
+
+// saves complete function types for higher-order parameters
+static int add_checked_parameter(SemanticContext *context, Symtable **table, AstNode *parameter)
+{
+    int error = add_parameter(table, parameter);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    context->scopes->head->data = *table;
+
+    if (parameter->param.type->type.base == TYPE_FUNC)
+    {
+        return save_local_function_type(context, parameter->param.name, parameter->param.type);
+    }
 
     return 0;
 }
@@ -1431,7 +1957,7 @@ static int resolve_pending_return_types(SemanticContext *context)
 
                 for (size_t j = 0; j < function->fnDef.params.count; j++)
                 {
-                    error = add_parameter(&localTable, function->fnDef.params.items[j]);
+                    error = add_checked_parameter(context, &localTable, function->fnDef.params.items[j]);
 
                     context->scopes->head->data = localTable;
 
@@ -1447,7 +1973,7 @@ static int resolve_pending_return_types(SemanticContext *context)
                 }
 
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
             }
 
             if (error != 0)
@@ -1468,6 +1994,8 @@ static int resolve_pending_return_types(SemanticContext *context)
 }
 
 static int process_nested_block(SemanticContext *context, AstNode *block);
+static int check_for_statement(SemanticContext *context, AstNode *statement);
+static int process_if_branch(SemanticContext *context, AstNode *body);
 
 // processes statements inside one block
 static int process_block_statements(SemanticContext *context, AstNode *block, Symtable **localTable)
@@ -1488,7 +2016,21 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             // check initializer before adding the variable
             if (statement->varDef.init != NULL)
             {
-                int error = check_expression_identifiers(context, statement->varDef.init);
+                int error = 0;
+
+                if (statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
+                {
+                    error = check_function_value(context, statement->varDef.init, statement->varDef.type);
+
+                    if (error == 5)
+                    {
+                        error = 6;
+                    }
+                }
+                else
+                {
+                    error = check_expression_identifiers(context, statement->varDef.init);
+                }
 
                 if (error != 0)
                 {
@@ -1501,7 +2043,23 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
 
             if (statement->varDef.init != NULL)
             {
-                int error = get_expression_type(context, statement->varDef.init, &initType);
+                int error = 0;
+
+                // compare a lambda with its declared function type
+                if (statement->varDef.init->kind == AST_ID && statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
+                {
+                    initType = TYPE_FUNC;
+                }
+                else if (statement->varDef.init->kind == AST_LAMBDA && statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
+                {
+                    DataType lambdaResult = TYPE_NONE;
+                    error = check_lambda_expression(context, statement->varDef.init, statement->varDef.type, &lambdaResult);
+                    initType = TYPE_FUNC;
+                }
+                else
+                {
+                    error = get_expression_type(context, statement->varDef.init, &initType);
+                }
 
                 if (error != 0)
                 {
@@ -1538,7 +2096,42 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 member->dataType = initType;
                 member->var.expectedDataType = initType;
             }
+
+
+            // save function type for later calls
+            if (initType == TYPE_FUNC)
+            {
+                AstNode *functionType = statement->varDef.type;
+
+                if (functionType == NULL && statement->varDef.init != NULL && statement->varDef.init->kind == AST_LAMBDA)
+                {
+                    int error = infer_lambda_full_type(context, statement->varDef.init, &functionType);
+
+                    if (error != 0)
+                    {
+                        return error;
+                    }
+                }
+
+                if (functionType == NULL)
+                {
+                    functionType = infer_function_value_type(context, statement->varDef.init);
+                }
+
+                if (functionType == NULL)
+                {
+                    return 6;
+                }
+
+                int error = save_local_function_type(context, statement->varDef.name, functionType);
+
+                if (error != 0)
+                {
+                    return error;
+                }
+            }
         }
+
         // assignment
         else if (statement->kind == AST_ASSIGN)
         {
@@ -1562,7 +2155,7 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
         }
 
         // standalone expression
-        else if (statement->kind == AST_ID || statement->kind == AST_BINARY || statement->kind == AST_UNARY || statement->kind == AST_CALL)
+        else if (statement->kind == AST_ID || statement->kind == AST_BINARY || statement->kind == AST_UNARY || statement->kind == AST_CALL || statement->kind == AST_LAMBDA)
         {
             int error = check_expression_identifiers(context, statement);
 
@@ -1609,9 +2202,9 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             }
 
             // then branch has its own scope
-            if (statement->ifStmt.thenBranch != NULL && statement->ifStmt.thenBranch->kind == AST_BLOCK)
+            if (statement->ifStmt.thenBranch != NULL)
             {
-                error = process_nested_block(context, statement->ifStmt.thenBranch);
+                error = process_if_branch(context, statement->ifStmt.thenBranch);
 
                 if (error != 0)
                 {
@@ -1645,9 +2238,9 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                     return 6;
                 }
 
-                if (elseBranch->ifStmt.thenBranch != NULL && elseBranch->ifStmt.thenBranch->kind == AST_BLOCK)
+                if (elseBranch->ifStmt.thenBranch != NULL)
                 {
-                    error = process_nested_block(context, elseBranch->ifStmt.thenBranch);
+                    error = process_if_branch(context, elseBranch->ifStmt.thenBranch);
 
                     if (error != 0)
                     {
@@ -1659,9 +2252,9 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             }
 
             // final else branch has its own scope
-            if (elseBranch != NULL && elseBranch->kind == AST_BLOCK)
+            if (elseBranch != NULL)
             {
-                error = process_nested_block(context, elseBranch);
+                error = process_if_branch(context, elseBranch);
 
                 if (error != 0)
                 {
@@ -1669,6 +2262,18 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 }
             }
         }
+
+        // for statement
+        else if (statement->kind == AST_FOR)
+        {
+            int error = check_for_statement(context, statement);
+
+            if (error != 0)
+            {
+                return error;
+            }
+        }
+
         // while statement
         else if (statement->kind == AST_WHILE)
         {
@@ -1695,17 +2300,20 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return 6;
             }
 
-            // while body has its own scope
-            if (statement->whileStmt.body != NULL && statement->whileStmt.body->kind == AST_BLOCK)
+            // while body has its own scope, including one-line bodies
+            if (statement->whileStmt.body == NULL)
             {
-                error = process_nested_block(context, statement->whileStmt.body);
+                return 99;
+            }
 
-                if (error != 0)
-                {
-                    return error;
-                }
+            error = process_if_branch(context, statement->whileStmt.body);
+
+            if (error != 0)
+            {
+                return error;
             }
         }
+
     }
 
     return 0;
@@ -1731,7 +2339,7 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
     if (error != 0)
     {
         list_delete_first(&context->scopes);
-        symtable_free(localTable);
+        free_temporary_scope(context, localTable);
         return error;
     }
 
@@ -1742,6 +2350,856 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
     list_delete_first(&context->scopes);
 
     return 0;
+}
+
+// checks for loop bounds, guards and the control variable
+static int check_for_statement(SemanticContext *context, AstNode *statement)
+{
+    if (statement == NULL || statement->kind != AST_FOR || statement->forStmt.body == NULL)
+    {
+        return 99;
+    }
+
+    AstNode *bounds[] = {statement->forStmt.from, statement->forStmt.to, statement->forStmt.step};
+
+    // bounds and step are evaluated before defining the control variable
+    for (size_t i = 0; i < 3; i++)
+    {
+        if (bounds[i] == NULL)
+        {
+            if (i == 2)
+            {
+                continue;
+            }
+
+            return 99;
+        }
+
+        int error = check_expression_identifiers(context, bounds[i]);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        DataType type = TYPE_NONE;
+        error = get_expression_type(context, bounds[i], &type);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        if (type != TYPE_INT)
+        {
+            return 6;
+        }
+    }
+
+    // zero literal step is not allowed
+    if (statement->forStmt.step != NULL && statement->forStmt.step->kind == AST_INT_LIT && statement->forStmt.step->intLit.value == 0)
+    {
+        return 10;
+    }
+
+    Symtable *localTable = symtable_new();
+    list_prepend(&context->scopes, localTable);
+
+    // the control variable is a new immutable Int
+    SymtableMember member = {0};
+    member.id = statement->forStmt.var;
+    member.dataType = TYPE_INT;
+    member.var.expectedDataType = TYPE_INT;
+    member.var.isModifiable = false;
+    symtable_add_member(&localTable, member);
+    context->scopes->head->data = localTable;
+
+    int error = 0;
+
+    for (size_t i = 0; i < statement->forStmt.guards.count; i++)
+    {
+        AstNode *guard = statement->forStmt.guards.items[i];
+        error = check_expression_identifiers(context, guard);
+
+        if (error != 0)
+        {
+            break;
+        }
+
+        DataType type = TYPE_NONE;
+        error = get_expression_type(context, guard, &type);
+
+        if (error != 0)
+        {
+            break;
+        }
+
+        if (type != TYPE_BOOLEAN)
+        {
+            error = 6;
+            break;
+        }
+    }
+
+    // a one-line loop body is checked like one statement in a block
+    AstNode *body = statement->forStmt.body;
+    AstNode *checkBlock = body;
+
+    if (body->kind != AST_BLOCK)
+    {
+        checkBlock = ast_block(body->line);
+        ast_list_push(&checkBlock->block.stmts, body);
+    }
+
+    if (error == 0)
+    {
+        error = process_block_statements(context, checkBlock, &localTable);
+    }
+
+    if (error == 0 && body->kind == AST_BLOCK)
+    {
+        body->block.localSymtable = localTable;
+    }
+
+    list_delete_first(&context->scopes);
+
+    if (error != 0 || body->kind != AST_BLOCK)
+    {
+        free_temporary_scope(context, localTable);
+    }
+
+    return error;
+}
+
+// checks one branch of if, including one-line statements
+static int process_if_branch(SemanticContext *context, AstNode *body)
+{
+    if (body == NULL)
+    {
+        return 99;
+    }
+
+    if (body->kind == AST_BLOCK)
+    {
+        if (body->block.localSymtable != NULL)
+        {
+            return 0;
+        }
+
+        return process_nested_block(context, body);
+    }
+
+    Symtable *localTable = symtable_new();
+
+    if (localTable == NULL)
+    {
+        return 99;
+    }
+
+    AstNode *checkBlock = ast_block(body->line);
+    ast_list_push(&checkBlock->block.stmts, body);
+    list_prepend(&context->scopes, localTable);
+
+    int error = process_block_statements(context, checkBlock, &localTable);
+
+    list_delete_first(&context->scopes);
+    free_temporary_scope(context, localTable);
+    return error;
+}
+
+// gets the type returned by one branch of an if expression
+static int get_if_value_branch_type(SemanticContext *context, AstNode *branch, DataType *type)
+{
+    if (branch == NULL)
+    {
+        return 6;
+    }
+
+    if (branch->kind == AST_BLOCK)
+    {
+        int error = process_if_branch(context, branch);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        if (branch->block.stmts.count == 0)
+        {
+            return 99;
+        }
+
+        list_prepend(&context->scopes, branch->block.localSymtable);
+        AstNode *last = branch->block.stmts.items[branch->block.stmts.count - 1];
+
+        if (last->kind == AST_VAR_DEF || last->kind == AST_ASSIGN || last->kind == AST_WHILE || last->kind == AST_FOR)
+        {
+            *type = TYPE_UNIT;
+            error = 0;
+        }
+        else
+        {
+            error = get_if_value_branch_type(context, last, type);
+        }
+
+        list_delete_first(&context->scopes);
+        return error;
+    }
+
+    if (branch->kind == AST_IF)
+    {
+        return get_if_expression_type(context, branch, type);
+    }
+
+    if (branch->kind == AST_ASSIGN || branch->kind == AST_WHILE || branch->kind == AST_FOR)
+    {
+        int error = process_if_branch(context, branch);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        *type = TYPE_UNIT;
+        return 0;
+    }
+
+    if (branch->kind == AST_RETURN || branch->kind == AST_VAR_DEF)
+    {
+        return 6;
+    }
+
+    int error = check_expression_identifiers(context, branch);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    return get_expression_type(context, branch, type);
+}
+
+// checks if used as an expression and gets its result type
+static int get_if_expression_type(SemanticContext *context, AstNode *statement, DataType *type)
+{
+    if (statement == NULL || statement->kind != AST_IF || statement->ifStmt.elseBranch == NULL)
+    {
+        return 6;
+    }
+
+    int error = check_expression_identifiers(context, statement->ifStmt.cond);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    DataType conditionType = TYPE_NONE;
+    error = get_expression_type(context, statement->ifStmt.cond, &conditionType);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    if (conditionType != TYPE_BOOLEAN)
+    {
+        return 6;
+    }
+
+    DataType thenType = TYPE_NONE;
+    DataType elseType = TYPE_NONE;
+
+    error = get_if_value_branch_type(context, statement->ifStmt.thenBranch, &thenType);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    error = get_if_value_branch_type(context, statement->ifStmt.elseBranch, &elseType);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    if (thenType == TYPE_NONE || elseType == TYPE_NONE)
+    {
+        return 6;
+    }
+
+    if (thenType == elseType)
+    {
+        *type = thenType;
+        return 0;
+    }
+
+    if ((thenType == TYPE_INT && elseType == TYPE_DOUBLE) || (thenType == TYPE_DOUBLE && elseType == TYPE_INT))
+    {
+        *type = TYPE_DOUBLE;
+        return 0;
+    }
+
+    return 6;
+}
+
+// compares declared types, including nested function types
+static bool same_ast_type(AstNode *first, AstNode *second)
+{
+    if (first == NULL || second == NULL || first->kind != AST_TYPE || second->kind != AST_TYPE)
+    {
+        return false;
+    }
+
+    if (first->type.base != second->type.base)
+    {
+        return false;
+    }
+
+    if (first->type.base != TYPE_FUNC)
+    {
+        return true;
+    }
+
+    if (first->type.params.count != second->type.params.count)
+    {
+        return false;
+    }
+
+    for (size_t i = 0; i < first->type.params.count; i++)
+    {
+        if (!same_ast_type(first->type.params.items[i], second->type.params.items[i]))
+        {
+            return false;
+        }
+    }
+
+    return same_ast_type(first->type.ret, second->type.ret);
+}
+
+// checks lambda parameters, body and optional declared function type
+static int check_lambda_expression(SemanticContext *context, AstNode *lambda, AstNode *expectedType, DataType *bodyType)
+{
+    if (lambda == NULL || lambda->kind != AST_LAMBDA || lambda->lambda.body == NULL || bodyType == NULL)
+    {
+        return 99;
+    }
+
+    if (expectedType != NULL)
+    {
+        if (expectedType->kind != AST_TYPE || expectedType->type.base != TYPE_FUNC || expectedType->type.ret == NULL)
+        {
+            return 99;
+        }
+
+        if (lambda->lambda.params.count != expectedType->type.params.count)
+        {
+            return 6;
+        }
+
+        for (size_t i = 0; i < lambda->lambda.params.count; i++)
+        {
+            AstNode *param = lambda->lambda.params.items[i];
+
+            if (param == NULL || param->kind != AST_PARAM || !same_ast_type(param->param.type, expectedType->type.params.items[i]))
+            {
+                return 6;
+            }
+        }
+    }
+
+    // lambda cannot access local variables from the outer function
+    LinkedList *outerScopes = context->scopes;
+    bool wasInsideLambda = context->insideLambda;
+    context->scopes = list_create_empty();
+    context->insideLambda = true;
+
+    AstNode *body = lambda->lambda.body;
+    bool savedTable = body->kind == AST_BLOCK && body->block.localSymtable != NULL;
+    Symtable *localTable = NULL;
+
+    if (savedTable)
+    {
+        localTable = body->block.localSymtable;
+    }
+    else
+    {
+        localTable = symtable_new();
+    }
+
+    list_prepend(&context->scopes, localTable);
+    int error = 0;
+
+    if (!savedTable)
+    {
+        for (size_t i = 0; i < lambda->lambda.params.count; i++)
+        {
+            error = add_checked_parameter(context, &localTable, lambda->lambda.params.items[i]);
+            context->scopes->head->data = localTable;
+
+            if (error != 0)
+            {
+                break;
+            }
+        }
+    }
+
+    if (error == 0 && body->kind == AST_BLOCK)
+    {
+        if (!savedTable)
+        {
+            error = process_block_statements(context, body, &localTable);
+        }
+
+        if (error == 0)
+        {
+            if (body->block.stmts.count == 0)
+            {
+                *bodyType = TYPE_UNIT;
+            }
+            else
+            {
+                AstNode *last = body->block.stmts.items[body->block.stmts.count - 1];
+
+                if (last->kind == AST_VAR_DEF || last->kind == AST_ASSIGN || last->kind == AST_WHILE || last->kind == AST_FOR)
+                {
+                    *bodyType = TYPE_UNIT;
+                }
+                else if (last->kind == AST_IF && last->ifStmt.elseBranch == NULL)
+                {
+                    *bodyType = TYPE_UNIT;
+                }
+                else
+                {
+                    error = get_expression_type(context, last, bodyType);
+                }
+            }
+        }
+    }
+    else if (error == 0)
+    {
+        error = check_expression_identifiers(context, body);
+
+        if (error == 0)
+        {
+            error = get_expression_type(context, body, bodyType);
+        }
+    }
+
+    // check the full function type when lambda returns a function
+    if (error == 0 && expectedType != NULL)
+    {
+        AstNode *resultType = expectedType->type.ret;
+
+        if (resultType->type.base == TYPE_FUNC)
+        {
+            AstNode *result = body;
+
+            if (body->kind == AST_BLOCK)
+            {
+                if (body->block.stmts.count == 0)
+                {
+                    error = 6;
+                }
+                else
+                {
+                    result = body->block.stmts.items[body->block.stmts.count - 1];
+                }
+            }
+
+            if (error == 0)
+            {
+                error = check_function_value(context, result, resultType);
+
+                if (error == 5)
+                {
+                    error = 6;
+                }
+            }
+        }
+        else if (!types_compatible(resultType->type.base, *bodyType))
+        {
+            error = 6;
+        }
+    }
+
+    list_delete_first(&context->scopes);
+    list_delete_all(&context->scopes);
+    context->scopes = outerScopes;
+    context->insideLambda = wasInsideLambda;
+
+    if (!savedTable)
+    {
+        if (error == 0 && body->kind == AST_BLOCK)
+        {
+            body->block.localSymtable = localTable;
+        }
+        else
+        {
+            free_temporary_scope(context, localTable);
+        }
+    }
+
+    return error;
+}
+
+// infers a complete type, including lambdas returned by another lambda
+static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, AstNode **fullType)
+{
+    if (lambda == NULL || lambda->kind != AST_LAMBDA || fullType == NULL)
+    {
+        return 99;
+    }
+
+    DataType bodyType = TYPE_NONE;
+    int error = check_lambda_expression(context, lambda, NULL, &bodyType);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    AstNode *type = ast_type(TYPE_FUNC, lambda->line);
+
+    for (size_t i = 0; i < lambda->lambda.params.count; i++)
+    {
+        AstNode *param = lambda->lambda.params.items[i];
+        ast_list_push(&type->type.params, param->param.type);
+    }
+
+    if (bodyType != TYPE_FUNC)
+    {
+        if (bodyType == TYPE_NONE)
+        {
+            return 6;
+        }
+
+        type->type.ret = ast_type(bodyType, lambda->line);
+        *fullType = type;
+        return 0;
+    }
+
+    AstNode *last = lambda->lambda.body;
+
+    if (last->kind == AST_BLOCK)
+    {
+        if (last->block.stmts.count == 0)
+        {
+            return 6;
+        }
+
+        last = last->block.stmts.items[last->block.stmts.count - 1];
+    }
+
+    if (last->kind == AST_LAMBDA)
+    {
+        error = infer_lambda_full_type(context, last, &type->type.ret);
+
+        if (error != 0)
+        {
+            return error;
+        }
+    }
+    else if (last->kind == AST_ID || last->kind == AST_CALL)
+    {
+        AstNode *resultType = NULL;
+        char *name = NULL;
+
+        if (last->kind == AST_ID)
+        {
+            name = last->id.name;
+        }
+        else
+        {
+            name = last->call.name;
+        }
+
+        // check function parameters in a one-line lambda body
+        for (size_t i = 0; i < lambda->lambda.params.count; i++)
+        {
+            AstNode *param = lambda->lambda.params.items[i];
+
+            if (strcmp(param->param.name, name) == 0 && param->param.type->type.base == TYPE_FUNC)
+            {
+                if (last->kind == AST_ID)
+                {
+                    resultType = param->param.type;
+                }
+                else
+                {
+                    resultType = param->param.type->type.ret;
+                }
+
+                break;
+            }
+        }
+
+        bool pushedScope = false;
+
+        if (resultType == NULL && lambda->lambda.body->kind == AST_BLOCK && lambda->lambda.body->block.localSymtable != NULL)
+        {
+            list_prepend(&context->scopes, lambda->lambda.body->block.localSymtable);
+            pushedScope = true;
+        }
+
+        if (resultType == NULL)
+        {
+            resultType = infer_function_value_type(context, last);
+        }
+
+        if (pushedScope)
+        {
+            list_delete_first(&context->scopes);
+        }
+
+        if (resultType == NULL || resultType->kind != AST_TYPE || resultType->type.base != TYPE_FUNC || resultType->type.ret == NULL)
+        {
+            return 6;
+        }
+
+        type->type.ret = resultType;
+    }
+    else
+    {
+        return 6;
+    }
+
+    *fullType = type;
+    return 0;
+}
+
+// checks a function value returned by one if branch
+static int check_function_value_if_branch(SemanticContext *context, AstNode *branch, AstNode *expectedType)
+{
+    if (branch == NULL)
+    {
+        return 5;
+    }
+
+    if (branch->kind != AST_BLOCK)
+    {
+        return check_function_value(context, branch, expectedType);
+    }
+
+    int error = process_if_branch(context, branch);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    if (branch->block.stmts.count == 0 || branch->block.localSymtable == NULL)
+    {
+        return 5;
+    }
+
+    list_prepend(&context->scopes, branch->block.localSymtable);
+
+    AstNode *last = branch->block.stmts.items[branch->block.stmts.count - 1];
+    error = check_function_value(context, last, expectedType);
+
+    list_delete_first(&context->scopes);
+
+    return error;
+}
+
+// checks a function value against its complete declared type
+static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType)
+{
+    if (expression == NULL || expectedType == NULL || expectedType->kind != AST_TYPE || expectedType->type.base != TYPE_FUNC || expectedType->type.ret == NULL)
+    {
+        return 99;
+    }
+
+    if (expression->kind == AST_LAMBDA)
+    {
+        DataType bodyType = TYPE_NONE;
+        return check_lambda_expression(context, expression, expectedType, &bodyType);
+    }
+
+    if (expression->kind == AST_IF)
+    {
+        if (expression->ifStmt.elseBranch == NULL)
+        {
+            return 5;
+        }
+
+        int error = check_expression_identifiers(context, expression->ifStmt.cond);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        DataType conditionType = TYPE_NONE;
+        error = get_expression_type(context, expression->ifStmt.cond, &conditionType);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        if (conditionType != TYPE_BOOLEAN)
+        {
+            return 6;
+        }
+
+        error = check_function_value_if_branch(context, expression->ifStmt.thenBranch, expectedType);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        return check_function_value_if_branch(context, expression->ifStmt.elseBranch, expectedType);
+    }
+
+    if (expression->kind == AST_CALL)
+    {
+        int error = check_function_call(context, expression);
+
+        if (error != 0)
+        {
+            return error;
+        }
+
+        AstNode *actualType = NULL;
+        SymtableMember *local = find_variable(context, expression->call.name);
+
+        if (local != NULL)
+        {
+            AstNode *calleeType = find_local_function_type(context, local);
+
+            if (calleeType != NULL)
+            {
+                actualType = calleeType->type.ret;
+            }
+        }
+        else
+        {
+            AstNode *function = find_user_function(context, expression->call.name);
+
+            if (function != NULL)
+            {
+                actualType = function->fnDef.retType;
+            }
+        }
+
+        if (actualType == NULL || !same_ast_type(actualType, expectedType))
+        {
+            return 5;
+        }
+
+        return 0;
+    }
+
+    if (expression->kind != AST_ID)
+    {
+        return 5;
+    }
+
+    SymtableMember *local = find_variable(context, expression->id.name);
+
+    if (local != NULL)
+    {
+        if (local->dataType != TYPE_FUNC)
+        {
+            return 5;
+        }
+
+        AstNode *actualType = find_local_function_type(context, local);
+
+        if (actualType == NULL || !same_ast_type(actualType, expectedType))
+        {
+            return 5;
+        }
+
+        return 0;
+    }
+
+    SymtableMember *global = symtable_get_member(context->global, expression->id.name);
+
+    if (global == NULL || global->dataType != TYPE_FUNC)
+    {
+        return 3;
+    }
+
+    if (global->func.numOfParams != (int)expectedType->type.params.count)
+    {
+        return 5;
+    }
+
+    AstNode *function = find_user_function(context, expression->id.name);
+
+    if (function != NULL)
+    {
+        for (size_t i = 0; i < function->fnDef.params.count; i++)
+        {
+            AstNode *param = function->fnDef.params.items[i];
+
+            if (param == NULL || param->kind != AST_PARAM || !same_ast_type(param->param.type, expectedType->type.params.items[i]))
+            {
+                return 5;
+            }
+        }
+
+        if (function->fnDef.retType != NULL)
+        {
+            if (!same_ast_type(function->fnDef.retType, expectedType->type.ret))
+            {
+                return 5;
+            }
+        }
+        else if (global->func.returnType == TYPE_NONE)
+        {
+            return 6;
+        }
+        else if (expectedType->type.ret->type.base != global->func.returnType || global->func.returnType == TYPE_FUNC)
+        {
+            return 5;
+        }
+
+        return 0;
+    }
+
+    if (!global->func.isBuiltIn || expectedType->type.ret->type.base != global->func.returnType)
+    {
+        return 5;
+    }
+
+    for (size_t i = 0; i < expectedType->type.params.count; i++)
+    {
+        AstNode *param = expectedType->type.params.items[i];
+
+        if (param == NULL || param->kind != AST_TYPE || param->type.base != global->func.paramTypes[i])
+        {
+            return 5;
+        }
+    }
+
+    return 0;
+}
+
+// distinguishes a wrong function argument from an invalid lambda body
+static int check_function_argument_value(SemanticContext *context, AstNode *argument, AstNode *expectedType)
+{
+    int error = check_function_value(context, argument, expectedType);
+
+    if (error != 6 || argument == NULL || argument->kind != AST_LAMBDA)
+    {
+        return error;
+    }
+
+    DataType bodyType = TYPE_NONE;
+    int bodyError = check_lambda_expression(context, argument, NULL, &bodyType);
+
+    if (bodyError != 0)
+    {
+        return bodyError;
+    }
+
+    return 5;
 }
 
 // finds a function whose called functions already have return types
@@ -1790,10 +3248,16 @@ static int find_ready_function(SemanticContext *context, bool *processed, size_t
             memset(visited, 0, count * sizeof(bool));
             visited[i] = true;
 
-            if (reaches_function(context, function->fnDef.body, dependency->fnDef.name, visited))
+            if (reaches_function_body(context, function, dependency->fnDef.name, visited))
             {
                 ready = false;
                 break;
+            }
+
+            if (context->dependencyOOM)
+            {
+                free(visited);
+                return 99;
             }
         }
 
@@ -1854,7 +3318,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
         // add all function parameters to the local table
         for (size_t j = 0; j < function->fnDef.params.count; j++)
         {
-            int error = add_parameter(&localTable, function->fnDef.params.items[j]);
+            int error = add_checked_parameter(context, &localTable, function->fnDef.params.items[j]);
 
             // update table pointer stored in the current scope
             context->scopes->head->data = localTable;
@@ -1862,7 +3326,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
@@ -1877,7 +3341,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
@@ -1888,7 +3352,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
@@ -1899,7 +3363,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
@@ -1918,7 +3382,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
@@ -1929,14 +3393,14 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             if (error != 0)
             {
                 list_delete_first(&context->scopes);
-                symtable_free(localTable);
+                free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
 
             // body is not a block so the temporary table is not needed
             list_delete_first(&context->scopes);
-            symtable_free(localTable);
+            free_temporary_scope(context, localTable);
         }
     }
 
@@ -2025,6 +3489,16 @@ int semantic_analyze(AstNode *program)
                 break;
             }
         }
+    }
+
+    // free saved function types
+    FunctionTypeBinding *binding = context.functionTypes;
+
+    while (binding != NULL)
+    {
+        FunctionTypeBinding *next = binding->next;
+        free(binding);
+        binding = next;
     }
 
     // active scope list is no longer needed
