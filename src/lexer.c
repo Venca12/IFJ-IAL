@@ -1203,9 +1203,9 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->continuationPrefixOpen = false;
 }
 
-/*
-    reads and returns next token from input
-    for now it recognizes identifiers and EOF
+/* 
+ reads and returns next token from input 
+ handles keywords, literals, operators, comments and indentation
 */
 Token lexer_next_token(Lexer *lexer)
 {
@@ -1713,8 +1713,6 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
     }
-
-    // other token types will be added later
 
     lexer->hasError = true;
     return token;
