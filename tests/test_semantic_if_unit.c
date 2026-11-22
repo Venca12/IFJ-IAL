@@ -257,7 +257,7 @@ int main(void)
     failed += run_case("foo nested if", 11, 0, -1, 1, 0, TYPE_UNIT);
     failed += run_case("foo forward unit", 6, 0, 0, 1, 0, TYPE_UNIT);
     failed += run_case("foo forward int", 6, 0, 1, 1, 6, TYPE_NONE);
-    failed += run_case("foo bool/bool", 7, 7, -1, 1, 6, TYPE_NONE);
+    failed += run_case("foo bool/bool", 7, 7, -1, 1, 0, TYPE_BOOLEAN);
 
     failed += run_case("explicit main accepts values", 1, 3, -1, 2, 0, TYPE_UNIT);
     failed += run_case("explicit main with unit", 0, 0, -1, 2, 0, TYPE_UNIT);
