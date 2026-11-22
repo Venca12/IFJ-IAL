@@ -1113,6 +1113,8 @@ static Token read_block_comment(Lexer *lexer)
     // comment without newline works like whitespace
     if (!hasNewline)
     {
+        // spaces after the comment are not indentation
+        lexer->indentPrefixOpen = false;
         return lexer_next_token(lexer);
     }
 
