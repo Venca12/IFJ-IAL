@@ -138,8 +138,9 @@ void gen_substr(size_t* continueCounter, bool tempFrameActive);
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
  * @param type Which variable type to read. Supported are int, string, float and bool
  * @param defaultValue Value to return if read fails. Has to correspond to selected type.
+ * @param name Function label name to jump to on call
  */
-void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue);
+void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue, const char* name);
 
 /**
  * @brief Generates code for readInt() built-in function. Exits with error 5 if readInt() has been called with
