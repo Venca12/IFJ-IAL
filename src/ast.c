@@ -35,7 +35,7 @@ static char *copy_string(const char *s)
     return copy;
 }
 
-AstNode *ast_new(AstKind kind, int line)
+AstNode *ast_new(AstKind kind, unsigned line)
 {
     AstNode *node = calloc(1, sizeof(AstNode));
     if (node == NULL)
@@ -49,12 +49,12 @@ AstNode *ast_new(AstKind kind, int line)
     return node;
 }
 
-AstNode *ast_program(int line)
+AstNode *ast_program(unsigned line)
 {
     return ast_new(AST_PROGRAM, line);
 }
 
-AstNode *ast_fn_def(const char *name, bool isMain, int line)
+AstNode *ast_fn_def(const char *name, bool isMain, unsigned line)
 {
     AstNode *node = ast_new(AST_FN_DEF, line);
     node->fnDef.name = copy_string(name);
@@ -62,7 +62,7 @@ AstNode *ast_fn_def(const char *name, bool isMain, int line)
     return node;
 }
 
-AstNode *ast_param(const char *name, AstNode *type, int line)
+AstNode *ast_param(const char *name, AstNode *type, unsigned line)
 {
     AstNode *node = ast_new(AST_PARAM, line);
     node->param.name = copy_string(name);
@@ -70,19 +70,19 @@ AstNode *ast_param(const char *name, AstNode *type, int line)
     return node;
 }
 
-AstNode *ast_type(DataType base, int line)
+AstNode *ast_type(DataType base, unsigned line)
 {
     AstNode *node = ast_new(AST_TYPE, line);
     node->type.base = base;
     return node;
 }
 
-AstNode *ast_block(int line)
+AstNode *ast_block(unsigned line)
 {
     return ast_new(AST_BLOCK, line);
 }
 
-AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init, int line)
+AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init, unsigned line)
 {
     AstNode *node = ast_new(AST_VAR_DEF, line);
     node->varDef.name = copy_string(name);
@@ -92,7 +92,7 @@ AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init,
     return node;
 }
 
-AstNode *ast_assign(const char *name, AstNode *value, int line)
+AstNode *ast_assign(const char *name, AstNode *value, unsigned line)
 {
     AstNode *node = ast_new(AST_ASSIGN, line);
     node->assign.name = copy_string(name);
@@ -100,14 +100,14 @@ AstNode *ast_assign(const char *name, AstNode *value, int line)
     return node;
 }
 
-AstNode *ast_return(AstNode *value, int line)
+AstNode *ast_return(AstNode *value, unsigned line)
 {
     AstNode *node = ast_new(AST_RETURN, line);
     node->ret.value = value;
     return node;
 }
 
-AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, int line)
+AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, unsigned line)
 {
     AstNode *node = ast_new(AST_IF, line);
     node->ifStmt.cond = cond;
@@ -116,7 +116,7 @@ AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, int lin
     return node;
 }
 
-AstNode *ast_while(AstNode *cond, AstNode *body, int line)
+AstNode *ast_while(AstNode *cond, AstNode *body, unsigned line)
 {
     AstNode *node = ast_new(AST_WHILE, line);
     node->whileStmt.cond = cond;
@@ -124,7 +124,7 @@ AstNode *ast_while(AstNode *cond, AstNode *body, int line)
     return node;
 }
 
-AstNode *ast_for(const char *var, int line)
+AstNode *ast_for(const char *var, unsigned line)
 {
     AstNode *node = ast_new(AST_FOR, line);
     node->forStmt.var = copy_string(var);
@@ -132,19 +132,19 @@ AstNode *ast_for(const char *var, int line)
     return node;
 }
 
-AstNode *ast_call(const char *name, int line)
+AstNode *ast_call(const char *name, unsigned line)
 {
     AstNode *node = ast_new(AST_CALL, line);
     node->call.name = copy_string(name);
     return node;
 }
 
-AstNode *ast_lambda(int line)
+AstNode *ast_lambda(unsigned line)
 {
     return ast_new(AST_LAMBDA, line);
 }
 
-AstNode *ast_id(const char *name, int line)
+AstNode *ast_id(const char *name, unsigned line)
 {
     AstNode *node = ast_new(AST_ID, line);
     node->id.name = copy_string(name);
@@ -152,47 +152,47 @@ AstNode *ast_id(const char *name, int line)
 }
 
 
-AstNode *ast_int_lit(long long value, int line)
+AstNode *ast_int_lit(long long value, unsigned line)
 {
     AstNode *node = ast_new(AST_INT_LIT, line);
     node->intLit.value = value;
     return node;
 }
 
-AstNode *ast_double_lit(double value, int line)
+AstNode *ast_double_lit(double value, unsigned line)
 {
     AstNode *node = ast_new(AST_DOUBLE_LIT, line);
     node->doubleLit.value = value;
     return node;
 }
 
-AstNode *ast_string_lit(const char *value, int line)
+AstNode *ast_string_lit(const char *value, unsigned line)
 {
     AstNode *node = ast_new(AST_STRING_LIT, line);
     node->stringLit.value = copy_string(value != NULL ? value : "");
     return node;
 }
 
-AstNode *ast_unit_lit(int line)
+AstNode *ast_unit_lit(unsigned line)
 {
     return ast_new(AST_UNIT_LIT, line);
 }
 
-AstNode *ast_bool_lit(bool value, int line)
+AstNode *ast_bool_lit(bool value, unsigned line)
 {
     AstNode *node = ast_new(AST_BOOL_LIT, line);
     node->boolLit.value = value;
     return node;
 }
 
-AstNode *ast_expr_raw(const char *text, int line)
+AstNode *ast_expr_raw(const char *text, unsigned line)
 {
     AstNode *node = ast_new(AST_EXPR_RAW, line);
     node->exprRaw.text = copy_string(text != NULL ? text : "");
     return node;
 }
 
-AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line)
+AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, unsigned line)
 {
     AstNode *node = ast_new(AST_BINARY, line);
     node->binaryOp.lNode = left;
@@ -201,7 +201,7 @@ AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line)
     return node;
 }
 
-AstNode *ast_unary(PrecOp operator, AstNode *expr, int line)
+AstNode *ast_unary(PrecOp operator, AstNode *expr, unsigned line)
 {
     AstNode *node = ast_new(AST_UNARY, line);
     node->unaryOp.expr = expr;

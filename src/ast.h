@@ -68,7 +68,7 @@ typedef struct AstList
 struct AstNode
 {
     AstKind kind; ///< kind of the node – selects the valid union member
-    int line;     ///< line in the source (for semantic error messages)
+    unsigned line;     ///< line in the source (for semantic error messages)
     union {
         struct
         {
@@ -183,29 +183,29 @@ struct AstNode
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
 
-AstNode *ast_new(AstKind kind, int line);
-AstNode *ast_program(int line);
-AstNode *ast_fn_def(const char *name, bool isMain, int line);
-AstNode *ast_param(const char *name, AstNode *type, int line);
-AstNode *ast_type(DataType base, int line);
-AstNode *ast_block(int line);
-AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init, int line);
-AstNode *ast_assign(const char *name, AstNode *value, int line);
-AstNode *ast_return(AstNode *value, int line);
-AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, int line);
-AstNode *ast_while(AstNode *cond, AstNode *body, int line);
-AstNode *ast_for(const char *var, int line);
-AstNode *ast_call(const char *name, int line);
-AstNode *ast_lambda(int line);
-AstNode *ast_id(const char *name, int line);
-AstNode *ast_int_lit(long long value, int line);
-AstNode *ast_double_lit(double value, int line);
-AstNode *ast_string_lit(const char *value, int line);
-AstNode *ast_unit_lit(int line);
-AstNode *ast_bool_lit(bool value, int line);
-AstNode *ast_expr_raw(const char *text, int line);
-AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, int line);
-AstNode *ast_unary(PrecOp operator, AstNode *expr, int line);
+AstNode *ast_new(AstKind kind, unsigned line);
+AstNode *ast_program(unsigned line);
+AstNode *ast_fn_def(const char *name, bool isMain, unsigned line);
+AstNode *ast_param(const char *name, AstNode *type, unsigned line);
+AstNode *ast_type(DataType base, unsigned line);
+AstNode *ast_block(unsigned line);
+AstNode *ast_var_def(const char *name, bool isVar, AstNode *type, AstNode *init, unsigned line);
+AstNode *ast_assign(const char *name, AstNode *value, unsigned line);
+AstNode *ast_return(AstNode *value, unsigned line);
+AstNode *ast_if(AstNode *cond, AstNode *thenBranch, AstNode *elseBranch, unsigned line);
+AstNode *ast_while(AstNode *cond, AstNode *body, unsigned line);
+AstNode *ast_for(const char *var, unsigned line);
+AstNode *ast_call(const char *name, unsigned line);
+AstNode *ast_lambda(unsigned line);
+AstNode *ast_id(const char *name, unsigned line);
+AstNode *ast_int_lit(long long value, unsigned line);
+AstNode *ast_double_lit(double value, unsigned line);
+AstNode *ast_string_lit(const char *value, unsigned line);
+AstNode *ast_unit_lit(unsigned line);
+AstNode *ast_bool_lit(bool value, unsigned line);
+AstNode *ast_expr_raw(const char *text, unsigned line);
+AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, unsigned line);
+AstNode *ast_unary(PrecOp operator, AstNode *expr, unsigned line);
 void ast_list_push(AstList *list, AstNode *node);
 void ast_free_all(void);
 bool ast_ends_with_block(const AstNode *node);
