@@ -26,7 +26,7 @@ int main(void)
         ast_free_all();
         return error;
     }
-
+    ast_print_tree(stderr, ast);
     ast_free_all();
     fclose(stream);
     return 0;
