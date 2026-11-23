@@ -42,12 +42,12 @@ ExprStack* stack_init();
  *
  * @brief push new element to top of stack
  */
-void stack_push(ExprStack* stack, StackElem* elem);
+void stack_push(ExprStack** stack, StackElem* elem);
 /**
  *
  * @brief push new element after top terminal of stack
  */
-void stack_push_after(ExprStack* stack, StackElem* elem);
+void stack_push_after(ExprStack** stack, StackElem* elem);
 StackElem* stack_pop(ExprStack* stack);
 /**
  *
@@ -60,5 +60,9 @@ StackElem* stack_top_terminal(ExprStack* stack);
  */
 void stack_destroy(ExprStack* stack);
 
-
+/**
+ *
+ * @brief if the only two elements in stack are $E, then the expression parsing should end and E will be returned
+ */
+bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming);
 #endif //IFJ26_EXPR_STACK_H

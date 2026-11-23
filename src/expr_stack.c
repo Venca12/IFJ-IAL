@@ -34,28 +34,52 @@ ExprStack* stack_init()
     return stack;
 }
 
-void stack_push(ExprStack* stack, StackElem* elem)
+void stack_push(ExprStack** stack, StackElem* elem)
 {
-    if (stack == NULL || stack->top == NULL || elem == NULL)
+    if (stack == NULL )
     {
-        fprintf(stderr, "Error pushing to stack\n");
+        fprintf(stderr, "Error stack is null\n");
         exit(99);
     }
-    elem->next = stack->top;
-    stack->top = elem;
+    if ((*stack)->top == NULL )
+    {
+        fprintf(stderr, "Error top null\n");
+        exit(99);
+    }
+    if (elem == NULL)
+    {
+        fprintf(stderr, "Error elem null\n");
+        exit(99);
+    }
+    elem->next = (*stack)->top;
+    (*stack)->top = elem;
 }
 
-void stack_push_after(ExprStack* stack, StackElem* elem) // push < left of E, if there are any
+void stack_push_after(ExprStack** stack, StackElem* elem) // push < left of E, if there are any
 {
-    if (stack == NULL || stack->top == NULL || elem == NULL || stack->top->next == NULL)
+    if (stack == NULL )
     {
-        fprintf(stderr, "Error pushing to stack\n");
+        fprintf(stderr, "Error pushing to stack in push after\n");
         exit(99);
     }
-    if (stack->top->type == EXPR_NON_TERMINAL)
+    if ((*stack)->top == NULL )
     {
-        elem->next = stack->top->next;
-        stack->top->next = elem;
+        fprintf(stderr, "Error top is null in push after\n");
+        exit(99);
+    }
+    if (elem == NULL )
+    {
+        fprintf(stderr, "Error elem is null in push after\n");
+        exit(99);
+    }
+    if ((*stack)->top->type == EXPR_NON_TERMINAL)
+    {
+        elem->next = (*stack)->top->next;
+        (*stack)->top->next = elem;
+    }
+    else
+    {
+        stack_push(stack, elem);
     }
 }
 
@@ -106,6 +130,22 @@ StackElem* stack_top_terminal(ExprStack* stack)
         elem = elem->next;
     }
     return elem;
+}
+
+bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
+{
+    if (newTokensIncoming)
+    {
+        return false;
+    }
+
+    StackElem *elem = stack->top;
+
+    if (elem->type == EXPR_NON_TERMINAL && elem->next->operator == PREC_EOL)
+    {
+        return true;
+    }
+    return false;
 }
 
 void stack_destroy(ExprStack* stack)
