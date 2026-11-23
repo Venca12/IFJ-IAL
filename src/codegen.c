@@ -41,6 +41,7 @@ typedef enum BuiltInFuncs
     READBOOLEAN
 } BuiltInFuncs;
 
+// Since most builtin functions differ in length, easiest way to get something similar to perfect hashing is this
 int gen_hash_builtin(const char* str)
 {
     const size_t len = strlen(str);
@@ -74,8 +75,9 @@ int gen_hash_builtin(const char* str)
     }
 }
 
-void gen_start(const AstNode* tree, Symtable* table)
+int gen_start(const AstNode* tree, Symtable* table)
 {
+    int error = 0;
     size_t continueCounter = 0;
     bool tempFrameActive = false;
     LinkedList* list = list_create_first(table);
@@ -85,32 +87,43 @@ void gen_start(const AstNode* tree, Symtable* table)
     if (tree->kind != AST_PROGRAM)
     {
         fprintf(stderr, "ERROR: gen_start(): called on non-program node\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     printf("JUMP MAINFUNCLABEL\n");
     // Builtin functions will generated at the beginning, later just get called. Not ideal, because they get generated
     // even when not needed.
     gen_builtin_funcs(&continueCounter, tempFrameActive);
-    gen_loop_over_program(tree, list, &continueCounter, &tempFrameActive);
+
+    error = gen_loop_over_program(tree, list, &continueCounter, &tempFrameActive);
+    return error;
 }
 
-void gen_loop_over_program(const AstNode* tree, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive)
+int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive)
 {
-    AstList funcDefList = tree->program.fns;
+    const AstList funcDefList = program->program.fns;
     for (size_t i = 0; i < funcDefList.count; i++)
     {
-        AstNode* funcDef = funcDefList.items[i];
-        gen_function_header(funcDef, *tempFrameActive);
-        gen_function_body(funcDef, tableList, tempFrameActive, continueCounter);
+        const AstNode* funcDef = funcDefList.items[i];
+        int error = gen_function_header(funcDef, *tempFrameActive);
+        if (error)
+        {
+            return error;
+        }
+        error = gen_function_body(funcDef, tableList, tempFrameActive, continueCounter);
+        if (error)
+        {
+            return error;
+        }
     }
+    return 0;
 }
 
-void gen_function_header(const AstNode* func, const bool tempFrameActive)
+int gen_function_header(const AstNode* func, const bool tempFrameActive)
 {
     if (func->kind != AST_FN_DEF)
     {
         fprintf(stderr, "ERROR: gen_function_header(): called on non-function node\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     printf("LABEL %s\n", func->fnDef.name);
     // check if temporary frame was in use before
@@ -128,22 +141,24 @@ void gen_function_header(const AstNode* func, const bool tempFrameActive)
         if (func->fnDef.params.items == NULL || func->fnDef.params.items[i-1] == NULL)
         {
             fprintf(stderr, "ERROR: gen_function_header(): NULL parameter at index %zu\n", i-1);
-            exit(INTERNAL_ERR);
+            return INTERNAL_ERR;
         }
         const AstNode *param = func->fnDef.params.items[i-1];
         printf("DEFVAR LF@%s\n", param->param.name);
         printf("POPS LF@%s\n", param->param.name);
     }
+    return 0;
 }
 
-void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter)
+int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter)
 {
     // This should never happen, but just to be sure
     if (func->kind != AST_FN_DEF)
     {
         fprintf(stderr, "ERROR: gen_function_body(): called on non-function node\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
+    int error = 0;
     // This shouldnt need to be global between all functions
     size_t indentCounter = 0;
     // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
@@ -153,7 +168,7 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
     if (block->kind != AST_BLOCK)
     {
         fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     // Inside block so any declared variable here will name mangle -> varname_funcname_indent maybe?
     indentCounter++;
@@ -165,13 +180,13 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
         {
         case AST_CALL:
             // TODO: calling specific function -> what to generate: PUSHS params, CALL funcname, that should be all
-            gen_function_call(statement, tableList, continueCounter, tempFrameActive);
+            error = gen_function_call(statement, tableList, continueCounter, tempFrameActive);
             break;
         case AST_VAR_DEF:
             // defining variable -> DEFVAR with name mangling, init value?
             // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
-            gen_defvar(statement, tableList, indentCounter);
+            error = gen_defvar(statement, tableList, indentCounter);
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
@@ -198,17 +213,22 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
             break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
-            exit(INTERNAL_ERR);
+            return INTERNAL_ERR;
+        } // end switch
+        if (error)
+        {
+            return error;
         }
-    }
+    } // end for
+    return 0;
 }
 
-void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, const bool tempFrameActive)
+int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, const bool tempFrameActive)
 {
     if (call->kind != AST_CALL)
     {
         fprintf(stderr, "ERROR: gen_function_call(): called on non-call node\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
 
     // Get function entry from global symbol table - at the end of the linked list
@@ -216,7 +236,7 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
     if (!entry) // this should never happen
     {
         fprintf(stderr, "ERROR: gen_function_call(): tableList->head is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     while (entry->next != NULL)
     {
@@ -226,15 +246,17 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
     if (!table)
     {
         fprintf(stderr, "ERROR: gen_function_body(): global table is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
 
     const SymtableMember* tableEntry = symtable_get_member(table, call->call.name);
     if (tableEntry == NULL)
     {
         fprintf(stderr, "ERROR: gen_function_call(): table entry \"%s\" not found\n", call->call.name);
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
+
+    int error = 0;
 
     // (Evaluate and) Push parameters to stack
     for (size_t i = 0; i < call->call.args.count; i++)
@@ -242,14 +264,14 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
         if (call->call.args.items == NULL || call->call.args.items[i] == NULL)
         {
             fprintf(stderr, "ERROR: gen_function_call(): NULL argument at index %zu\n", i-1);
-            exit(INTERNAL_ERR);
+            return INTERNAL_ERR;
         }
         switch (call->call.args.items[i]->kind)
         {
         case AST_CALL:
             // If a function returns value on stack, this should be fine
             // Function gets called, evaluated, its return value is left on stack, so original call can be made.
-            gen_function_call(call->call.args.items[i], tableList, continueCounter, tempFrameActive);
+            error = gen_function_call(call->call.args.items[i], tableList, continueCounter, tempFrameActive);
             break;
         case AST_ID:
             // Variable name in parameter
@@ -259,7 +281,7 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
             break;
         case AST_EXPR_RAW:
             // TODO: placeholder until precedence analysis makes expr tree
-            gen_eval_expr(call->call.args.items[i]);
+            error = gen_eval_expr(call->call.args.items[i]);
             break;
         // All literals can be just pushed to stack
         case AST_BOOL_LIT:
@@ -272,22 +294,22 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
             printf("PUSHS float@%a\n", call->call.args.items[i]->doubleLit.value);
             break;
         case AST_STRING_LIT:
-            printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value));
+            printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value, &error));
             break;
         default:
             fprintf(stderr, "ERROR: gen_function_call(): unexpected node type passed as a parameter\n");
-            exit(INTERNAL_ERR);
+            return INTERNAL_ERR;
+        }
+        if (error)
+        {
+            return error;
         }
     }
-    if (!tableEntry->func.isBuiltIn)
-    {
-        // user defined functions just get called
-        printf("CALL %s\n", call->call.name);
-    }
-    else
-    {
-     //   gen_builtin_funcs(continueCounter, tempFrameActive);
-    }
+
+    // call function
+    printf("CALL %s\n", call->call.name);
+
+    return error;
 } // end gen_function_call
 
 void gen_function_end(const bool tempFrameActive)
@@ -300,18 +322,18 @@ void gen_function_end(const bool tempFrameActive)
     printf("RETURN\n");
 }
 
-void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter)
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter)
 {
     // TODO: Missing null checks
     if (varDef == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): varDef is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     if (tableList == NULL || tableList->head == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): tableList is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     char* name = varDef->varDef.name;
     if (name == NULL)
@@ -322,7 +344,7 @@ void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCount
     if (!table || !table->data)
     {
         fprintf(stderr, "ERROR: gen_defvar(): global table is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
     // Try to find variable in symtable
     SymtableMember* member;
@@ -338,7 +360,7 @@ void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCount
     if (varDef->varDef.type == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): varDef.type is NULL\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
 
     switch (varDef->varDef.type->type.base)
@@ -357,22 +379,23 @@ void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCount
         break;
     default:
         fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", member->dataType);
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
-
+    return 0;
 }
 
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
-void gen_eval_expr(const AstNode* expr)
+int gen_eval_expr(const AstNode* expr)
 {
     if (expr->kind != AST_EXPR_RAW)
     {
         fprintf(stderr, "ERROR: gen_eval_expr(): called on non-expr node\n");
-        exit(INTERNAL_ERR);
+        return INTERNAL_ERR;
     }
+    return 0;
 }
 
-char* gen_string_lit(const char* lit)
+char* gen_string_lit(const char* lit, int* error)
 {
     const size_t len = strlen(lit);
     if (len == 0)
@@ -384,7 +407,8 @@ char* gen_string_lit(const char* lit)
     if (!result)
     {
         fprintf(stderr, "ERROR: gen_string_lit(): malloc() failed\n");
-        exit(INTERNAL_ERR);
+        *error = INTERNAL_ERR;
+        return NULL;
     }
     size_t newPos = 0;
     size_t newCap = len * SAFETY_FACTOR;
@@ -400,7 +424,8 @@ char* gen_string_lit(const char* lit)
             {
                 free(result);
                 fprintf(stderr, "ERROR: gen_string_lit(): realloc() failed\n");
-                exit(INTERNAL_ERR);
+                *error = INTERNAL_ERR;
+                return NULL;
             }
             result = tmpResult;
             newCap = newCap * SAFETY_FACTOR;
