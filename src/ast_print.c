@@ -281,6 +281,15 @@ void ast_print_sexpr(FILE *out, const AstNode *node)
     case AST_EXPR_RAW:
         fprintf(out, "[%s]", node->exprRaw.text);
         break;
+    case AST_UNARY:
+        fputs("unary", out);
+        ast_print_sexpr(out, node->unaryOp.expr);
+        break;
+    case AST_BINARY:
+        fputs("binary", out);
+        ast_print_sexpr(out, node->binaryOp.lNode);
+        ast_print_sexpr(out, node->binaryOp.rNode);
+        break;
     default:
         fprintf(out, "<neznámý uzel %d>", (int)node->kind);
         break;

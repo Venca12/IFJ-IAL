@@ -4,4 +4,4 @@ def factorial(n: Int): Int =
     result
 
 @main def runFoo(): Unit =
-    print(result)
+    var result =1+1;
