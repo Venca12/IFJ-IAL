@@ -10,7 +10,7 @@
 #ifndef EXPR_H
 #define EXPR_H
 
-#include "parser.h"
+#include "../src/parser.h"
 #include "../src/expr_stack.h"
 #include "precedence_table.h"
 
