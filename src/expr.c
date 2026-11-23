@@ -356,5 +356,6 @@ StackElem *reduce_expr(ExprStack *stack, bool inBraces)
             elemBuffer = stack_pop(stack); // assume <
         }
     }
+    elem->type = EXPR_NON_TERMINAL;
     return elem;
 }
