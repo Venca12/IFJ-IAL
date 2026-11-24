@@ -449,32 +449,40 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         indentCounter++;
     } while (table != NULL);
 
+    if (member == NULL)
+    {
+        return INTERNAL_ERR;
+    }
+
     // Can this be just local frame or temporary or create local frame?
     // Variable definition should always be inside a function, and every function body generates CREATEFRAME first. So its ok to use LF.
     printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
 
+    const AstNode* initVal = varDef->varDef.init;
+    const DataType defType = varDef->varDef.type->type.base;
     int error = 0;
-    switch (varDef->varDef.init->kind)
+
+    switch (initVal->kind)
     {
     case AST_INT_LIT:
-        if (varDef->varDef.type->type.base == TYPE_DOUBLE)
+        if (defType == TYPE_DOUBLE)
         {
-            printf("INT2FLOAT LF@%s_%zu int@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
+            printf("INT2FLOAT LF@%s_%zu int@%a\n", name, indentCounter, initVal->doubleLit.value);
         }
         else
         {
-            printf("MOVE LF@%s_%zu int@%lld\n", name, indentCounter, varDef->varDef.init->intLit.value);
+            printf("MOVE LF@%s_%zu int@%lld\n", name, indentCounter, initVal->intLit.value);
         }
         break;
     case AST_DOUBLE_LIT:
-        printf("MOVE LF@%s_%zu float@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
+        printf("MOVE LF@%s_%zu float@%a\n", name, indentCounter, initVal->doubleLit.value);
         break;
     case AST_BOOL_LIT:
-        printf("MOVE LF@%s_%zu bool@%s\n", name, indentCounter, varDef->varDef.init->boolLit.value ? "true" : "false");
+        printf("MOVE LF@%s_%zu bool@%s\n", name, indentCounter, initVal->boolLit.value ? "true" : "false");
         break;
     case AST_STRING_LIT:
         {} // empty statement to prevent warning
-        char* lit = gen_string_lit(varDef->varDef.init->stringLit.value, &error);
+        char* lit = gen_string_lit(initVal->stringLit.value, &error);
         if (error)
         {
             return error;
@@ -491,19 +499,19 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         break;
     case AST_CALL:
         // call function, return is on stack, pop stack into variable
-        error = gen_function_call(varDef->varDef.init, tableList, continueCounter, false);
+        error = gen_function_call(initVal, tableList, continueCounter, false);
         if (error)
         {
             return error;
         }
         // if type returned by function is int, and variable is type double, implicit conversion
         DataType retType;
-        error = gen_find_function_ret_type(varDef->varDef.init->call.name, tableList, &retType);
+        error = gen_find_function_ret_type(initVal->call.name, tableList, &retType);
         if (error)
         {
             return error;
         }
-        if (retType == TYPE_INT && varDef->varDef.type->type.base == TYPE_DOUBLE)
+        if (retType == TYPE_INT && defType == TYPE_DOUBLE)
         {
             fprintf(stderr, "gen_defvar: Implicit conversion in function call\n");
             printf("CREATEFRAME\n");
@@ -519,21 +527,21 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
     case AST_UNARY:
     case AST_BINARY:
         // this probably should return value on stack, to be able to save it into a variable here
-        error = gen_eval_expr(varDef->varDef.init);
+        error = gen_eval_expr(initVal);
         if (error)
         {
             return error;
         }
         DataType returnType;
-        if (varDef->varDef.init->kind == AST_UNARY)
+        if (initVal->kind == AST_UNARY)
         {
-            returnType = varDef->varDef.init->unaryOp.retType;
+            returnType = initVal->unaryOp.retType;
         }
         else
         {
-            returnType = varDef->varDef.init->binaryOp.retType;
+            returnType = initVal->binaryOp.retType;
         }
-        if (returnType == TYPE_INT && varDef->varDef.type->type.base == TYPE_DOUBLE)
+        if (returnType == TYPE_INT && defType == TYPE_DOUBLE)
         {
             fprintf(stderr, "gen_defvar: Implicit conversion in function call\n");
             printf("CREATEFRAME\n");
