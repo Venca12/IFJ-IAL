@@ -65,11 +65,14 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
  * @param varDef AST_VAR_DEF node
  * @param tableList Linked list of all active symbol tables - contains global table at the end
  * @param indentCounter Counts indentation levels, used for name mangling
+ * @param continueCounter Counts "continue" labels generated
  * @return
  */
-int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter);
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter, size_t* continueCounter);
 
 int gen_eval_expr(const AstNode* expr);
+
+int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
 
 /**
  * @brief Tries to find in which indentation was a variable defined

@@ -199,7 +199,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             // defining variable -> DEFVAR with name mangling, init value?
             // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
-            error = gen_defvar(statement, tableList, indentCounter);
+            error = gen_defvar(statement, tableList, indentCounter, continueCounter);
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
@@ -371,7 +371,7 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         break;
     case AST_BLOCK:
         // here im not sure, whether a block can be after return, doesnt make much sense
-        fprintf(stderr, "gen_return(): Called on block node\n");
+        fprintf(stderr, "ERROR: gen_return(): Called on block node\n");
         break;
     case AST_CALL:
         // call the function, return the thing it returned
@@ -408,12 +408,17 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
     return 0;
 }
 
-int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter)
+// TODO: Fix generating variables inside loops
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter, size_t* continueCounter)
 {
-    // TODO: Missing null checks
     if (varDef == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): varDef is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (varDef->varDef.type == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): varDef.type is NULL\n");
         return INTERNAL_ERR;
     }
     if (tableList == NULL || tableList->head == NULL)
@@ -425,6 +430,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
     if (name == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): varDef.name is NULL\n");
+        return INTERNAL_ERR;
     }
     ListEntry* table = tableList->head;
     if (!table || !table->data)
@@ -432,6 +438,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         fprintf(stderr, "ERROR: gen_defvar(): global table is NULL\n");
         return INTERNAL_ERR;
     }
+
     // Try to find variable in symtable
     SymtableMember* member;
     do
@@ -442,28 +449,82 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         indentCounter++;
     } while (table != NULL);
 
-    // TODO: Can this be just local frame or temporary or create local frame?
+    // Can this be just local frame or temporary or create local frame?
+    // Variable definition should always be inside a function, and every function body generates CREATEFRAME first. So its ok to use LF.
     printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
 
-    if (varDef->varDef.type == NULL)
+    int error = 0;
+    switch (varDef->varDef.init->kind)
     {
-        fprintf(stderr, "ERROR: gen_defvar(): varDef.type is NULL\n");
-        return INTERNAL_ERR;
-    }
-
-    switch (varDef->varDef.type->type.base)
-    {
-    case TYPE_INT:
-        printf("MOVE %s_%zu int@%lld\n", name, indentCounter, varDef->varDef.init->intLit.value);
+    case AST_INT_LIT:
+        if (varDef->varDef.type->type.base == TYPE_DOUBLE)
+        {
+            printf("INT2FLOAT LF@%s_%zu int@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
+        }
+        else
+        {
+            printf("MOVE LF@%s_%zu int@%lld\n", name, indentCounter, varDef->varDef.init->intLit.value);
+        }
         break;
-    case TYPE_DOUBLE:
-        printf("MOVE %s_%zu float@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
+    case AST_DOUBLE_LIT:
+        printf("MOVE LF@%s_%zu float@%a\n", name, indentCounter, varDef->varDef.init->doubleLit.value);
         break;
-    case TYPE_BOOLEAN:
-        printf("MOVE %s_%zu bool@%s\n", name, indentCounter, varDef->varDef.init->boolLit.value ? "true" : "false");
+    case AST_BOOL_LIT:
+        printf("MOVE LF@%s_%zu bool@%s\n", name, indentCounter, varDef->varDef.init->boolLit.value ? "true" : "false");
         break;
-    case TYPE_STRING:
-        printf("MOVE %s_%zu string@%s\n", name, indentCounter, varDef->varDef.init->stringLit.value);
+    case AST_STRING_LIT:
+        {} // empty statement to prevent warning
+        char* lit = gen_string_lit(varDef->varDef.init->stringLit.value, &error);
+        if (error)
+        {
+            return error;
+        }
+        printf("MOVE LF@%s_%zu string@%s\n", name, indentCounter, lit);
+        break;
+    case AST_LAMBDA:
+        // Lambda -> variable works as a function call, when defined, save the label to jump to later when invoked
+        fprintf(stderr, "WARNING: gen_defvar(): Trying to generate lambda definition\n");
+        printf("MOVE LF@%s_%zu string@%s\n", name, indentCounter, name);
+        break;
+    case AST_UNIT_LIT:
+        printf("MOVE LF@%s_%zu nil@nil\n", name, indentCounter);
+        break;
+    case AST_CALL:
+        // call function, return is on stack, pop stack into variable
+        error = gen_function_call(varDef->varDef.init, tableList, continueCounter, false);
+        if (error)
+        {
+            return error;
+        }
+        // if type returned by function is int, and variable is type double, implicit conversion
+        DataType retType;
+        error = gen_find_function_ret_type(varDef->varDef.init->call.name, tableList, &retType);
+        if (error)
+        {
+            return error;
+        }
+        if (retType == TYPE_INT && varDef->varDef.type->type.base == TYPE_DOUBLE)
+        {
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@return\n");
+            printf("POPS TF@return\n");
+            printf("INT2FLOAT LF@%s_%zu TF@return\n", name, indentCounter);
+        }
+        printf("POPS LF@%s_%zu\n", name, indentCounter);
+        break;
+    case AST_UNARY:
+    case AST_BINARY:
+        // this probably should return value on stack, to be able to save it into a variable here
+        error = gen_eval_expr(varDef->varDef.init);
+        if (error)
+        {
+            return error;
+        }
+        printf("POPS LF@%s_%zu\n", name, indentCounter);
+        break;
+    case AST_IF:
+        //TODO: generate if statement evaluation, return value on stack
+        printf("POPS LF@%s_%zu\n", name, indentCounter);
         break;
     default:
         fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", member->dataType);
@@ -480,6 +541,37 @@ int gen_eval_expr(const AstNode* expr)
         fprintf(stderr, "ERROR: gen_eval_expr(): called on non-expr node\n");
         return INTERNAL_ERR;
     }
+    return 0;
+}
+
+int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType)
+{
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable(): tableList is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (name == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable(): name or indentCounter is NULL\n");
+        return INTERNAL_ERR;
+    }
+
+    ListEntry* entry = tableList->head;
+
+    while (entry->next != NULL)
+    {
+        entry = entry->next;
+    }
+
+    Symtable* globalTable = entry->data;
+    SymtableMember* member = symtable_get_member(globalTable, name);
+    if (member == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable(): globalTable member not found\n");
+        return INTERNAL_ERR;
+    }
+    *retType = member->func.returnType;
     return 0;
 }
 
