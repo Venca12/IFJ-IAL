@@ -125,11 +125,15 @@ StackElem* stack_top_terminal(ExprStack* stack)
         exit(99);
     }
     StackElem* elem = stack->top;
-    while (elem->type != EXPR_TERMINAL)
+    while (elem != NULL)
     {
+        if (elem->type == EXPR_TERMINAL || elem->type == EXPR_BRACE)
+        {
+            return elem;
+        }
         elem = elem->next;
     }
-    return elem;
+    return NULL;
 }
 
 bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E

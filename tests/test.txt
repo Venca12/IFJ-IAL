@@ -1,7 +1,7 @@
 import ifj26.*
 def factorial(n: Int): Int =
-    var result =1+1;
+    var result =(1+2)*3;
     result
 
 @main def runFoo(): Unit =
-    var result =1+1;
+    var result =1+2*3;
