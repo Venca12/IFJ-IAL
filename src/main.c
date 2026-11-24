@@ -31,12 +31,16 @@ int main(int argc, char **argv){
         ast_print_tree(stderr, ast);
     }
 
-    Symtable *symtable;
+    // check semantic errors before generating code
+    error = semantic_analyze(ast);
 
-//TODO add semantic
+    if (error != 0)
+    {
+        ast_free_all();
+        return error;
+    }
 
-
-    gen_start(ast, symtable);
+    gen_start(ast, ast->program.globalSymtable);
 
 
     ast_free_all();

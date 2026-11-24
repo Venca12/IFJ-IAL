@@ -1113,6 +1113,8 @@ static Token read_block_comment(Lexer *lexer)
     // comment without newline works like whitespace
     if (!hasNewline)
     {
+        // spaces after the comment are not indentation
+        lexer->indentPrefixOpen = false;
         return lexer_next_token(lexer);
     }
 
@@ -1201,9 +1203,9 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->continuationPrefixOpen = false;
 }
 
-/*
-    reads and returns next token from input
-    for now it recognizes identifiers and EOF
+/* 
+ reads and returns next token from input 
+ handles keywords, literals, operators, comments and indentation
 */
 Token lexer_next_token(Lexer *lexer)
 {
@@ -1711,8 +1713,6 @@ Token lexer_next_token(Lexer *lexer)
         return token;
     }
     }
-
-    // other token types will be added later
 
     lexer->hasError = true;
     return token;
