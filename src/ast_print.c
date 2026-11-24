@@ -286,7 +286,45 @@ void ast_print_sexpr(FILE *out, const AstNode *node)
         ast_print_sexpr(out, node->unaryOp.expr);
         break;
     case AST_BINARY:
-        fputs("binary", out);
+        switch (node->binaryOp.operator)
+        {
+        case PREC_PLUS:
+            fputs("+", out);
+            break;
+        case PREC_MINUS:
+            fputs("-", out);
+            break;
+        case PREC_STAR:
+            fputs("*", out);
+            break;
+        case PREC_DIVIDE:
+            fputs("/", out);
+            break;
+        case PREC_LESS:
+            fputs("<", out);
+            break;
+        case PREC_GREATER:
+            fputs(">", out);
+            break;
+        case PREC_LESS_EQUAL:
+            fputs("<=", out);
+            break;
+        case PREC_GREATER_EQUAL:
+            fputs(">=", out);
+            break;
+        case PREC_EQUAL:
+            fputs("==", out);
+            break;
+        case PREC_NOT_EQUAL:
+            fputs("!=", out);
+            break;
+        case PREC_AND:
+            fputs("&&", out);
+            break;
+        case PREC_OR:
+            fputs("||", out);
+            break;
+        }
         ast_print_sexpr(out, node->binaryOp.lNode);
         ast_print_sexpr(out, node->binaryOp.rNode);
         break;
