@@ -15,6 +15,7 @@ typedef enum
 {
     PREC_PLUS,
     PREC_MINUS,
+    PREC_UNARY_MINUS,
     PREC_STAR,
     PREC_DIVIDE,
     PREC_LESS,
