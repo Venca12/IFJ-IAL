@@ -317,7 +317,9 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
             printf("PUSHS float@%a\n", call->call.args.items[i]->doubleLit.value);
             break;
         case AST_STRING_LIT:
-            printf("PUSHS string@%s\n", gen_string_lit(call->call.args.items[i]->stringLit.value, &error));
+            char* strLit = gen_string_lit(call->call.args.items[i]->stringLit.value, &error);
+            printf("PUSHS string@%s\n", strLit);
+            free(strLit);
             break;
         default:
             fprintf(stderr, "ERROR: gen_function_call(): unexpected node type passed as a parameter\n");
@@ -353,7 +355,7 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         // Push corresponding variable to stack and thats all
         {} // empty statement to prevent "Label followed by declaration" warning
         size_t indentCounter = 0;
-        const int error = gen_find_variable(ret->id.name, tableList, &indentCounter);
+        const int error = gen_find_variable_indentation(ret->id.name, tableList, &indentCounter);
         if (error)
         {
             return error;
@@ -460,14 +462,38 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
 
     const AstNode* initVal = varDef->varDef.init;
     const DataType defType = varDef->varDef.type->type.base;
+    DataType retType;
     int error = 0;
 
     switch (initVal->kind)
     {
+    case AST_ID:
+        // copy value from one to another
+        error = gen_find_variable_type(initVal->id.name, tableList, &retType);
+        if (error)
+        {
+            return error;
+        }
+        size_t retIndentCounter = 0;
+        error = gen_find_variable_indentation(initVal->id.name, tableList, &retIndentCounter);
+        if (error)
+        {
+            return error;
+        }
+        // Check if conversion is needed
+        if (defType == TYPE_DOUBLE && retType == TYPE_INT)
+        {
+            printf("INT2FLOAT LF@%s_%zu LF@%s_%zu\n", name, indentCounter, initVal->id.name, retIndentCounter);
+        }
+        else
+        {
+            printf("MOVE LF@%s_%zu LF@%s_%zu\n", name, indentCounter, initVal->id.name, retIndentCounter);
+        }
+        break;
     case AST_INT_LIT:
         if (defType == TYPE_DOUBLE)
         {
-            printf("INT2FLOAT LF@%s_%zu int@%a\n", name, indentCounter, initVal->doubleLit.value);
+            printf("INT2FLOAT LF@%s_%zu int@%lld\n", name, indentCounter, initVal->intLit.value);
         }
         else
         {
@@ -488,6 +514,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
             return error;
         }
         printf("MOVE LF@%s_%zu string@%s\n", name, indentCounter, lit);
+        free(lit);
         break;
     case AST_LAMBDA:
         // Lambda -> variable works as a function call, when defined, save the label to jump to later when invoked
@@ -505,7 +532,6 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
             return error;
         }
         // if type returned by function is int, and variable is type double, implicit conversion
-        DataType retType;
         error = gen_find_function_ret_type(initVal->call.name, tableList, &retType);
         if (error)
         {
@@ -532,16 +558,15 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         {
             return error;
         }
-        DataType returnType;
         if (initVal->kind == AST_UNARY)
         {
-            returnType = initVal->unaryOp.retType;
+            retType = initVal->unaryOp.retType;
         }
         else
         {
-            returnType = initVal->binaryOp.retType;
+            retType = initVal->binaryOp.retType;
         }
-        if (returnType == TYPE_INT && defType == TYPE_DOUBLE)
+        if (retType == TYPE_INT && defType == TYPE_DOUBLE)
         {
             fprintf(stderr, "gen_defvar: Implicit conversion in function call\n");
             printf("CREATEFRAME\n");
@@ -559,7 +584,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         printf("POPS LF@%s_%zu\n", name, indentCounter);
         break;
     default:
-        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", member->dataType);
+        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", initVal->kind);
         return INTERNAL_ERR;
     }
     return 0;
@@ -580,12 +605,12 @@ int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType
 {
     if (tableList == NULL || tableList->head == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable(): tableList is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
         return INTERNAL_ERR;
     }
     if (name == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable(): name or indentCounter is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): name or indentCounter is NULL\n");
         return INTERNAL_ERR;
     }
 
@@ -600,23 +625,53 @@ int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType
     SymtableMember* member = symtable_get_member(globalTable, name);
     if (member == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable(): globalTable member not found\n");
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): globalTable member not found\n");
         return INTERNAL_ERR;
     }
     *retType = member->func.returnType;
     return 0;
 }
 
-int gen_find_variable(const char* name, LinkedList* tableList, size_t* indentCounter)
+int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* type)
 {
     if (tableList == NULL || tableList->head == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable(): tableList is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (name == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): name or indentCounter is NULL\n");
+        return INTERNAL_ERR;
+    }
+
+    ListEntry* entry = tableList->head;
+
+    while (entry != NULL)
+    {
+        Symtable* table = entry->data;
+        SymtableMember* member = symtable_get_member(table, name);
+        if (member)
+        {
+            *type = member->dataType;
+            return 0;
+        }
+        entry = entry->next;
+    }
+    fprintf(stderr, "ERROR: gen_find_variable_indentation(): Variable not found\n");
+    return INTERNAL_ERR;
+}
+
+int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter)
+{
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
         return INTERNAL_ERR;
     }
     if (name == NULL || indentCounter == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable(): name or indentCounter is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): name or indentCounter is NULL\n");
         return INTERNAL_ERR;
     }
     // Name mangling variables starts from 0

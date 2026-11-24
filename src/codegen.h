@@ -74,6 +74,8 @@ int gen_eval_expr(const AstNode* expr);
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
 
+int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* type);
+
 /**
  * @brief Tries to find in which indentation was a variable defined
  * @param name Variable name to find
@@ -81,7 +83,8 @@ int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType
  * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
  * @return 0 if found, -1 if not found or error code
  */
-int gen_find_variable(const char* name, LinkedList* tableList, size_t* indentCounter);
+int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter);
+
 
 /**
  * @brief Changes certain characters to IFJcode compatible escape sequences.
