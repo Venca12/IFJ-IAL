@@ -1,0 +1,11 @@
+// behova chyba ve volane funkci ukonci program kodem 40
+import ifj26.*
+
+def cut(s: String): String =
+    val r = subStr(s, 2, 5)
+    r
+
+@main def main(): Unit =
+    print("start")
+    val r = cut("abc")
+    print(r)

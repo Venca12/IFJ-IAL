@@ -1,0 +1,5 @@
+// tabulator na zacatku neprazdneho radku (spec 1.2)
+import ifj26.*
+
+@main def main(): Unit =
+	print(1)

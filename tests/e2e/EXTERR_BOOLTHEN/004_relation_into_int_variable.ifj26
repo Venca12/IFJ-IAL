@@ -1,0 +1,6 @@
+// [BOOLTHEN] vysledek relace je Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    val b: Int = 1 < 2
+    print(b)

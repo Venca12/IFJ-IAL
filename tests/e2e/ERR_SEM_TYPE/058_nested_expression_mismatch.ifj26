@@ -1,0 +1,6 @@
+// chyba typu ve vnorenem vyrazu
+import ifj26.*
+
+@main def main(): Unit =
+    val x = (1 + 2) * "a"
+    print(x)

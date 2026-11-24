@@ -1,0 +1,7 @@
+// jednoradkovy blokovy komentar se chova jako bily znak
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1 + /* mezi operandy */ 2
+    val y = (x /* v zavorce */ * 3)
+    print(/* argument */ y)

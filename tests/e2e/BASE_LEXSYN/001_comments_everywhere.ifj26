@@ -1,0 +1,18 @@
+// radkove, blokove i vnorene komentare na ruznych mistech
+/* blokovy komentar
+   pres dva radky */
+import ifj26.*
+// komentar za prologem
+
+/* jednoradkovy blokovy komentar */
+@main def main(): Unit = // komentar za hlavickou
+    val a = 1 // komentar za prikazem
+      // komentar s jinym odsazenim se ignoruje
+    /* blokovy /* vnoreny */ komentar */
+    if a > 0 then // komentar za then
+        print(a)
+    else // komentar za else
+        print(0)
+    /* viceradkovy
+       komentar uvnitr bloku */
+    print(2)

@@ -1,0 +1,6 @@
+// typ promenne se nemeni (spec 2.2)
+import ifj26.*
+
+@main def main(): Unit =
+    var x = 1
+    x = "a"

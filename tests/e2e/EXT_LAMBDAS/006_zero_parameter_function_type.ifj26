@@ -1,0 +1,13 @@
+// [LAMBDAS] typ () => R
+import ifj26.*
+
+def make(): () => String = () => "ahoj"
+
+@main def main(): Unit =
+    val answer: () => Int = () => 42
+    val a = answer()
+    val h = make()
+    val s = h()
+    print(a)
+    print(" ")
+    print(s)

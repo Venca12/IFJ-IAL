@@ -1,0 +1,6 @@
+// [CONTROL] straz musi byt typu Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    for i <- 1 to 3 if i do
+        print(i)

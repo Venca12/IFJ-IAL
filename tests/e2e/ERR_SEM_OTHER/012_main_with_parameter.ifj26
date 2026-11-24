@@ -1,0 +1,5 @@
+// vstupni funkce nesmi mit parametr (spec 2: chyba 5)
+import ifj26.*
+
+@main def main(a: Int): Unit =
+    print(a)

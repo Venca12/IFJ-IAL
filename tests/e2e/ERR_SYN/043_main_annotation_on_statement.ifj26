@@ -1,0 +1,5 @@
+// @main jen pred definici funkce
+import ifj26.*
+
+@main def main(): Unit =
+    @main print(1)

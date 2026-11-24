@@ -1,0 +1,5 @@
+// retezec konci escapovanou uvozovkou, takze je neukonceny
+import ifj26.*
+
+@main def main(): Unit =
+    print("abc\")

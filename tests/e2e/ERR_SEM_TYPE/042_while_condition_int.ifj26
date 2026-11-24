@@ -1,0 +1,7 @@
+// podminka cyklu musi byt typu Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    var i = 3
+    while i do
+        i = i - 1

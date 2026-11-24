@@ -1,0 +1,8 @@
+// [FUNEXP] hodnota Unit v aritmetice
+import ifj26.*
+
+def p(): Unit = print(1)
+
+@main def main(): Unit =
+    val x = 1 + p()
+    print(x)

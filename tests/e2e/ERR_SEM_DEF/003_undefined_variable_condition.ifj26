@@ -1,0 +1,8 @@
+// nedefinovana promenna v podmince
+import ifj26.*
+
+@main def main(): Unit =
+    if y < 1 then
+        print(1)
+    else
+        print(2)

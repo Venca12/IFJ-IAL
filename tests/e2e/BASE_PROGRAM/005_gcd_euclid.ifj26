@@ -1,0 +1,22 @@
+// Eukliduv algoritmus
+import ifj26.*
+
+def gcd(a: Int, b: Int): Int =
+    var x = a
+    var y = b
+    while y != 0 do
+        val q = x / y
+        val r = x - q * y
+        x = y
+        y = r
+    x
+
+@main def main(): Unit =
+    val a = gcd(48, 18)
+    val b = gcd(17, 5)
+    val c = gcd(100, 75)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)

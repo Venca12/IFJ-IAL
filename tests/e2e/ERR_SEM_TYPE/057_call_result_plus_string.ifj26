@@ -1,0 +1,7 @@
+// vysledek strLength je Int, Int + String
+import ifj26.*
+
+@main def main(): Unit =
+    val n = strLength("ab")
+    val x = n + "c"
+    print(x)

@@ -1,0 +1,7 @@
+// Unit v aritmetice
+import ifj26.*
+
+@main def main(): Unit =
+    val u = ()
+    val x = u + 1
+    print(x)

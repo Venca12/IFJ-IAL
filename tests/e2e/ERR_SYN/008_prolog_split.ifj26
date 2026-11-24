@@ -1,0 +1,6 @@
+// prolog na dvou radcich
+import
+ifj26.*
+
+@main def main(): Unit =
+    print(1)

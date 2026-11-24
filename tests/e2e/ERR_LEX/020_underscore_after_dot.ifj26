@@ -1,0 +1,6 @@
+// podtrzitko za desetinnou teckou
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1._5
+    print(x)

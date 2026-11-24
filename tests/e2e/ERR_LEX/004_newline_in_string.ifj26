@@ -1,0 +1,6 @@
+// skutecny konec radku uvnitr retezce (spec 1.1)
+import ifj26.*
+
+@main def main(): Unit =
+    print("ab
+    cd")

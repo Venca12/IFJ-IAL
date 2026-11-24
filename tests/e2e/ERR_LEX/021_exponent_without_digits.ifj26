@@ -1,0 +1,6 @@
+// exponent musi mit aspon jednu cislici
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 2e
+    print(x)

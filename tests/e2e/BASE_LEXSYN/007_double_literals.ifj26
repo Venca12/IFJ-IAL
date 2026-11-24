@@ -1,0 +1,30 @@
+// tvary desetinnych literalu, print vypisuje Double jako %a (spec 1.1, 4)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1.5
+    val b = .5
+    val c = 1e3
+    val d = 2.5E-1
+    val e = 1_000.5
+    val f = 3.0d
+    val g = 1e2D
+    val h = 5E+0
+    val i = 0.1
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)
+    print(" ")
+    print(f)
+    print(" ")
+    print(g)
+    print(" ")
+    print(h)
+    print(" ")
+    print(i)

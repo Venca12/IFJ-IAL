@@ -1,0 +1,14 @@
+// [LAMBDAS] bezna funkce jako hodnota
+import ifj26.*
+
+def square(x: Int): Int = x * x
+
+def twice(f: (Int) => Int, x: Int): Int = f(f(x))
+
+@main def main(): Unit =
+    val g: (Int) => Int = square
+    val a = g(7)
+    val b = twice(square, 3)
+    print(a)
+    print(" ")
+    print(b)

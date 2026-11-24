@@ -1,0 +1,10 @@
+// posledni vyraz bloku urcuje navratovou hodnotu
+import ifj26.*
+
+def f(): Int =
+    val a = 1
+    a * 2.5
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

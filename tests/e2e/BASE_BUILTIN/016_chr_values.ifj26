@@ -1,0 +1,14 @@
+// chr
+import ifj26.*
+
+@main def main(): Unit =
+    val a = chr(65)
+    val b = chr(97)
+    val c = chr(48)
+    val d = chr(126)
+    val e = chr(10)
+    print(a)
+    print(b)
+    print(c)
+    print(d)
+    print(e)

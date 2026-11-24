@@ -1,0 +1,9 @@
+// zapis do val z nadrazeneho bloku
+import ifj26.*
+
+@main def main(): Unit =
+    val total = 0
+    if total < 1 then
+        total = 5
+    else
+        print(total)

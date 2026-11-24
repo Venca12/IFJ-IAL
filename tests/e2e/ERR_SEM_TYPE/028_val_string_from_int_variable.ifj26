@@ -1,0 +1,7 @@
+// promenna typu Int do String
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 5
+    val y: String = x
+    print(y)

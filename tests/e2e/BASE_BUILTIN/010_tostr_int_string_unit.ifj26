@@ -1,0 +1,11 @@
+// toStr pro Int, String a Unit
+import ifj26.*
+
+@main def main(): Unit =
+    val a = toStr(42)
+    val m = -15
+    val b = toStr(m)
+    val c = toStr("abc")
+    val d = toStr(())
+    val e = a + b + c + d
+    print(e)

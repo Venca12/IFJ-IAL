@@ -1,0 +1,8 @@
+// podminka musi byt typu Boolean (spec 2.4)
+import ifj26.*
+
+@main def main(): Unit =
+    if 1 then
+        print(1)
+    else
+        print(2)

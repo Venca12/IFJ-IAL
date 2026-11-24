@@ -1,0 +1,8 @@
+// zapis do val retezce
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "a"
+    print(s)
+    s = "b"
+    print(s)

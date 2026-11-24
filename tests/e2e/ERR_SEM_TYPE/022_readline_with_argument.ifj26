@@ -1,0 +1,6 @@
+// readLine nema parametry
+import ifj26.*
+
+@main def main(): Unit =
+    val s = readLine("x")
+    print(s)

@@ -1,0 +1,7 @@
+// opakovana definice ve stejnem bloku (spec 2.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1
+    val x = 2
+    print(x)

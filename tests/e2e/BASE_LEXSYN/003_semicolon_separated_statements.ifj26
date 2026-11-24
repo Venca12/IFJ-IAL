@@ -1,0 +1,11 @@
+// vice prikazu na logickem radku oddelenych strednikem (spec 1.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1; val b = 2
+    var c = a + b; c = c * 10; print(c)
+    print(a); print(b)
+    if a < b then
+        print("x"); print("y")
+    else
+        print("z")

@@ -1,0 +1,21 @@
+// return z vnorene vetve
+import ifj26.*
+
+def classify(x: Int): String =
+    if x > 10 then
+        if x > 100 then
+            return "velke"
+        else
+            return "stredni"
+    else
+        return "male"
+
+@main def main(): Unit =
+    val a = classify(500)
+    val b = classify(50)
+    val c = classify(5)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)

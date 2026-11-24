@@ -1,0 +1,6 @@
+// inicializace nekompatibilni s uvedenym typem (spec 2.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val x: Int = "a"
+    print(x)

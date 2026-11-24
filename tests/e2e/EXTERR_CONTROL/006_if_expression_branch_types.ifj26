@@ -1,0 +1,7 @@
+// [CONTROL] typy vetvi if-vyrazu se musi shodovat
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    val x = if a > 0 then 1 else "a"
+    print(x)

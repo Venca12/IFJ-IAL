@@ -1,0 +1,7 @@
+// [BOOLTHEN] operandy && musi byt Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    val a = true
+    val c = a && 1
+    print(c)

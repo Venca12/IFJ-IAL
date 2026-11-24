@@ -1,0 +1,8 @@
+// celociselne deleni nulou: chyba interpretu 57 (spec 6)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 10
+    val b = 0
+    val c = a / b
+    print(c)

@@ -1,0 +1,27 @@
+// prevod do dvojkove soustavy
+import ifj26.*
+
+def toBinary(n: Int): String =
+    if n == 0 then
+        return "0"
+    else
+        ()
+    var x = n
+    var out = ""
+    while x > 0 do
+        val q = x / 2
+        val bit = x - q * 2
+        val b = toStr(bit)
+        out = b + out
+        x = q
+    out
+
+@main def main(): Unit =
+    val a = toBinary(13)
+    val b = toBinary(0)
+    val c = toBinary(255)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)

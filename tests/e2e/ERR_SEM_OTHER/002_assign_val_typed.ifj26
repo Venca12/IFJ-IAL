@@ -1,0 +1,6 @@
+// zapis do val s uvedenym typem
+import ifj26.*
+
+@main def main(): Unit =
+    val x: Int = 1
+    x = 2

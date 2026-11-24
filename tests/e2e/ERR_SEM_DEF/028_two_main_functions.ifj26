@@ -1,0 +1,8 @@
+// vice funkci s anotaci @main (spec 2)
+import ifj26.*
+
+@main def first(): Unit =
+    print(1)
+
+@main def second(): Unit =
+    print(2)

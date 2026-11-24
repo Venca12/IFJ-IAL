@@ -1,0 +1,7 @@
+// subStr na prazdnem retezci: start >= delka
+import ifj26.*
+
+@main def main(): Unit =
+    val e = ""
+    val r = subStr(e, 0, 0)
+    print(r)

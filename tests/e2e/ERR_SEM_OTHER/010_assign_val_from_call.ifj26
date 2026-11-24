@@ -1,0 +1,7 @@
+// zapis vysledku volani do val
+import ifj26.*
+
+@main def main(): Unit =
+    val n = strLength("abc")
+    n = strLength("ab")
+    print(n)

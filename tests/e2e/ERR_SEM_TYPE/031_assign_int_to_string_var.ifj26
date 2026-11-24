@@ -1,0 +1,6 @@
+// Int do promenne typu String
+import ifj26.*
+
+@main def main(): Unit =
+    var s = "a"
+    s = 2

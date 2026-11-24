@@ -1,0 +1,10 @@
+// promenne typu Unit (spec 1.3)
+import ifj26.*
+
+@main def main(): Unit =
+    val u = ()
+    var v: Unit = ()
+    v = u
+    print(v)
+    val r = print("x")
+    print(r)

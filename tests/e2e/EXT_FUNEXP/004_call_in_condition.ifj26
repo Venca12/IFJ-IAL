@@ -1,0 +1,15 @@
+// [FUNEXP] volani v podmince if a while
+import ifj26.*
+
+def twice(x: Int): Int = x * 2
+
+@main def main(): Unit =
+    val s = "abcdef"
+    if strLength(s) > 3 then
+        print("dlouhy")
+    else
+        print("kratky")
+    var i = 0
+    while twice(i) < 10 do
+        i = i + 1
+    print(i)

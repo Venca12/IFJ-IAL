@@ -1,0 +1,6 @@
+// zpetne lomitko mimo retezec
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 4 \ 2
+    print(x)

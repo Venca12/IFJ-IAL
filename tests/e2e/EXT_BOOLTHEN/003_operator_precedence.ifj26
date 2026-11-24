@@ -1,0 +1,18 @@
+// [BOOLTHEN] priorita: ! nad nasobenim, && pod relacemi, || nejniz (spec 5.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = true || false && false
+    val b = !false && false
+    val c = 1 < 2 && 3 > 4 || 5 == 5
+    val d = !(1 < 2)
+    val e = 1 + 1 == 2 && 2 * 2 == 4
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

@@ -1,0 +1,8 @@
+// klicove slovo jako jmeno funkce
+import ifj26.*
+
+def val(): Unit =
+    print(1)
+
+@main def main(): Unit =
+    print(1)

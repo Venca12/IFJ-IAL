@@ -1,0 +1,20 @@
+// [CONTROL] if-vyraz s else if jako telo funkce
+import ifj26.*
+
+def grade(p: Int): String = if p >= 90 then "A" else if p >= 75 then "B" else "C"
+
+def abs(x: Int): Int = if x < 0 then -x else x
+
+@main def main(): Unit =
+    val a = grade(95)
+    val b = grade(80)
+    val c = grade(10)
+    val m = -4
+    val d = abs(m)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)

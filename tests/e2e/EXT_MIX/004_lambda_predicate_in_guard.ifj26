@@ -1,0 +1,8 @@
+// [CONTROL+LAMBDAS+BOOLTHEN] lambda ve strazi
+import ifj26.*
+
+@main def main(): Unit =
+    val even = (n: Int) => n - n / 2 * 2 == 0
+    for i <- 1 to 10 if even(i) do
+        print(i)
+        print(" ")

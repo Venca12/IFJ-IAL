@@ -1,0 +1,6 @@
+// ord(value: String, index: Int)
+import ifj26.*
+
+@main def main(): Unit =
+    val n = ord(1, 0)
+    print(n)

@@ -1,0 +1,11 @@
+// promenna z vetve if neni videt za if (spec 2.4)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    if a > 0 then
+        val inner = 5
+        print(inner)
+    else
+        print(0)
+    print(inner)

@@ -1,0 +1,19 @@
+// strLength
+import ifj26.*
+
+@main def main(): Unit =
+    val a = strLength("")
+    val b = strLength("a")
+    val c = strLength("hello")
+    val d = strLength("a\tb")
+    val s = "x y"
+    val e = strLength(s)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

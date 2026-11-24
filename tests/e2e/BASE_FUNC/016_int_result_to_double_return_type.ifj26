@@ -1,0 +1,17 @@
+// navratova hodnota Int ve funkci typu Double
+import ifj26.*
+
+def one(): Double = 1
+def three(): Double =
+    return 3
+
+@main def main(): Unit =
+    val r = one()
+    val q = r / 4
+    val t = three()
+    val u = t / 2
+    print(r)
+    print(" ")
+    print(q)
+    print(" ")
+    print(u)

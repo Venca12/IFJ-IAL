@@ -1,0 +1,17 @@
+// [BOOLTHEN] porovnani pravdivostnich hodnot
+import ifj26.*
+
+@main def main(): Unit =
+    val a = true
+    val b = 1 > 2
+    if a == b then
+        print("stejne")
+    else
+        print("ruzne")
+    if a != b then
+        print(" ruzne")
+    else
+        print(" stejne")
+    val c = a == true
+    print(" ")
+    print(c)

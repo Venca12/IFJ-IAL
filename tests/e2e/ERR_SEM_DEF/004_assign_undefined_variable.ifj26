@@ -1,0 +1,5 @@
+// prirazeni do nedefinovane promenne
+import ifj26.*
+
+@main def main(): Unit =
+    z = 5

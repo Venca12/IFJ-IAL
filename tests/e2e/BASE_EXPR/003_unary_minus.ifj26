@@ -1,0 +1,22 @@
+// unarni minus
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 5
+    val b = -a
+    val c = -a * 2
+    val d = 3 - -2
+    val e = -(a + 1)
+    val f = 2 * -a
+    val g = -2.5
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)
+    print(" ")
+    print(f)
+    print(" ")
+    print(g)

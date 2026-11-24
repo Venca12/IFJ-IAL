@@ -1,0 +1,9 @@
+// anotace @main na samostatnem radku, vstupni funkce s libovolnym jmenem
+import ifj26.*
+
+def helper(): String = "pomocna"
+
+@main
+def start(): Unit =
+    val s = helper()
+    print(s)

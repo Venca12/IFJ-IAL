@@ -1,0 +1,16 @@
+// [BOOLTHEN] Boolean jako parametr a navratovy typ
+import ifj26.*
+
+def isEven(n: Int): Boolean = n - n / 2 * 2 == 0
+
+def both(a: Boolean, b: Boolean): Boolean = a && b
+
+@main def main(): Unit =
+    val e = isEven(4)
+    val o = isEven(7)
+    val r = both(e, o)
+    print(e)
+    print(" ")
+    print(o)
+    print(" ")
+    print(r)

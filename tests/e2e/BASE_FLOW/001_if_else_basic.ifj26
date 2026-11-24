@@ -1,0 +1,13 @@
+// podmineny prikaz
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 4
+    if a > 3 then
+        print("vetsi")
+    else
+        print("mensi")
+    if a > 10 then
+        print("!")
+    else
+        print("?")

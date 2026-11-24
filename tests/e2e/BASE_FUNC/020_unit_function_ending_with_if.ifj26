@@ -1,0 +1,15 @@
+// if na konci tela funkce typu Unit
+import ifj26.*
+
+def report(x: Int): Unit =
+    if x > 0 then
+        print("kladne")
+    else
+        val y = x * 2
+        y
+
+@main def main(): Unit =
+    report(3)
+    val m = -4
+    val r = report(m)
+    print(r)

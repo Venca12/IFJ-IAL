@@ -1,0 +1,19 @@
+// [FUNEXP] operandy i argumenty se vyhodnocuji zleva doprava
+import ifj26.*
+
+def a(): Int =
+    print("a")
+    1
+
+def b(): Int =
+    print("b")
+    2
+
+def pair(x: Int, y: Int): Int = x * 10 + y
+
+@main def main(): Unit =
+    val r = a() * 10 + b()
+    print(r)
+    print(" ")
+    val q = pair(b(), a())
+    print(q)

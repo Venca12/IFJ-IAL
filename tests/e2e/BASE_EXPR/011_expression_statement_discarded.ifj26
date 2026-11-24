@@ -1,0 +1,10 @@
+// samostatne stojici vyraz je prikaz, hodnota se zahodi (spec 2.1)
+import ifj26.*
+
+@main def main(): Unit =
+    var x = 1
+    x + 1
+    (x * 2)
+    "retezec"
+    ()
+    print(x)

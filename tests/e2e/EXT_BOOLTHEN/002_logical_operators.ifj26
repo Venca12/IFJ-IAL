@@ -1,0 +1,17 @@
+// [BOOLTHEN] operatory &&, || a !
+import ifj26.*
+
+@main def main(): Unit =
+    val t = true
+    val f = false
+    val a = t && f
+    val b = t || f
+    val c = !t
+    val d = !f && t
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)

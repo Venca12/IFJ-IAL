@@ -1,0 +1,8 @@
+// konkatenace retezcu
+import ifj26.*
+
+@main def main(): Unit =
+    val a = "Hello"
+    val b = a + ", " + "IFJ" + "26"
+    val c = "" + b + ""
+    print(c)

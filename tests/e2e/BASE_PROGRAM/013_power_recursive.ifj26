@@ -1,0 +1,17 @@
+// mocnina rekurzi
+import ifj26.*
+
+def powRec(b: Int, e: Int): Int =
+    if e == 0 then
+        return 1
+    else
+        val e1 = e - 1
+        val sub = powRec(b, e1)
+        return b * sub
+
+@main def main(): Unit =
+    val a = powRec(2, 10)
+    val b = powRec(3, 4)
+    print(a)
+    print(" ")
+    print(b)

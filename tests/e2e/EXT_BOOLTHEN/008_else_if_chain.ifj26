@@ -1,0 +1,23 @@
+// [BOOLTHEN] vetve else if
+import ifj26.*
+
+def describe(x: Int): Unit =
+    if x < 0 then
+        print("zaporne")
+    else if x == 0 then
+        print("nula")
+    else
+        print("kladne")
+
+@main def main(): Unit =
+    val m = -5
+    describe(m)
+    print(" ")
+    describe(0)
+    print(" ")
+    describe(5)
+    val y = 2
+    if y == 1 then
+        print(" a")
+    else if y == 2 then
+        print(" b")

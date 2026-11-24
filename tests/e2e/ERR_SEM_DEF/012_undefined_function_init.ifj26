@@ -1,0 +1,6 @@
+// volani nedefinovane funkce v inicializaci
+import ifj26.*
+
+@main def main(): Unit =
+    val x = compute(2)
+    print(x)

@@ -1,0 +1,16 @@
+// toInt osekne desetinnou cast, argument Int se rozsiri
+import ifj26.*
+
+@main def main(): Unit =
+    val a = toInt(2.9)
+    val m = -2.9
+    val b = toInt(m)
+    val c = toInt(0.5)
+    val d = toInt(7)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)

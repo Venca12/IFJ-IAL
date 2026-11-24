@@ -1,0 +1,6 @@
+// chr mimo 0..127: chyba instrukce INT2CHAR (58)
+import ifj26.*
+
+@main def main(): Unit =
+    val c = chr(128)
+    print(c)

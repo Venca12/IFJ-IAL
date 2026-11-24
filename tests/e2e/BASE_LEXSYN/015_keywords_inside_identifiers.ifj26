@@ -1,0 +1,27 @@
+// klicove slovo jako cast identifikatoru
+import ifj26.*
+
+@main def main(): Unit =
+    val iff = 1
+    val thenx = 2
+    val doit = 3
+    val returned = 4
+    val values = 5
+    val Integer = 6
+    val whileLoop = 7
+    val define = 8
+    print(iff)
+    print(" ")
+    print(thenx)
+    print(" ")
+    print(doit)
+    print(" ")
+    print(returned)
+    print(" ")
+    print(values)
+    print(" ")
+    print(Integer)
+    print(" ")
+    print(whileLoop)
+    print(" ")
+    print(define)

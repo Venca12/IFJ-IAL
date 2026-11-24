@@ -1,0 +1,10 @@
+// [LAMBDAS] predana funkce ma jinou signaturu
+import ifj26.*
+
+def applyTo(f: (Int) => Int, x: Int): Int = f(x)
+
+def len(t: String): Int = strLength(t)
+
+@main def main(): Unit =
+    val r = applyTo(len, 1)
+    print(r)

@@ -1,0 +1,6 @@
+// toInt ma jeden parametr
+import ifj26.*
+
+@main def main(): Unit =
+    val n = toInt(1.5, 2.5)
+    print(n)

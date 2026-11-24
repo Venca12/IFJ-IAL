@@ -1,0 +1,7 @@
+// neukonceny viceradkovy retezec
+import ifj26.*
+
+@main def main(): Unit =
+    val s = """abc
+    def
+    print(s)

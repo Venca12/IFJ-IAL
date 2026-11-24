@@ -1,0 +1,5 @@
+// chybi funkce s anotaci @main (spec 2)
+import ifj26.*
+
+def run(): Unit =
+    print(1)

@@ -1,0 +1,21 @@
+// identifikatory, na velikosti pismen zalezi
+import ifj26.*
+
+@main def main(): Unit =
+    val value = 1
+    val Value = 2
+    val VALUE = 3
+    val _tmp = 4
+    val x_1 = 5
+    val camelCase2 = 6
+    print(value)
+    print(" ")
+    print(Value)
+    print(" ")
+    print(VALUE)
+    print(" ")
+    print(_tmp)
+    print(" ")
+    print(x_1)
+    print(" ")
+    print(camelCase2)

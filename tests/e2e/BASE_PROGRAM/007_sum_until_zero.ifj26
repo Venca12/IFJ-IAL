@@ -1,0 +1,10 @@
+// soucet vstupu do nuly
+import ifj26.*
+
+@main def main(): Unit =
+    var sum = 0
+    var x = readInt()
+    while x != 0 do
+        sum = sum + x
+        x = readInt()
+    print(sum)

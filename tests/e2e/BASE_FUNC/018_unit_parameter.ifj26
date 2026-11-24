@@ -1,0 +1,12 @@
+// parametr typu Unit (spec 1.3)
+import ifj26.*
+
+def show(u: Unit): Unit =
+    print(u)
+
+def make(): Unit = ()
+
+@main def main(): Unit =
+    show(())
+    val v = make()
+    show(v)
