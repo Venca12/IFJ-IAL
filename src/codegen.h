@@ -17,19 +17,29 @@
  * @brief Entry point to code generator.
  * @param tree Program node of AST
  * @param table Global symbol table (containing function names)
+ * @return Error value or 0
  */
-void gen_start(const AstNode* tree, Symtable* table);
+int gen_start(const AstNode* tree, Symtable* table);
 
-void gen_loop_over_program(const AstNode* tree, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive);
+/**
+ * @brief Iterates over all functions definitions in program node, calls functions to generate code
+ * @param program AST_PROGRAM node containing list of defined functions
+ * @param tableList Linked list of symbol tables
+ * @param continueCounter Global counter of continue labels generated
+ * @param tempFrameActive Whether or not to save temporary frame that has been used prior to function call
+ * @return Error value or 0
+ */
+int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive);
 
 /**
  * @brief Generates function label and prepares local variables (parameters).
  * @param func Function definition node
  * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
+ * @return Error value or 0
  */
-void gen_function_header(const AstNode* func, bool tempFrameActive);
+int gen_function_header(const AstNode* func, bool tempFrameActive);
 
-void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter);
+int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter);
 
 /**
  * @brief Generates function call code. Evaluates possible expressions in parameters, before passing them on stack. Expects
@@ -38,8 +48,9 @@ void gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFram
  * @param tableList Linked list of all active symbol tables - contains global table at the end
  * @param continueCounter Global counter of how many CONTINUE labels have been generated
  * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
+ * @return Error value or 0
  */
-void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for returning from function, cleans local frame, possibly restores previous temporary frame.
@@ -47,16 +58,44 @@ void gen_function_call(const AstNode* call, LinkedList* tableList, size_t* conti
  */
 void gen_function_end(bool tempFrameActive);
 
-void gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter);
+int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
-void gen_eval_expr(const AstNode* expr);
+/**
+ * @brief Generates code to define a local variable
+ * @param varDef AST_VAR_DEF node
+ * @param tableList Linked list of all active symbol tables - contains global table at the end
+ * @param continueCounter Counts "continue" labels generated
+ * @return
+ */
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t* continueCounter);
+
+int gen_assign(const AstNode* assign, LinkedList* tableList, size_t* continueCounter);
+
+int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter);
+
+int gen_eval_expr(const AstNode* expr);
+
+int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
+
+int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* type);
+
+/**
+ * @brief Tries to find in which indentation was a variable defined
+ * @param name Variable name to find
+ * @param tableList List of currently active symbol tables
+ * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
+ * @return 0 if found, -1 if not found or error code
+ */
+int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter);
+
 
 /**
  * @brief Changes certain characters to IFJcode compatible escape sequences.
  * @param lit String to base output on.
+ * @param error Stores possible error return code here
  * @return New dynamic string with modified characters, NULL if passed string was empty. Up to caller to free it.
  */
-char* gen_string_lit(const char* lit);
+char* gen_string_lit(const char* lit, int* error);
 
 void gen_builtin_funcs(size_t* continueCounter, bool tempFrameActive);
 
@@ -119,8 +158,9 @@ void gen_substr(size_t* continueCounter, bool tempFrameActive);
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
  * @param type Which variable type to read. Supported are int, string, float and bool
  * @param defaultValue Value to return if read fails. Has to correspond to selected type.
+ * @param name Function label name to jump to on call
  */
-void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue);
+void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue, const char* name);
 
 /**
  * @brief Generates code for readInt() built-in function. Exits with error 5 if readInt() has been called with
