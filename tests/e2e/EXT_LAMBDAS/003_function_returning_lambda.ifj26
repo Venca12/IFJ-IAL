@@ -1,0 +1,16 @@
+// [LAMBDAS] funkce vracejici funkci
+import ifj26.*
+
+def makeAdder(): (Int) => Int =
+    return (v: Int) => v + 100
+
+def makeGreeter(): (String) => String = (name: String) => "Ahoj " + name
+
+@main def main(): Unit =
+    val add = makeAdder()
+    val r = add(1)
+    val greet = makeGreeter()
+    val s = greet("IFJ")
+    print(r)
+    print(" ")
+    print(s)

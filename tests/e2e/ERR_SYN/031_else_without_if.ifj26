@@ -1,0 +1,7 @@
+// else bez if
+import ifj26.*
+
+@main def main(): Unit =
+    print(1)
+    else
+        print(2)

@@ -1,0 +1,7 @@
+// volani nedefinovane funkce na prave strane prirazeni
+import ifj26.*
+
+@main def main(): Unit =
+    var x = 0
+    x = calc(1)
+    print(x)

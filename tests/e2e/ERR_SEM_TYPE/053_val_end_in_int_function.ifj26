@@ -1,0 +1,9 @@
+// blok zakonceny definici promenne ma vysledek ()
+import ifj26.*
+
+def f(): Int =
+    val a = 1
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

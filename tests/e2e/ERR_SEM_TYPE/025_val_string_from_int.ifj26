@@ -1,0 +1,6 @@
+// inicializace nekompatibilni s typem
+import ifj26.*
+
+@main def main(): Unit =
+    val s: String = 1
+    print(s)

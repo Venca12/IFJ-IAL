@@ -1,0 +1,13 @@
+// viceradkovy retezec obsahuje doslova vse vcetne odsazeni, escape se nevyhodnocuji
+import ifj26.*
+
+@main def main(): Unit =
+    val s = """prvni radek
+  druhy "radek" \n \t bez escape"""
+    print(s)
+    print("|")
+    val t = """a
+
+b"""
+    print(t)
+    print("|")

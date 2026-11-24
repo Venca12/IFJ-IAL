@@ -1,0 +1,14 @@
+// rekurzivni faktorial
+import ifj26.*
+
+def fact(n: Int): Int =
+    if n < 2 then
+        return 1
+    else
+        val m = n - 1
+        val sub = fact(m)
+        return n * sub
+
+@main def main(): Unit =
+    val r = fact(10)
+    print(r)

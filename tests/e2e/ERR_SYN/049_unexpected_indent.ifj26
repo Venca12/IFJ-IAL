@@ -1,0 +1,6 @@
+// odsazeni bez otevreneho bloku
+import ifj26.*
+
+@main def main(): Unit =
+    print(1)
+        print(2)

@@ -1,0 +1,6 @@
+// print vraci Unit
+import ifj26.*
+
+@main def main(): Unit =
+    val x: Int = print(1)
+    print(x)

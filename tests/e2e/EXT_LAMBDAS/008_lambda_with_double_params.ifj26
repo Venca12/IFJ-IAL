@@ -1,0 +1,10 @@
+// [LAMBDAS] argumenty Int pro parametry Double
+import ifj26.*
+
+@main def main(): Unit =
+    val avg = (a: Double, b: Double) => (a + b) / 2
+    val r = avg(1, 2)
+    val s = avg(0.5, 4)
+    print(r)
+    print(" ")
+    print(s)

@@ -1,0 +1,11 @@
+// definice v tele cyklu se provede v kazde iteraci
+import ifj26.*
+
+@main def main(): Unit =
+    var i = 0
+    while i < 3 do
+        val sq = i * i
+        var tmp = sq + 1
+        tmp = tmp * 2
+        print(tmp)
+        i = i + 1

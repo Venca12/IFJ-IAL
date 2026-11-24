@@ -1,0 +1,6 @@
+// prolog prave jednou
+import ifj26.*
+import ifj26.*
+
+@main def main(): Unit =
+    print(1)

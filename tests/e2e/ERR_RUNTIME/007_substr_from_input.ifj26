@@ -1,0 +1,9 @@
+// subStr s mezemi ze vstupu: end > delka
+import ifj26.*
+
+@main def main(): Unit =
+    val s = readLine()
+    val a = readInt()
+    val b = readInt()
+    val r = subStr(s, a, b)
+    print(r)

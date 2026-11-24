@@ -1,0 +1,5 @@
+// anotace @main dvakrat
+import ifj26.*
+
+@main @main def main(): Unit =
+    print(1)

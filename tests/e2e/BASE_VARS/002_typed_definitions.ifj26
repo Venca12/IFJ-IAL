@@ -1,0 +1,19 @@
+// definice s uvedenym typem vcetne Unit
+import ifj26.*
+
+@main def main(): Unit =
+    val i: Int = 3
+    val d: Double = 2.5
+    val s: String = "txt"
+    val u: Unit = ()
+    var j: Int = 4
+    j = j + i
+    print(i)
+    print(" ")
+    print(d)
+    print(" ")
+    print(s)
+    print(" ")
+    print(u)
+    print(" ")
+    print(j)

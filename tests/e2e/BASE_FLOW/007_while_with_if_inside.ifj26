@@ -1,0 +1,17 @@
+// podminka v tele cyklu
+import ifj26.*
+
+@main def main(): Unit =
+    var i = 1
+    var evens = 0
+    var odds = 0
+    while i <= 10 do
+        val half = i / 2
+        if half * 2 == i then
+            evens = evens + i
+        else
+            odds = odds + i
+        i = i + 1
+    print(evens)
+    print(" ")
+    print(odds)

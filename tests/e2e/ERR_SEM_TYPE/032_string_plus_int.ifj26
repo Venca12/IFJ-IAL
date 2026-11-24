@@ -1,0 +1,6 @@
+// konkatenace jen dvou retezcu, toStr je nutne (spec 3)
+import ifj26.*
+
+@main def main(): Unit =
+    val x = "a" + 1
+    print(x)

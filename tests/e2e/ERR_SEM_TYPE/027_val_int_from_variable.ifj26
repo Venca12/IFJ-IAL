@@ -1,0 +1,7 @@
+// promenna typu Double do Int
+import ifj26.*
+
+@main def main(): Unit =
+    val d = 2.5
+    val i: Int = d
+    print(i)

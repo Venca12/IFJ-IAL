@@ -1,0 +1,11 @@
+// redefinice ve stejnem bloku vetve
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    if a > 0 then
+        val y = 1
+        val y = 2
+        print(y)
+    else
+        print(0)

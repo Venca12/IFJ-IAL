@@ -1,0 +1,12 @@
+// prekryti promenne v tele cyklu
+import ifj26.*
+
+@main def main(): Unit =
+    var i = 0
+    val x = 10
+    while i < 2 do
+        val x = i * 100
+        print(x)
+        print(" ")
+        i = i + 1
+    print(x)

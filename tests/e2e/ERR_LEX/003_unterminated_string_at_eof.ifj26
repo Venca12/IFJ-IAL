@@ -1,0 +1,5 @@
+// neukonceny retezec na konci souboru bez LF
+import ifj26.*
+
+@main def main(): Unit =
+    print("abc

@@ -1,0 +1,9 @@
+// print retezce a hodnoty ()
+import ifj26.*
+
+@main def main(): Unit =
+    print("text")
+    print("")
+    print(())
+    val u = ()
+    print(u)

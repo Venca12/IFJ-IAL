@@ -1,0 +1,14 @@
+// kazdy blok muze mit jinou siru odsazeni
+import ifj26.*
+
+def f(x: Int): Int =
+  if x > 0 then
+          return 1
+  else
+   return 2
+
+@main def main(): Unit =
+ val a = f(1)
+ val b = f(0)
+ print(a)
+ print(b)

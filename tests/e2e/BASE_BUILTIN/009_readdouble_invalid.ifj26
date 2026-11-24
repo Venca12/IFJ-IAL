@@ -1,0 +1,15 @@
+// readDouble vraci 0.0 pri chybnem formatu a EOF
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readDouble()
+    val b = readDouble()
+    val c = readDouble()
+    val d = readDouble()
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)

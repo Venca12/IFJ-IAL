@@ -1,0 +1,6 @@
+// vnoreny komentar: vnitrni */ ukonci jen vnitrni uroven
+import ifj26.*
+
+@main def main(): Unit =
+    /* vnejsi /* vnitrni */ vnejsi pokracuje
+    print(1)

@@ -1,0 +1,10 @@
+// [CONTROL] vysledek if-vyrazu je Double i z vetve s Int
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    val v = if a > 0 then 1 else 2.5
+    val w = if a < 0 then 1 else 2.5
+    print(v)
+    print(" ")
+    print(w)

@@ -1,0 +1,9 @@
+// navratova hodnota nekompatibilni s typem (spec 2.3)
+import ifj26.*
+
+def f(): Int =
+    return "a"
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

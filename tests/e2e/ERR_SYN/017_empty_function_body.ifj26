@@ -1,0 +1,7 @@
+// blok nemuze byt prazdny
+import ifj26.*
+
+def f(): Unit =
+
+@main def main(): Unit =
+    f()

@@ -1,0 +1,9 @@
+// return s dvema hodnotami
+import ifj26.*
+
+def f(): Int =
+    return 1, 2
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

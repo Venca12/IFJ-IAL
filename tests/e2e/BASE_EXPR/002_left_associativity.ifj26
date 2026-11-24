@@ -1,0 +1,18 @@
+// leva asociativita
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 10 - 4 - 3
+    val b = 100 / 10 / 5
+    val c = 2 * 3 / 4
+    val d = 8 / 2 * 3
+    val e = 1 - 2 + 3
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

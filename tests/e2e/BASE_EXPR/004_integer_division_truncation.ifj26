@@ -1,0 +1,24 @@
+// celociselne deleni zaokrouhluje k nule (spec 3)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 7 / 2
+    val b = -7 / 2
+    val c = 7 / -2
+    val d = -7 / -2
+    val e = 1 / 2
+    val f = -1 / 2
+    val g = -8 / 3
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)
+    print(" ")
+    print(f)
+    print(" ")
+    print(g)

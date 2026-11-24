@@ -1,0 +1,6 @@
+// zapis do nemodifikovatelne promenne (spec 2.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1
+    x = 2

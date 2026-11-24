@@ -1,0 +1,14 @@
+// aritmeticke vyrazy na obou stranach relace
+import ifj26.*
+
+@main def main(): Unit =
+    val n = 50
+    var i = 1
+    while i * i <= n do
+        i = i + 1
+    val r = i - 1
+    print(r)
+    if n - 49 == 1 then
+        print("!")
+    else
+        print("?")

@@ -1,0 +1,5 @@
+// funkce main bez anotace @main nestaci
+import ifj26.*
+
+def main(): Unit =
+    print(1)

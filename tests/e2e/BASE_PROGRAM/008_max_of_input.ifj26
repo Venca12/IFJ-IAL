@@ -1,0 +1,15 @@
+// maximum ze vstupu
+import ifj26.*
+
+@main def main(): Unit =
+    val n = readInt()
+    var best = readInt()
+    var i = 1
+    while i < n do
+        val x = readInt()
+        if x > best then
+            best = x
+        else
+            ()
+        i = i + 1
+    print(best)

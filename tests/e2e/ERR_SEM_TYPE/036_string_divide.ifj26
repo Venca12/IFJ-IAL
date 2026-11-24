@@ -1,0 +1,6 @@
+// / nad retezcem
+import ifj26.*
+
+@main def main(): Unit =
+    val x = "ab" / 2
+    print(x)

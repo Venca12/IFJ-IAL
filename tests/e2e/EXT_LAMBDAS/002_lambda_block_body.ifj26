@@ -1,0 +1,9 @@
+// [LAMBDAS] lambda s blokem jako telem
+import ifj26.*
+
+@main def main(): Unit =
+    val f = (a: Int) =>
+        val b = a * 2
+        b + 1
+    val r = f(5)
+    print(r)

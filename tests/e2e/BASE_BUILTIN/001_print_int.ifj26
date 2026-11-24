@@ -1,0 +1,10 @@
+// print celeho cisla
+import ifj26.*
+
+@main def main(): Unit =
+    val m = -7
+    print(42)
+    print(" ")
+    print(0)
+    print(" ")
+    print(m)

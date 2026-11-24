@@ -1,0 +1,13 @@
+// [BOOLTHEN] zkratove vyhodnoceni, jinak deleni nulou
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 0
+    if x != 0 && 10 / x > 1 then
+        print("deleno")
+    else
+        print("bezpecne")
+    if x == 0 || 10 / x > 1 then
+        print(" ok")
+    else
+        print(" spatne")

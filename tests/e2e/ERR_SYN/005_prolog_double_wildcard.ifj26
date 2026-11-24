@@ -1,0 +1,5 @@
+// prolog musi mit presne tvar import ifj26.*
+import ifj26.*.*
+
+@main def main(): Unit =
+    print(1)

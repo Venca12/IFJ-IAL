@@ -1,0 +1,11 @@
+// parametr jine funkce
+import ifj26.*
+
+def f(a: Int): Unit =
+    g()
+
+def g(): Unit =
+    print(a)
+
+@main def main(): Unit =
+    f(1)

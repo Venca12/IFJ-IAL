@@ -1,0 +1,8 @@
+// dva parametry se stejnym jmenem
+import ifj26.*
+
+def f(a: Int, a: Int): Unit =
+    print(a)
+
+@main def main(): Unit =
+    f(1, 2)

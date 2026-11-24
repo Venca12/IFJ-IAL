@@ -1,0 +1,5 @@
+// znak @ se mimo @main nepouziva
+import ifj26.*
+
+@mian def main(): Unit =
+    print(1)

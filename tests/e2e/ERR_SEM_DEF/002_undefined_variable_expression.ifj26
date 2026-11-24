@@ -1,0 +1,7 @@
+// nedefinovana promenna ve vyrazu
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    val b = a + c
+    print(b)

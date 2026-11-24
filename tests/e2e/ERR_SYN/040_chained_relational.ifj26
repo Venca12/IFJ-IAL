@@ -1,0 +1,9 @@
+// retezeni relacnich operatoru neni povoleno (spec 3)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    if a < 2 < 3 then
+        print(1)
+    else
+        print(2)

@@ -1,0 +1,16 @@
+// prirazeni Int do promenne typu Double
+import ifj26.*
+
+@main def main(): Unit =
+    var d = 0.5
+    d = 3
+    val t = toStr(d)
+    val n = 7
+    var w = 0.0
+    w = n
+    val h = w / 2
+    print(d)
+    print(" ")
+    print(t)
+    print(" ")
+    print(h)

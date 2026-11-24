@@ -1,0 +1,17 @@
+// retez podminek vnorenych do else
+import ifj26.*
+
+@main def main(): Unit =
+    var p = 100
+    while p > 0 do
+        if p >= 90 then
+            print("A")
+        else
+            if p >= 75 then
+                print("B")
+            else
+                if p >= 50 then
+                    print("C")
+                else
+                    print("F")
+        p = p - 15

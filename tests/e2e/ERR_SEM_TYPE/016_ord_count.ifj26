@@ -1,0 +1,6 @@
+// ord ma dva parametry
+import ifj26.*
+
+@main def main(): Unit =
+    val n = ord("a")
+    print(n)

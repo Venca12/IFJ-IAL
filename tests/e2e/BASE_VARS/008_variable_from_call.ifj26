@@ -1,0 +1,10 @@
+// typ odvozeny z navratoveho typu funkce
+import ifj26.*
+
+@main def main(): Unit =
+    val n = strLength("abcd")
+    val k: Int = strLength("xy")
+    val s = toStr(n)
+    val t = s + "!"
+    print(t)
+    print(k)
