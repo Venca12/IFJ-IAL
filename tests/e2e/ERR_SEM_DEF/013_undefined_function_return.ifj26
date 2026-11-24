@@ -1,0 +1,9 @@
+// volani nedefinovane funkce v return
+import ifj26.*
+
+def f(): Int =
+    return g()
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

@@ -1,0 +1,7 @@
+// neukonceny blokovy komentar
+import ifj26.*
+
+@main def main(): Unit =
+    print(1)
+    /* komentar bez konce
+    print(2)

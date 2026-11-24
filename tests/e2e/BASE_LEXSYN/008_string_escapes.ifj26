@@ -1,0 +1,9 @@
+// escape sekvence \t \n \\ \"
+import ifj26.*
+
+@main def main(): Unit =
+    print("tab:\t|")
+    print("\n")
+    print("zpetne lomitko: \\ uvozovky: \"x\"")
+    print("\n")
+    print("dva\nradky\n")

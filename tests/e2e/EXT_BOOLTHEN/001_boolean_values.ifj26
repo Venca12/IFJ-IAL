@@ -1,0 +1,16 @@
+// [BOOLTHEN] typ Boolean, literaly, print a toStr
+import ifj26.*
+
+@main def main(): Unit =
+    val t = true
+    val f: Boolean = false
+    val s = toStr(f)
+    var b = t
+    b = f
+    print(t)
+    print(" ")
+    print(f)
+    print(" ")
+    print(s)
+    print(" ")
+    print(b)

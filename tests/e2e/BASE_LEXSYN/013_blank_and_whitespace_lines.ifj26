@@ -1,0 +1,17 @@
+// prazdne radky a radky jen s mezerami nemeni odsazeni (spec 1.2)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+
+        
+    val b = 2
+  
+    if a < b then
+
+        print(a)
+ 
+    else
+        print(b)
+   
+    print("|")

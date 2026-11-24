@@ -1,0 +1,7 @@
+// desetinne deleni nulou se chova jako instrukce DIV: chyba 57 (spec 3)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readDouble()
+    val c = 1.5 / a
+    print(c)

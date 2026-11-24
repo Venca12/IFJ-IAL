@@ -1,0 +1,14 @@
+// print desetinneho cisla ve formatu %a (spec 4, WRITE)
+import ifj26.*
+
+@main def main(): Unit =
+    val m = -2.5
+    print(1.5)
+    print(" ")
+    print(0.1)
+    print(" ")
+    print(100.0)
+    print(" ")
+    print(m)
+    print(" ")
+    print(0.0)

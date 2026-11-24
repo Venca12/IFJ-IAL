@@ -1,0 +1,10 @@
+// navrat odsazeni na uroven, ktera neexistuje
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1
+    if x > 0 then
+            print(1)
+        print(2)
+    else
+        print(3)

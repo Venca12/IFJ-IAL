@@ -1,0 +1,12 @@
+// volani jako samostatny prikaz, vysledek se zahodi
+import ifj26.*
+
+def noisy(x: Int): Int =
+    print("volano ")
+    x * 2
+
+@main def main(): Unit =
+    strLength("abc")
+    noisy(1)
+    toStr(5)
+    print("konec")

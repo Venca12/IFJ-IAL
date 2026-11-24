@@ -1,0 +1,8 @@
+// za hlavickou funkce chybi =
+import ifj26.*
+
+def f(): Unit
+    print(1)
+
+@main def main(): Unit =
+    f()

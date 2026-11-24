@@ -1,0 +1,15 @@
+// [BOOLTHEN] podminkou je promenna typu Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    var running = true
+    var i = 0
+    while running do
+        i = i + 1
+        running = i < 3
+    print(i)
+    val done = i == 3
+    if done then
+        print(" hotovo")
+    else
+        print(" nehotovo")

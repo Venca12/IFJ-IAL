@@ -1,0 +1,5 @@
+// klicove slovo jako identifikator
+import ifj26.*
+
+@main def main(): Unit =
+    val while = 1

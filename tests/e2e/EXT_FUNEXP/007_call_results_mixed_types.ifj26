@@ -1,0 +1,13 @@
+// [FUNEXP] vysledky volani v aritmetice Int/Double
+import ifj26.*
+
+def half(x: Double): Double = x / 2
+
+@main def main(): Unit =
+    val d = toInt(2.7) + 0.5
+    val s = toStr(1.5 * 2) + "!"
+    print(d)
+    print(" ")
+    print(s)
+    print(" ")
+    print(half(3) + 1)

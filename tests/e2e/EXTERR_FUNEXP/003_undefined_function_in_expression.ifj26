@@ -1,0 +1,6 @@
+// [FUNEXP] nedefinovana funkce ve vyrazu
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1 + missing(2)
+    print(x)

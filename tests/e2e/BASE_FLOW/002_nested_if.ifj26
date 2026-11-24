@@ -1,0 +1,20 @@
+// vnorene podminky
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 5
+    val b = 10
+    if a < b then
+        if a == 5 then
+            print("a")
+        else
+            print("b")
+    else
+        print("c")
+    if a > b then
+        print("x")
+    else
+        if b == 10 then
+            print("y")
+        else
+            print("z")

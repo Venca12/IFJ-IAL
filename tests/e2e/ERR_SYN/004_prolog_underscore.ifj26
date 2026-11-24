@@ -1,0 +1,5 @@
+// import ifj26._ (styl Scaly 2): samotne _ je token, chyba je syntakticka
+import ifj26._
+
+@main def main(): Unit =
+    print(1)

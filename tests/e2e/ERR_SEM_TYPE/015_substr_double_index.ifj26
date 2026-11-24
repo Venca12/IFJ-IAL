@@ -1,0 +1,6 @@
+// Double se na Int implicitne neprevadi
+import ifj26.*
+
+@main def main(): Unit =
+    val s = subStr("abc", 0, 1.5)
+    print(s)

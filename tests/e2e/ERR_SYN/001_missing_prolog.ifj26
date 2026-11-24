@@ -1,0 +1,3 @@
+// chybi prolog (spec 2)
+@main def main(): Unit =
+    print(1)

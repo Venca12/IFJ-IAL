@@ -1,0 +1,8 @@
+// vysledek jednoradkoveho tela nekompatibilni s typem
+import ifj26.*
+
+def f(): Int = "a"
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

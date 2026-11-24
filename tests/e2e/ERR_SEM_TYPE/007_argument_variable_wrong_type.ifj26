@@ -1,0 +1,9 @@
+// argument je promenna spatneho typu
+import ifj26.*
+
+def f(a: Int): Unit =
+    print(a)
+
+@main def main(): Unit =
+    val word = "a"
+    f(word)

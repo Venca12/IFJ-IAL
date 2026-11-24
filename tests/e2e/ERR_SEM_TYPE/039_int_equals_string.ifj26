@@ -1,0 +1,9 @@
+// == jen pro stejne typy nebo dve cisla
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    if a == "1" then
+        print(1)
+    else
+        print(2)

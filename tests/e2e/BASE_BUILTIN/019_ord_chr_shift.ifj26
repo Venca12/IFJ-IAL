@@ -1,0 +1,15 @@
+// ord a chr v cyklu
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "HAL"
+    var out = ""
+    var i = 0
+    val n = strLength(s)
+    while i < n do
+        val code = ord(s, i)
+        val next = code + 1
+        val c = chr(next)
+        out = out + c
+        i = i + 1
+    print(out)

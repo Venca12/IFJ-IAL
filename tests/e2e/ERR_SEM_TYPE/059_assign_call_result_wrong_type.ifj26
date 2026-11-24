@@ -1,0 +1,7 @@
+// readLine vraci String, promenna je Int
+import ifj26.*
+
+@main def main(): Unit =
+    var n = 0
+    n = readLine()
+    print(n)

@@ -1,0 +1,36 @@
+// lexikograficke porovnani retezcu
+import ifj26.*
+
+@main def main(): Unit =
+    if "abc" < "abd" then
+        print("1")
+    else
+        print("0")
+    if "b" > "abc" then
+        print("1")
+    else
+        print("0")
+    if "ab" < "abc" then
+        print("1")
+    else
+        print("0")
+    if "x" == "x" then
+        print("1")
+    else
+        print("0")
+    if "x" != "y" then
+        print("1")
+    else
+        print("0")
+    if "abc" <= "abc" then
+        print("1")
+    else
+        print("0")
+    if "B" < "a" then
+        print("1")
+    else
+        print("0")
+    if "abc" >= "abd" then
+        print("1")
+    else
+        print("0")

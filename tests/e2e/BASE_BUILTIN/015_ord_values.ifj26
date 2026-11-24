@@ -1,0 +1,19 @@
+// ord, mimo rozsah vraci -1
+import ifj26.*
+
+@main def main(): Unit =
+    val a = ord("A", 0)
+    val b = ord("abc", 2)
+    val c = ord("abc", 3)
+    val d = ord("", 0)
+    val m = -1
+    val e = ord("abc", m)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

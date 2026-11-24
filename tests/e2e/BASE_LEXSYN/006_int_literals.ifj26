@@ -1,0 +1,21 @@
+// celociselne literaly s podtrzitky (spec 1.1)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1_000_000
+    val b = 0
+    val c = 42
+    val d = -5
+    val e = 2147483647
+    val f = 1_2_3
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)
+    print(" ")
+    print(f)

@@ -1,0 +1,8 @@
+// [FUNEXP] vyrazy a vnorena volani jako argumenty
+import ifj26.*
+
+@main def main(): Unit =
+    val s = subStr("abcdef", 1 + 1, strLength("abcdef") - 1)
+    print(s)
+    print(chr(ord("a", 0) + 2))
+    print(toStr(3 * 4) + "!")

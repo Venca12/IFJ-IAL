@@ -1,0 +1,5 @@
+// na velikosti pismen zalezi (spec 1)
+import ifj26.*
+
+@main def main(): Unit =
+    Print(1)

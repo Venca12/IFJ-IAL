@@ -1,0 +1,10 @@
+// odstraneni LF z nacteneho radku
+import ifj26.*
+
+@main def main(): Unit =
+    val s = readLine()
+    val n = strLength(s)
+    val m = n - 1
+    val t = subStr(s, 0, m)
+    print(t)
+    print("|")

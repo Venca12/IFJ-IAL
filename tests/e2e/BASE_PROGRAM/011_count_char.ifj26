@@ -1,0 +1,17 @@
+// pocet vyskytu znaku
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "abrakadabra"
+    val target = ord("a", 0)
+    var count = 0
+    var i = 0
+    val n = strLength(s)
+    while i < n do
+        val c = ord(s, i)
+        if c == target then
+            count = count + 1
+        else
+            ()
+        i = i + 1
+    print(count)

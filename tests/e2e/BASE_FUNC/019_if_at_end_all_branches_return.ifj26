@@ -1,0 +1,22 @@
+// if na konci tela, vsechny vetve konci return (spec 2.3)
+import ifj26.*
+
+def sign(x: Int): Int =
+    if x > 0 then
+        return 1
+    else
+        if x < 0 then
+            return -1
+        else
+            return 0
+
+@main def main(): Unit =
+    val a = sign(5)
+    val m = -3
+    val b = sign(m)
+    val c = sign(0)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)

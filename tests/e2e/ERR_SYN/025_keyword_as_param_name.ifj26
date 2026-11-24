@@ -1,0 +1,8 @@
+// klicove slovo jako jmeno parametru
+import ifj26.*
+
+def f(if: Int): Unit =
+    print(1)
+
+@main def main(): Unit =
+    f(1)

@@ -1,0 +1,6 @@
+// chr(code: Int)
+import ifj26.*
+
+@main def main(): Unit =
+    val c = chr("a")
+    print(c)

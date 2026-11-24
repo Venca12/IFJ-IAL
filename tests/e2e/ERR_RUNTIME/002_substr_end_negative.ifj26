@@ -1,0 +1,8 @@
+// subStr: end < 0
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "abcdef"
+    val b = 0 - 2
+    val r = subStr(s, 0, b)
+    print(r)

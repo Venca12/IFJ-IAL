@@ -1,0 +1,6 @@
+// [LAMBDAS] lambda neodpovida uvedenemu typu
+import ifj26.*
+
+@main def main(): Unit =
+    val f: (Int) => Int = (x: String) => 1
+    print(f(1))

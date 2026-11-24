@@ -1,0 +1,17 @@
+// rekurze
+import ifj26.*
+
+def fact(n: Int): Int =
+    if n <= 1 then
+        return 1
+    else
+        val m = n - 1
+        val sub = fact(m)
+        return n * sub
+
+@main def main(): Unit =
+    val a = fact(5)
+    val b = fact(1)
+    print(a)
+    print(" ")
+    print(b)

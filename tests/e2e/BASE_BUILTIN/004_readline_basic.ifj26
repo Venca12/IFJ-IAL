@@ -1,0 +1,10 @@
+// readLine vraci radek vcetne LF (spec 4)
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readLine()
+    val b = readLine()
+    val n = strLength(a)
+    print(a)
+    print(b)
+    print(n)

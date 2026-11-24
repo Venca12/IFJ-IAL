@@ -1,0 +1,8 @@
+// chybi zaviraci zavorka parametru
+import ifj26.*
+
+def f(a: Int: Int = a
+
+@main def main(): Unit =
+    val r = f(1)
+    print(r)

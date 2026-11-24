@@ -1,0 +1,7 @@
+// [LAMBDAS] spatny typ argumentu pri volani pres promennou
+import ifj26.*
+
+@main def main(): Unit =
+    val f = (x: Int) => x + 1
+    val r = f("a")
+    print(r)

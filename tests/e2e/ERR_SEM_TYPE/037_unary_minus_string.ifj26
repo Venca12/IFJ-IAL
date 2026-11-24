@@ -1,0 +1,7 @@
+// unarni operator jen na cislo (spec 3)
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "a"
+    val x = -s
+    print(x)

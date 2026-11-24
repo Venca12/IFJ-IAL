@@ -1,0 +1,5 @@
+// neplatna escape sekvence \q (povolene jsou jen \\ \" \n \r \t)
+import ifj26.*
+
+@main def main(): Unit =
+    print("a\qb")

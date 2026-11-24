@@ -1,0 +1,11 @@
+// posledni vyraz bloku je navratova hodnota
+import ifj26.*
+
+def compute(x: Int): Int =
+    val y = x * 2
+    val z = y + 1
+    z * 10
+
+@main def main(): Unit =
+    val r = compute(4)
+    print(r)

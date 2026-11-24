@@ -1,0 +1,11 @@
+// [LAMBDAS] prirazeni jine funkce do promenne
+import ifj26.*
+
+@main def main(): Unit =
+    var op: (Int, Int) => Int = (a: Int, b: Int) => a + b
+    val x = op(2, 3)
+    op = (a: Int, b: Int) => a * b
+    val y = op(2, 3)
+    print(x)
+    print(" ")
+    print(y)

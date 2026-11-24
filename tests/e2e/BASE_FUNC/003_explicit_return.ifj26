@@ -1,0 +1,9 @@
+// prikaz return
+import ifj26.*
+
+def square(x: Int): Int =
+    return x * x
+
+@main def main(): Unit =
+    val r = square(7)
+    print(r)

@@ -1,0 +1,12 @@
+// posledni radek bez LF, po EOF prazdny retezec
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readLine()
+    val b = readLine()
+    print(a)
+    print("|")
+    print(b)
+    print("|")
+    val n = strLength(b)
+    print(n)

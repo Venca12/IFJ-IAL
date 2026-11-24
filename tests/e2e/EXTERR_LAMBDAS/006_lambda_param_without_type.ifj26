@@ -1,0 +1,6 @@
+// [LAMBDAS] parametr lambdy musi mit typ
+import ifj26.*
+
+@main def main(): Unit =
+    val f = (x) => x + 1
+    print(f(1))

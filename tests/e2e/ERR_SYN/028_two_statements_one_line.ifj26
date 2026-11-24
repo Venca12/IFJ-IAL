@@ -1,0 +1,5 @@
+// dva prikazy na radku bez strednikove
+import ifj26.*
+
+@main def main(): Unit =
+    print(1) print(2)

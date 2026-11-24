@@ -1,0 +1,14 @@
+// lokalni promenne funkce nezavisle na volajicim
+import ifj26.*
+
+def bump(n: Int): Int =
+    var x = n
+    x = x + 1
+    x
+
+@main def main(): Unit =
+    var x = 5
+    val y = bump(x)
+    print(x)
+    print(" ")
+    print(y)

@@ -1,0 +1,8 @@
+// druhy argument spatneho typu
+import ifj26.*
+
+def g(a: Int, b: Int): Unit =
+    print(a)
+
+@main def main(): Unit =
+    g(1, "2")

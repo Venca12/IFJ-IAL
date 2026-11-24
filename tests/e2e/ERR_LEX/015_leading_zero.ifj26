@@ -1,0 +1,6 @@
+// nenulovy celociselny literal nesmi zacinat nulou
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 007
+    print(x)

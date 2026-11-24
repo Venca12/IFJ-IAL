@@ -1,0 +1,5 @@
+// nedefinovana promenna (spec 2.2)
+import ifj26.*
+
+@main def main(): Unit =
+    print(x)

@@ -1,0 +1,18 @@
+// stejne jmeno v sousednich blocich, pokazde jiny typ
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 2
+    if a > 1 then
+        val tmp = "A"
+        print(tmp)
+    else
+        val tmp = "B"
+        print(tmp)
+    print(" ")
+    if a < 1 then
+        val tmp = 1
+        print(tmp)
+    else
+        val tmp = 2.5
+        print(tmp)
