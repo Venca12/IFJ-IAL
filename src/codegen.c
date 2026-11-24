@@ -89,6 +89,7 @@ int gen_start(const AstNode* tree, Symtable* table)
         fprintf(stderr, "ERROR: gen_start(): called on non-program node\n");
         return INTERNAL_ERR;
     }
+    printf(".IFJcode26\n");
     printf("JUMP MAINFUNCLABEL\n");
     // Builtin functions will generated at the beginning, later just get called. Not ideal, because they get generated
     // even when not needed.
