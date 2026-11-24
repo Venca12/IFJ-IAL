@@ -164,22 +164,34 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
     // TODO: This is INCORRECT. Presumes that even single line function bodies are still a statement inside a block node. Block node does not exist if it is just one statement.
     //
-    const AstNode* block = func->fnDef.body;
-    if (block->kind != AST_BLOCK)
+    AstNode* body = func->fnDef.body;
+    AstNode* statement;
+    // if (body->kind != AST_BLOCK && body->kind != AST_EXPR_RAW)
+    // {
+    //     fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
+    //     return INTERNAL_ERR;
+    // }
+    size_t stmtCount = 0;
+    if (body->kind != AST_BLOCK)
     {
-        fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
-        return INTERNAL_ERR;
+        stmtCount = 1;
     }
-    // Inside block so any declared variable here will name mangle -> varname_funcname_indent maybe?
+    // Inside block so any declared variable here will name mangle -> varname_indent maybe?
     indentCounter++;
     // Loop over statements in block, each could be a different node kind
-    for (size_t i = 0; i < block->block.stmts.count; i++)
+    for (size_t i = 0; i < stmtCount; i++)
     {
-        const AstNode* statement = block->block.stmts.items[i];
+        if (stmtCount > 1)
+        {
+            statement = body->block.stmts.items[i];
+        }
+        else
+        {
+            statement = body;
+        }
         switch (statement->kind)
         {
         case AST_CALL:
-            // TODO: calling specific function -> what to generate: PUSHS params, CALL funcname, that should be all
             error = gen_function_call(statement, tableList, continueCounter, tempFrameActive);
             break;
         case AST_VAR_DEF:
@@ -190,10 +202,20 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
+
             break;
         case AST_RETURN:
             // this should just generate function exit instructions - restoring frames, maybe returning value on stack
             // TODO: what variable to push on stack as a return value? Again, node AST_RETURN contains a node with value, but what does that mean?
+            if (statement->ret.value != NULL)
+            {
+                gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
+            }
+            else
+            {
+                // Empty return returns Unit
+                printf("PUSHS nil@nil\n");
+            }
             gen_function_end(tempFrameActive);
             break;
         case AST_IF:
@@ -322,6 +344,69 @@ void gen_function_end(const bool tempFrameActive)
     printf("RETURN\n");
 }
 
+int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
+{
+    switch (ret->kind)
+    {
+    case AST_ID:
+        // Push corresponding variable to stack and thats all
+        {} // empty statement to prevent "Label followed by declaration" warning
+        size_t indentCounter = 0;
+        const int error = gen_find_variable(ret->id.name, tableList, &indentCounter);
+        if (error)
+        {
+            return error;
+        }
+        printf("PUSHS LF@%s_%zu", ret->id.name, indentCounter);
+        gen_function_end(tempFrameActive);
+        break;
+    case AST_UNARY:
+    case AST_BINARY:
+        // Compute expression and push the result
+        gen_eval_expr(ret);
+        break;
+    case AST_LAMBDA:
+        // Lambdas should probably work the same as normal functions -> somewhere the body is generated, variable contains just the label name
+        break;
+    case AST_BLOCK:
+        // here im not sure, whether a block can be after return, doesnt make much sense
+        fprintf(stderr, "gen_return(): Called on block node\n");
+        break;
+    case AST_CALL:
+        // call the function, return the thing it returned
+        gen_function_call(ret, tableList, continueCounter, tempFrameActive);
+        // now the returned variable should be pushed on stack and should be safe to end the function
+        gen_function_end(tempFrameActive);
+        break;
+    // Regarding all literals: Push their value to stack and then end the function
+    case AST_BOOL_LIT:
+        printf("PUSHS bool@%s\n", ret->boolLit.value ? "true" : "false");
+        gen_function_end(tempFrameActive);
+        break;
+    case AST_INT_LIT:
+        printf("PUSHS bool@%lld\n", ret->intLit.value);
+        gen_function_end(tempFrameActive);
+        break;
+    case AST_DOUBLE_LIT:
+        printf("PUSHS float@%a\n", ret->doubleLit.value);
+        gen_function_end(tempFrameActive);
+        break;
+    case AST_STRING_LIT:
+        printf("PUSHS bool@%s\n", ret->stringLit.value);
+        gen_function_end(tempFrameActive);
+        break;
+    case AST_UNIT_LIT:
+        // This probably shouldnt happen, but just to be sure
+        printf("PUSHS nil@nil\n");
+        gen_function_end(tempFrameActive);
+        break;
+    default:
+        fprintf(stderr, "ERROR: gen_function_end(): unexpected node type %d passed as a parameter\n", ret->kind);
+        return INTERNAL_ERR;
+    }
+    return 0;
+}
+
 int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter)
 {
     // TODO: Missing null checks
@@ -395,6 +480,37 @@ int gen_eval_expr(const AstNode* expr)
         return INTERNAL_ERR;
     }
     return 0;
+}
+
+int gen_find_variable(const char* name, LinkedList* tableList, size_t* indentCounter)
+{
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable(): tableList is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (name == NULL || indentCounter == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable(): name or indentCounter is NULL\n");
+        return INTERNAL_ERR;
+    }
+    // Name mangling variables starts from 0
+    *indentCounter = tableList->length - 1;
+
+    ListEntry* entry = tableList->head;
+
+    while (entry != NULL)
+    {
+        Symtable* table = entry->data;
+        if (symtable_get_member(table, name))
+        {
+            return 0;
+        }
+        indentCounter--;
+        entry = entry->next;
+    }
+    // If not found
+    return 99;
 }
 
 char* gen_string_lit(const char* lit, int* error)

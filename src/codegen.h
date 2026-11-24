@@ -58,6 +58,8 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
  */
 void gen_function_end(bool tempFrameActive);
 
+int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+
 /**
  * @brief Generates code to define a local variable
  * @param varDef AST_VAR_DEF node
@@ -68,6 +70,15 @@ void gen_function_end(bool tempFrameActive);
 int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter);
 
 int gen_eval_expr(const AstNode* expr);
+
+/**
+ * @brief Tries to find in which indentation was a variable defined
+ * @param name Variable name to find
+ * @param tableList List of currently active symbol tables
+ * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
+ * @return 0 if found, -1 if not found or error code
+ */
+int gen_find_variable(const char* name, LinkedList* tableList, size_t* indentCounter);
 
 /**
  * @brief Changes certain characters to IFJcode compatible escape sequences.
