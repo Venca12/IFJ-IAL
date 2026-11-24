@@ -160,25 +160,20 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         return INTERNAL_ERR;
     }
     int error = 0;
-    // This shouldnt need to be global between all functions
-    size_t indentCounter = 0;
     // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
-    // TODO: This is INCORRECT. Presumes that even single line function bodies are still a statement inside a block node. Block node does not exist if it is just one statement.
-    //
     AstNode* body = func->fnDef.body;
     AstNode* statement;
-    // if (body->kind != AST_BLOCK && body->kind != AST_EXPR_RAW)
-    // {
-    //     fprintf(stderr, "ERROR: gen_function_body(): fnDef.body is not of type AST_BLOCK - maybe it was a single line function?\n");
-    //     return INTERNAL_ERR;
-    // }
     size_t stmtCount = 0;
+    // TODO: Load local symtable into tableList
     if (body->kind != AST_BLOCK)
     {
         stmtCount = 1;
     }
-    // Inside block so any declared variable here will name mangle -> varname_indent maybe?
-    indentCounter++;
+    else
+    {
+        list_prepend(&tableList, body->block.localSymtable);
+    }
+
     // Loop over statements in block, each could be a different node kind
     for (size_t i = 0; i < stmtCount; i++)
     {
@@ -199,11 +194,11 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             // defining variable -> DEFVAR with name mangling, init value?
             // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
-            error = gen_defvar(statement, tableList, indentCounter, continueCounter);
+            error = gen_defvar(statement, tableList, continueCounter);
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
-            error = gen_assign(statement, tableList, indentCounter, continueCounter);
+            error = gen_assign(statement, tableList, continueCounter);
             break;
         case AST_RETURN:
             // this should just generate function exit instructions - restoring frames, maybe returning value on stack
@@ -243,6 +238,12 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             return error;
         }
     } // end for
+
+    // Leaving block, pop local table from list and free it immediately
+    ListEntry* deletedEntry;
+    list_delete_first(&tableList, &deletedEntry);
+    symtable_free(deletedEntry->data);
+    free(deletedEntry);
     return 0;
 }
 
@@ -412,16 +413,12 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
 }
 
 // TODO: Fix generating variables inside loops
-int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter, size_t* continueCounter)
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t* continueCounter)
 {
+    size_t indentCounter = tableList->length - 1;
     if (varDef == NULL)
     {
         fprintf(stderr, "ERROR: gen_defvar(): varDef is NULL\n");
-        return INTERNAL_ERR;
-    }
-    if (varDef->varDef.type == NULL)
-    {
-        fprintf(stderr, "ERROR: gen_defvar(): varDef.type is NULL\n");
         return INTERNAL_ERR;
     }
     if (tableList == NULL || tableList->head == NULL)
@@ -449,7 +446,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         member = symtable_get_member(table->data, name);
         if (member != NULL) break;
         table = table->next;
-        indentCounter++;
+        indentCounter--;
     } while (table != NULL);
 
     if (member == NULL)
@@ -480,9 +477,61 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
     return 0;
 }
 
-int gen_assign(const AstNode* assign, LinkedList* tableList, size_t indentCounter, size_t* continueCounter)
+int gen_assign(const AstNode* assign, LinkedList* tableList, size_t* continueCounter)
 {
+    if (assign == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_assign(): assign is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_assign(): tableList is NULL\n");
+        return INTERNAL_ERR;
+    }
+    char* name = assign->assign.name;
+    if (name == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_assign(): assign.name is NULL\n");
+        return INTERNAL_ERR;
+    }
+    ListEntry* table = tableList->head;
+    if (!table || !table->data)
+    {
+        fprintf(stderr, "ERROR: gen_assign(): global table is NULL\n");
+        return INTERNAL_ERR;
+    }
+    size_t indentCounter = tableList->length - 1;
+    // Try to find variable in symtable
+    SymtableMember* member;
+    do
+    {
+        member = symtable_get_member(table->data, name);
+        if (member != NULL) break;
+        table = table->next;
+        indentCounter--;
+    } while (table != NULL);
 
+    if (member == NULL)
+    {
+        return INTERNAL_ERR;
+    }
+    // Target variable found, get its type
+    int error = 0;
+    DataType defType;
+    error = gen_find_variable_type(assign->assign.name, tableList, &defType);
+    if (error)
+    {
+        fprintf(stderr, "ERROR: gen_assign(): cannot find assign in table\n");
+        return error;
+    }
+
+    error = gen_var_rhs(assign->assign.value, tableList, defType, name, indentCounter, continueCounter);
+    if (error)
+    {
+        return error;
+    }
+    return 0;
 }
 
 int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter)
