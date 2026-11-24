@@ -30,13 +30,11 @@ bool expr_tokens_incoming(Token token, bool inBraces)
     return true;
 }
 
-// inBraces change to int
 
 AstNode *expr_parse(Parser *p)
 {
     // printf("before expr\n");
     ExprStack *stack = stack_init(); // initialise stack with $(EOL) on top
-
     StackElem *input = get_stack_elem(p, stack, p->tok);
     if (input->operator == ' ')
     {
@@ -265,6 +263,34 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
         elem->operator = PREC_EOL;
         elem->type = EXPR_TERMINAL;
         break;
+    // case TOKEN_KW_THEN:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_KW_DO:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_KW_ELSE:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_COMMA:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_SEMICOLON:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_DEDENT:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
+    // case TOKEN_EOF:
+    //     elem->operator = PREC_EOL;
+    //     elem->type = EXPR_TERMINAL;
+    //     break;
     case TOKEN_NOT:
         elem->operator = PREC_NOT;
         elem->type = EXPR_TERMINAL;
