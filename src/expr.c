@@ -40,7 +40,7 @@ AstNode *expr_parse(Parser *p)
     StackElem *input = get_stack_elem(p, stack, p->tok);
     if (input->operator == ' ')
     {
-        parser_error(p, p->tok.line, "Expression syntax error");
+        parser_error(p, 2, "Expression syntax error");
         stack_destroy(stack);
         return NULL;
     }
@@ -67,7 +67,7 @@ AstNode *expr_parse(Parser *p)
             input = get_stack_elem(p, stack, p->tok); // input after id()
             if (input->operator == ' ')
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 stack_destroy(stack);
                 return NULL;
             }
@@ -83,7 +83,7 @@ AstNode *expr_parse(Parser *p)
             StackElem *elemLess = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 stack_destroy(stack);
                 return NULL;
             }
@@ -125,7 +125,7 @@ AstNode *expr_parse(Parser *p)
             StackElem *elemGreat = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 stack_destroy(stack);
                 return NULL;
             }
@@ -139,7 +139,7 @@ AstNode *expr_parse(Parser *p)
 
             if (reduced == NULL)
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 stack_destroy(stack);
                 return NULL;
             }
@@ -164,15 +164,11 @@ AstNode *expr_parse(Parser *p)
  */
 bool is_unary_minus(ExprStack stack)
 {
-    StackElem elem = *stack.top->next;
-    if (elem.operator == PREC_MINUS)
-    {
-        // -E   <== <-<i>> / $<-<(i-i>)>>
-        if (elem.next->operator == PREC_LESS) // no matter if < is sign or operator, the minus will in both cases be unary -> <E < <-E>> && $<-E>
+    const StackElem elem = *stack.top;
+        if (elem.type != EXPR_NON_TERMINAL)
         {
-            return true;
+            return true; // <-E
         }
-    }
     return false; // E - E
 }
 
@@ -205,15 +201,15 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
         elem->node = ast_binary(PREC_PLUS, NULL,NULL, line);
         break;
     case TOKEN_MINUS:
-        elem->operator = PREC_MINUS;
         elem->type = EXPR_TERMINAL;
-
         if (is_unary_minus(*stack))
         {
-            elem->node = ast_unary(PREC_MINUS, NULL, line); // just -
+            elem->operator = PREC_UNARY_MINUS;
+            elem->node = ast_unary(PREC_UNARY_MINUS, NULL, line); // just -
         }
         else
         {
+            elem->operator = PREC_MINUS;
             elem->node = ast_binary(PREC_MINUS, NULL,NULL, line);
         }
         break;
@@ -319,7 +315,7 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
 {
     if (stack->top->operator != PREC_GREATER) // if there is no closed expression there is nothing to pop
     {
-        parser_error(p, p->tok.line, "Expression syntax error");
+        parser_error(p, 2, "Expression syntax error");
         return NULL;
     }
     StackElem *elem = stack->top; // reduced expression
@@ -330,7 +326,7 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
     {
         if (elemBuffer->operator == ' ') // syntax error
         {
-            parser_error(p, p->tok.line, "Expression syntax error");
+            parser_error(p, 2, "Expression syntax error");
             return NULL;
         }
 
@@ -351,12 +347,6 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
             elem = stack->top;
             elemBuffer = elem;
             continue;
-        }
-
-        if (elem->next->operator == PREC_LESS && elem->next->type == EXPR_SIGN) // just <i>
-        {
-            elemBuffer = elem->next;
-            continue; // goes to <
         }
 
         if (elem->type == EXPR_NON_TERMINAL) // top->E
@@ -383,7 +373,7 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
             }
             else
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p,2, "Expression syntax error");
                 return NULL;
             }
             elemBuffer = stack_pop(stack); // assume <
@@ -399,7 +389,7 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
             }
             else
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 return NULL;
             }
 
@@ -410,11 +400,17 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
             }
             else
             {
-                parser_error(p, p->tok.line, "Expression syntax error");
+                parser_error(p, 2, "Expression syntax error");
                 return NULL;
             }
 
             elemBuffer = stack_pop(stack); // assume <
+        }
+
+        if (elem->next->operator == PREC_LESS && elem->next->type == EXPR_SIGN) // just <i>
+        {
+            elemBuffer = elem->next;
+            continue; // goes to <
         }
     }
     elem->type = EXPR_NON_TERMINAL;
