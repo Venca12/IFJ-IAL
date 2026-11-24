@@ -505,12 +505,16 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         }
         if (retType == TYPE_INT && varDef->varDef.type->type.base == TYPE_DOUBLE)
         {
+            fprintf(stderr, "gen_defvar: Implicit conversion in function call\n");
             printf("CREATEFRAME\n");
             printf("DEFVAR TF@return\n");
             printf("POPS TF@return\n");
             printf("INT2FLOAT LF@%s_%zu TF@return\n", name, indentCounter);
         }
-        printf("POPS LF@%s_%zu\n", name, indentCounter);
+        else
+        {
+            printf("POPS LF@%s_%zu\n", name, indentCounter);
+        }
         break;
     case AST_UNARY:
     case AST_BINARY:
@@ -520,7 +524,27 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         {
             return error;
         }
-        printf("POPS LF@%s_%zu\n", name, indentCounter);
+        DataType returnType;
+        if (varDef->varDef.init->kind == AST_UNARY)
+        {
+            returnType = varDef->varDef.init->unaryOp.retType;
+        }
+        else
+        {
+            returnType = varDef->varDef.init->binaryOp.retType;
+        }
+        if (returnType == TYPE_INT && varDef->varDef.type->type.base == TYPE_DOUBLE)
+        {
+            fprintf(stderr, "gen_defvar: Implicit conversion in function call\n");
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@return\n");
+            printf("POPS TF@return\n");
+            printf("INT2FLOAT LF@%s_%zu TF@return\n", name, indentCounter);
+        }
+        else
+        {
+            printf("POPS LF@%s_%zu\n", name, indentCounter);
+        }
         break;
     case AST_IF:
         //TODO: generate if statement evaluation, return value on stack

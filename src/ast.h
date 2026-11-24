@@ -175,11 +175,13 @@ struct AstNode
             PrecOp operator; // +, *, ==, &&,...
             AstNode* lNode;
             AstNode* rNode;
+            DataType retType;
         }binaryOp;
         struct
         {
             PrecOp operator; // - or !
             AstNode *expr; // negated expression
+            DataType retType;
         }unaryOp;
     };
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
