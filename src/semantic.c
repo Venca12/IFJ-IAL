@@ -1642,7 +1642,8 @@ static int get_if_branch_type(SemanticContext *context, AstNode *statement, Data
         AstNode *lastStatement = statement->block.stmts.items[statement->block.stmts.count - 1];
         int error = get_if_branch_type(context, lastStatement, type);
 
-        list_delete_first(&context->scopes);
+        ListEntry* entry;
+        list_delete_first(&context->scopes, &entry);
         return error;
     }
 
@@ -1946,7 +1947,8 @@ static int resolve_pending_return_types(SemanticContext *context)
 
                 error = infer_function_return_type(context, function);
 
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
             }
             else
             {
@@ -1972,7 +1974,8 @@ static int resolve_pending_return_types(SemanticContext *context)
                     error = infer_function_return_type(context, function);
                 }
 
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
             }
 
@@ -2338,7 +2341,8 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
 
     if (error != 0)
     {
-        list_delete_first(&context->scopes);
+        ListEntry* entry;
+        list_delete_first(&context->scopes, &entry);
         free_temporary_scope(context, localTable);
         return error;
     }
@@ -2347,7 +2351,8 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
     block->block.localSymtable = localTable;
 
     // leave the scope
-    list_delete_first(&context->scopes);
+    ListEntry* entry;
+    list_delete_first(&context->scopes, &entry);
 
     return 0;
 }
@@ -2461,7 +2466,8 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
         body->block.localSymtable = localTable;
     }
 
-    list_delete_first(&context->scopes);
+    ListEntry* entry;
+    list_delete_first(&context->scopes, &entry);
 
     if (error != 0 || body->kind != AST_BLOCK)
     {
@@ -2502,7 +2508,8 @@ static int process_if_branch(SemanticContext *context, AstNode *body)
 
     int error = process_block_statements(context, checkBlock, &localTable);
 
-    list_delete_first(&context->scopes);
+    ListEntry* entry;
+    list_delete_first(&context->scopes, &entry);
     free_temporary_scope(context, localTable);
     return error;
 }
@@ -2542,7 +2549,8 @@ static int get_if_value_branch_type(SemanticContext *context, AstNode *branch, D
             error = get_if_value_branch_type(context, last, type);
         }
 
-        list_delete_first(&context->scopes);
+        ListEntry* entry;
+        list_delete_first(&context->scopes, &entry);
         return error;
     }
 
@@ -2824,7 +2832,8 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
         }
     }
 
-    list_delete_first(&context->scopes);
+    ListEntry* entry;
+    list_delete_first(&context->scopes, &entry);
     list_delete_all(&context->scopes);
     context->scopes = outerScopes;
     context->insideLambda = wasInsideLambda;
@@ -2950,7 +2959,8 @@ static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, Ast
 
         if (pushedScope)
         {
-            list_delete_first(&context->scopes);
+            ListEntry* entry;
+            list_delete_first(&context->scopes, &entry);
         }
 
         if (resultType == NULL || resultType->kind != AST_TYPE || resultType->type.base != TYPE_FUNC || resultType->type.ret == NULL)
@@ -2999,7 +3009,8 @@ static int check_function_value_if_branch(SemanticContext *context, AstNode *bra
     AstNode *last = branch->block.stmts.items[branch->block.stmts.count - 1];
     error = check_function_value(context, last, expectedType);
 
-    list_delete_first(&context->scopes);
+    ListEntry* entry;
+    list_delete_first(&context->scopes, &entry);
 
     return error;
 }
@@ -3325,7 +3336,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
@@ -3340,7 +3352,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
@@ -3351,7 +3364,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
@@ -3362,7 +3376,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
@@ -3372,7 +3387,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             function->fnDef.body->block.localSymtable = localTable;
 
             // remove scope from active scopes
-            list_delete_first(&context->scopes);
+            ListEntry* entry;
+            list_delete_first(&context->scopes, &entry);
         }
         else
         {
@@ -3381,7 +3397,8 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
@@ -3392,14 +3409,16 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                list_delete_first(&context->scopes);
+                ListEntry* entry;
+                list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
                 return error;
             }
 
             // body is not a block so the temporary table is not needed
-            list_delete_first(&context->scopes);
+            ListEntry* entry;
+            list_delete_first(&context->scopes, &entry);
             free_temporary_scope(context, localTable);
         }
     }

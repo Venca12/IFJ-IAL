@@ -57,11 +57,11 @@ ListEntry * list_prepend(LinkedList** list, void* data);
  */
 int list_delete_first(LinkedList** list, ListEntry** deletedEntry);
 
-// /**
-//  * @brief Deletes entire list. Exits on incorrect parameter passed.
-//  * @param list Existing list to delete
-//  * @return 0 if successful
-//  */
-// int list_delete_all(LinkedList** list);
+/**
+ * @brief Deletes entire list. Exits on incorrect parameter passed.
+ * @param list Existing list to delete
+ * @return 0 if successful
+ */
+int list_delete_all(LinkedList** list);
 
 #endif // IFJ_IAL_LINKED_LIST_H

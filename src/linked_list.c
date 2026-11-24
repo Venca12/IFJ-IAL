@@ -100,18 +100,19 @@ int list_delete_first(LinkedList** list, ListEntry** deletedEntry)
 }
 
 // TODO: commented this out for the time, check whether list is used for anything else other than tables, then it would be problematic to free the data
-// int list_delete_all(LinkedList** list)
-// {
-//     if (list == NULL || *list == NULL)
-//     {
-//         fprintf(stderr, "ERROR: list_delete_all(): Invalid parameters passed to function.\n");
-//         exit(99);
-//     }
-//     while ((*list)->head != NULL)
-//     {
-//         list_delete_first(list);
-//     }
-//     free(*list);
-//     *list = NULL;
-//     return 0;
-// }
+int list_delete_all(LinkedList** list)
+{
+    if (list == NULL || *list == NULL)
+    {
+        fprintf(stderr, "ERROR: list_delete_all(): Invalid parameters passed to function.\n");
+        exit(99);
+    }
+    while ((*list)->head != NULL)
+    {
+        ListEntry* entry;
+        list_delete_first(list, &entry);
+    }
+    free(*list);
+    *list = NULL;
+    return 0;
+}
