@@ -14,10 +14,11 @@ bool expr_tokens_incoming(Token token, bool inBraces)
     TokenType endTokens[8] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
                              TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF};
 
-    if (inBraces && token.type == TOKEN_EOL)
+    if (inBraces != 0 && token.type == TOKEN_EOL)
     {
         return true;
     }
+    //else if (token.type == TOKEN_LEFT_PAREN &&) // E) <-
 
     for (int i = 0; i < 8; i++)
     {
@@ -29,19 +30,28 @@ bool expr_tokens_incoming(Token token, bool inBraces)
     return true;
 }
 
+// inBraces change to int
+
 AstNode *expr_parse(Parser *p)
 {
     // printf("before expr\n");
     ExprStack *stack = stack_init(); // initialise stack with $(EOL) on top
 
     StackElem *input = get_stack_elem(p, stack, p->tok);
+    if (input->operator == ' ')
+    {
+        parser_error(p, p->tok.line, "Expression syntax error");
+        stack_destroy(stack);
+        return NULL;
+    }
+
     StackElem stackTerminal;
-    bool inBraces = false; // EOL inside () do not end the expression
+    int bracesDepth = 0; // EOL inside () do not end the expression
     bool tokensIncoming = true;
 
     do
     {
-        if (p->tok.type == TOKEN_EOL) // skip EOL token when inside ()
+        if (bracesDepth > 0 && p->tok.type == TOKEN_EOL) // skip EOL token when inside ()
         {
             // printf("parser next\n");
             parser_next(p);
@@ -54,14 +64,16 @@ AstNode *expr_parse(Parser *p)
             input->next = NULL;
             stack_push(&stack, input); // push E containing function call node
 
-            if (expr_tokens_incoming(p->tok, inBraces)) // get next token if the expression continues
+            input = get_stack_elem(p, stack, p->tok); // input after id()
+            if (input->operator == ' ')
             {
-                parser_next(p);
-                input = get_stack_elem(p, stack, p->tok);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                stack_destroy(stack);
+                return NULL;
             }
         }
 
-        tokensIncoming = expr_tokens_incoming(p->tok, inBraces);
+        tokensIncoming = expr_tokens_incoming(p->tok, bracesDepth);
         stackTerminal = *stack_top_terminal(stack);
 
 
@@ -71,8 +83,9 @@ AstNode *expr_parse(Parser *p)
             StackElem *elemLess = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
-                fprintf(stderr, "error in expression parsing");
-                exit(99);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                stack_destroy(stack);
+                return NULL;
             }
             // printf("< in expr \n");
             elemLess->operator = PREC_LESS;
@@ -85,11 +98,15 @@ AstNode *expr_parse(Parser *p)
             {
                 if (input->operator == PREC_LEFT_PAREN)
                 {
-                    inBraces = true;
+                    ++bracesDepth;
                 }
                 else if(input->operator == PREC_RIGHT_PAREN)
                 {
-                    inBraces = false;
+                    if (bracesDepth > 0)
+                    {
+                        --bracesDepth;
+                    }
+
                 }
 
                 stack_push(&stack, input);
@@ -108,8 +125,9 @@ AstNode *expr_parse(Parser *p)
             StackElem *elemGreat = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
-                fprintf(stderr, "error in expression parsing");
-                exit(99);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                stack_destroy(stack);
+                return NULL;
             }
             // printf("> before reduction\n");
             elemGreat->operator = PREC_GREATER;
@@ -117,12 +135,23 @@ AstNode *expr_parse(Parser *p)
             elemGreat->next = NULL;
             stack_push(&stack, elemGreat); // enclose inner expression
 
-            stack_push(&stack, reduce_expr(stack)); // reduce inner expression and push back to stack
+            StackElem* reduced = reduce_expr(stack, p);
+
+            if (reduced == NULL)
+            {
+                parser_error(p, p->tok.line, "Expression syntax error");
+                stack_destroy(stack);
+                return NULL;
+            }
+
+            stack_push(&stack, reduced); // reduce inner expression and push back to stack
             // printf("> after reduction\n");
 
             break;
         default:
             parser_error(p, 2, "Syntax error");
+            stack_destroy(stack);
+            return NULL;
         }
     } while (!stack_has_end_expression(stack, tokensIncoming));
 //while (stack->top->operator == PREC_EOL);
@@ -147,10 +176,10 @@ bool is_unary_minus(ExprStack stack)
     return false; // E - E
 }
 
-StackElem *get_stack_elem(Parser *p, ExprStack *stack, Token token)
+StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
 {
     unsigned line = p->tok.line;
-    StackElem *elem = malloc(sizeof(StackElem));
+    StackElem* elem = malloc(sizeof(StackElem));
     if (elem == NULL)
     {
         parser_error(p, 2, "Syntax error");
@@ -282,15 +311,15 @@ StackElem *get_stack_elem(Parser *p, ExprStack *stack, Token token)
         break;
     default:
         elem->operator = ' ';
-        break;
     }
     return elem;
 }
 
-StackElem *reduce_expr(ExprStack *stack)
+StackElem *reduce_expr(ExprStack *stack, Parser* p)
 {
     if (stack->top->operator != PREC_GREATER) // if there is no closed expression there is nothing to pop
     {
+        parser_error(p, p->tok.line, "Expression syntax error");
         return NULL;
     }
     StackElem *elem = stack->top; // reduced expression
@@ -301,12 +330,12 @@ StackElem *reduce_expr(ExprStack *stack)
     {
         if (elemBuffer->operator == ' ') // syntax error
         {
-            fprintf(stderr, "error in precedence analysis");
-            exit(2);
+            parser_error(p, p->tok.line, "Expression syntax error");
+            return NULL;
         }
 
         // free ) and <> as they are not needed for node creation
-        if (elemBuffer->type == EXPR_SIGN ||elem->operator == PREC_RIGHT_PAREN)
+        if (elemBuffer->type == EXPR_SIGN || elemBuffer->operator == PREC_RIGHT_PAREN)
         {
             if (elemBuffer->operator == PREC_LESS) // elem = reduced E, frees < and returns inner expression node
             {
@@ -324,7 +353,7 @@ StackElem *reduce_expr(ExprStack *stack)
             continue;
         }
 
-        if (elem->next->operator == PREC_LESS) // just <i>
+        if (elem->next->operator == PREC_LESS && elem->next->type == EXPR_SIGN) // just <i>
         {
             elemBuffer = elem->next;
             continue; // goes to <
@@ -354,8 +383,8 @@ StackElem *reduce_expr(ExprStack *stack)
             }
             else
             {
-                fprintf(stderr, "invalid syntax");
-                exit(2);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                return NULL;
             }
             elemBuffer = stack_pop(stack); // assume <
         }
@@ -370,8 +399,8 @@ StackElem *reduce_expr(ExprStack *stack)
             }
             else
             {
-                fprintf(stderr, "invalid syntax");
-                exit(2);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                return NULL;
             }
 
             if (elemBuffer->type == EXPR_NON_TERMINAL)
@@ -381,8 +410,8 @@ StackElem *reduce_expr(ExprStack *stack)
             }
             else
             {
-                fprintf(stderr, "invalid syntax");
-                exit(2);
+                parser_error(p, p->tok.line, "Expression syntax error");
+                return NULL;
             }
 
             elemBuffer = stack_pop(stack); // assume <
