@@ -37,7 +37,12 @@ foreach(TEST_SOURCE ${LEXER_TESTS})
         add_executable(${TEST_NAME} ${TEST_SOURCE}
                 src/lexer.c
                 src/symtable.c
-                src/linked_list.c)
+                src/linked_list.c
+                src/expr.c
+                src/expr_stack.c
+                src/ast.c
+                src/ast_print.c
+                src/parser.c)
     endif()
 
     target_include_directories(${TEST_NAME} PRIVATE src)

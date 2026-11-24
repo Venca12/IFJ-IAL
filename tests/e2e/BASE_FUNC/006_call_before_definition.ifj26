@@ -1,0 +1,12 @@
+// volani funkce pred jeji definici
+import ifj26.*
+
+@main def main(): Unit =
+    val r = later(1)
+    print(r)
+
+def later(x: Int): Int =
+    val y = evenLater(x)
+    y + 1
+
+def evenLater(x: Int): Int = x * 10

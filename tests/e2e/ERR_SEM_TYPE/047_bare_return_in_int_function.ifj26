@@ -1,0 +1,9 @@
+// samostatny return jen ve funkci typu Unit (spec 2.3)
+import ifj26.*
+
+def f(x: Int): Int =
+    return
+
+@main def main(): Unit =
+    val r = f(1)
+    print(r)

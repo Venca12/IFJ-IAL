@@ -1,0 +1,12 @@
+// argument Int pro parametr Double (spec 1.3)
+import ifj26.*
+
+def half(x: Double): Double = x / 2
+
+@main def main(): Unit =
+    val a = half(5)
+    val n = 7
+    val b = half(n)
+    print(a)
+    print(" ")
+    print(b)

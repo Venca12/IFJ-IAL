@@ -1,0 +1,11 @@
+// odvozeny typ Unit
+import ifj26.*
+
+def greet(name: String) =
+    print("Ahoj ")
+    print(name)
+
+@main def main(): Unit =
+    val n = "IFJ"
+    val r = greet(n)
+    print(r)

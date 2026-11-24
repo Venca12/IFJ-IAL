@@ -1,0 +1,8 @@
+// [LAMBDAS] lambda jako argument
+import ifj26.*
+
+def twice(f: (Int) => Int, x: Int): Int = f(f(x))
+
+@main def main(): Unit =
+    val r = twice((v: Int) => v + 3, 10)
+    print(r)

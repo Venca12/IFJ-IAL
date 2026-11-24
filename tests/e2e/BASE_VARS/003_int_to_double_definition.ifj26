@@ -1,0 +1,10 @@
+// implicitni rozsireni Int na Double pri inicializaci (spec 1.3)
+import ifj26.*
+
+@main def main(): Unit =
+    val d: Double = 5
+    var e: Double = 1
+    e = e / 4
+    print(d)
+    print(" ")
+    print(e)

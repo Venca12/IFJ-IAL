@@ -1,0 +1,13 @@
+// mezera, #, \ a tabulator se v IFJcode26 musi escapovat
+import ifj26.*
+
+@main def main(): Unit =
+    print("a b#c")
+    print("\n")
+    print("x\\y")
+    print("\n")
+    val s = "#\\# \t"
+    print(s)
+    print("|")
+    print("")
+    print("konec")

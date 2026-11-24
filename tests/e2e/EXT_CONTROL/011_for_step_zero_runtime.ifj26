@@ -1,0 +1,8 @@
+// [CONTROL] nulovy krok za behu konci chybou 40
+import ifj26.*
+
+@main def main(): Unit =
+    val s = readInt()
+    print("start")
+    for i <- 1 to 3 by s do
+        print(i)

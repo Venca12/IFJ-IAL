@@ -1,0 +1,10 @@
+// funkce typu Unit vraci () (spec 2.3, pravidlo 4)
+import ifj26.*
+
+def f(): Unit =
+    print("a")
+    5
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

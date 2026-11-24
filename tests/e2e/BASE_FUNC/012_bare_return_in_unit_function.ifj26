@@ -1,0 +1,16 @@
+// samostatny return
+import ifj26.*
+
+def check(x: Int): Unit =
+    if x < 0 then
+        print("zaporne")
+        return
+    else
+        print("nezaporne")
+    print(" konec")
+
+@main def main(): Unit =
+    val m = -1
+    check(m)
+    print("|")
+    check(1)

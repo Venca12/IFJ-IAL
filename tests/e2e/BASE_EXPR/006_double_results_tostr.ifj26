@@ -1,0 +1,19 @@
+// toStr pro Double jako %.2f (spec 4)
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 10.0 / 4
+    val y = 1.0 / 3
+    val z = -7.125
+    val w = 2 * 1.005
+    val sx = toStr(x)
+    val sy = toStr(y)
+    val sz = toStr(z)
+    val sw = toStr(w)
+    print(sx)
+    print(" ")
+    print(sy)
+    print(" ")
+    print(sz)
+    print(" ")
+    print(sw)

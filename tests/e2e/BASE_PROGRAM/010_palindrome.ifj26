@@ -1,0 +1,28 @@
+// test palindromu
+import ifj26.*
+
+def isPalindrome(s: String): Int =
+    var i = 0
+    var j = strLength(s)
+    j = j - 1
+    while i < j do
+        val a = ord(s, i)
+        val b = ord(s, j)
+        if a != b then
+            return 0
+        else
+            ()
+        i = i + 1
+        j = j - 1
+    return 1
+
+@main def main(): Unit =
+    val words = "kajak"
+    val a = isPalindrome(words)
+    val b = isPalindrome("ifj")
+    val c = isPalindrome("")
+    val d = isPalindrome("abba")
+    print(a)
+    print(b)
+    print(c)
+    print(d)

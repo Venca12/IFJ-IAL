@@ -10,7 +10,7 @@
 #ifndef EXPR_H
 #define EXPR_H
 
-#include "parser.h"
+#include "../src/parser.h"
 #include "../src/expr_stack.h"
 #include "precedence_table.h"
 
@@ -20,7 +20,7 @@ AstNode *expr_parse(Parser *p);
  * @brief get stack element containing generated node from input token
  */
 StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token);
-StackElem* reduce_expr(ExprStack* stack);
+StackElem* reduce_expr(ExprStack* stack, Parser *p);
 #endif // EXPR_H
 
 // dostanu expr, projde precedenckou od < do >, kdyz se narazi na > tak se zkontroluje pravidlo a vytvori se node pro expr strom co budu delat.

@@ -1,0 +1,6 @@
+// [BOOLTHEN] Int do promenne typu Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    val b: Boolean = 1
+    print(b)

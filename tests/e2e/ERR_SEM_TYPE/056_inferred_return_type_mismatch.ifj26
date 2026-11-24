@@ -1,0 +1,8 @@
+// odvozeny navratovy typ String do Int
+import ifj26.*
+
+def name() = "Ifj"
+
+@main def main(): Unit =
+    val x: Int = name()
+    print(x)

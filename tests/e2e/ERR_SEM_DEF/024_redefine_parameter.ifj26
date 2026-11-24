@@ -1,0 +1,9 @@
+// parametr ve stejnem rozsahu jako nejvyssi blok funkce (demo, slajd 40)
+import ifj26.*
+
+def f(x: Int): Unit =
+    val x = 0
+    print(x)
+
+@main def main(): Unit =
+    f(1)

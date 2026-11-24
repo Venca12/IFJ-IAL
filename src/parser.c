@@ -705,7 +705,7 @@ AstNode *parse_while(Parser *p)
     return ast_while(cond, body, line);
 }
 
-AstNode *parse_value(Parser *p)
+AstNode* parse_value(Parser *p)
 {
     if (p->tok.type == TOKEN_KW_IF)
     {
@@ -714,6 +714,13 @@ AstNode *parse_value(Parser *p)
     if (parser_at_lambda(p))
     {
         return parse_lambda(p);
+    }
+    if (p->tok.type == TOKEN_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN)
+    {
+        AstNode *unit = ast_unit_lit(p->tok.line);
+        parser_next(p); // (
+        parser_next(p); // )
+        return unit;
     }
     return expr_parse(p);
 }

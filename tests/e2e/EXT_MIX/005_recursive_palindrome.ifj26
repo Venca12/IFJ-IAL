@@ -1,0 +1,15 @@
+// [FUNEXP+BOOLTHEN+CONTROL] rekurze s if-vyrazem
+import ifj26.*
+
+def isPal(s: String): Boolean =
+    val n = strLength(s)
+    if n < 2 then true
+    else if ord(s, 0) != ord(s, n - 1) then false
+    else isPal(subStr(s, 1, n - 1))
+
+@main def main(): Unit =
+    print(isPal("kajak"))
+    print(" ")
+    print(isPal("ifj26"))
+    print(" ")
+    print(isPal("abba"))

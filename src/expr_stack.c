@@ -7,9 +7,10 @@
  */
 
 #include "expr_stack.h"
-
 #include <stdlib.h>
 
+//TODO: check if it's possible to make stack->top not a pointer
+// no malloc other than stack struct, $ will be placed on top in expr.c when parsing starts
 ExprStack* stack_init()
 {
     ExprStack* stack = malloc(sizeof(ExprStack));
@@ -26,34 +27,60 @@ ExprStack* stack_init()
         exit(99);
     }
 
-    stack->top->type = EXPR_TOKEN; // insert $ to stack top, for precedence analysis, $ does not need a node
+    stack->top->type = EXPR_TERMINAL; // insert $ to stack top, for precedence analysis, $ does not need a node
+    stack->top->operator = PREC_EOL;
     stack->top->next = NULL;
-    stack->currElem = stack->top;
 
     return stack;
 }
 
-void stack_push(ExprStack* stack, StackElem* elem)
+void stack_push(ExprStack** stack, StackElem* elem)
 {
-    if (stack == NULL || stack->top == NULL || elem == NULL)
+    if (stack == NULL )
     {
-        fprintf(stderr, "Error pushing to stack\n");
+        fprintf(stderr, "Error stack is null\n");
         exit(99);
     }
-    elem->next = stack->top;
-    stack->top = elem;
+    if ((*stack)->top == NULL )
+    {
+        fprintf(stderr, "Error top null\n");
+        exit(99);
+    }
+    if (elem == NULL)
+    {
+        fprintf(stderr, "Error elem null\n");
+        exit(99);
+    }
+    elem->next = (*stack)->top;
+    (*stack)->top = elem;
 }
 
-void stack_push_after(ExprStack* stack, StackElem* elem)
+void stack_push_after(ExprStack** stack, StackElem* elem) // push < left of E, if there are any
 {
-    if (stack == NULL || stack->top == NULL || elem == NULL || stack->top->next == NULL)
+    if (stack == NULL )
     {
-        fprintf(stderr, "Error pushing to stack\n");
+        fprintf(stderr, "Error pushing to stack in push after\n");
         exit(99);
     }
-
-    elem->next = stack->top->next;
-    stack->top->next = elem;
+    if ((*stack)->top == NULL )
+    {
+        fprintf(stderr, "Error top is null in push after\n");
+        exit(99);
+    }
+    if (elem == NULL )
+    {
+        fprintf(stderr, "Error elem is null in push after\n");
+        exit(99);
+    }
+    if ((*stack)->top->type == EXPR_NON_TERMINAL)
+    {
+        elem->next = (*stack)->top->next;
+        (*stack)->top->next = elem;
+    }
+    else
+    {
+        stack_push(stack, elem);
+    }
 }
 
 StackElem* stack_pop(ExprStack* stack)
@@ -86,18 +113,43 @@ StackElem* stack_create_non_token(AstNode* node)
 
     elem->node = node;
     elem->next = NULL;
-    elem->type = EXPR_NON_TOKEN;
+    elem->type = EXPR_NON_TERMINAL;
     return elem;
 }
 
-StackElem* stack_top(ExprStack* stack)
+StackElem* stack_top_terminal(ExprStack* stack)
 {
     if (stack == NULL || stack->top == NULL) // stack top should contain $ when empty
     {
         fprintf(stderr, "Error accessing stack\n");
         exit(99);
     }
-    return stack->top;
+    StackElem* elem = stack->top;
+    while (elem != NULL)
+    {
+        if (elem->type == EXPR_TERMINAL || elem->type == EXPR_BRACE)
+        {
+            return elem;
+        }
+        elem = elem->next;
+    }
+    return NULL;
+}
+
+bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
+{
+    if (newTokensIncoming)
+    {
+        return false;
+    }
+
+    StackElem *elem = stack->top;
+
+    if (elem->type == EXPR_NON_TERMINAL && elem->next->operator == PREC_EOL)
+    {
+        return true;
+    }
+    return false;
 }
 
 void stack_destroy(ExprStack* stack)

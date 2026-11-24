@@ -1,0 +1,5 @@
+// vstupni funkce musi vracet Unit (spec 2: chyba 6)
+import ifj26.*
+
+@main def main(): String =
+    "x"

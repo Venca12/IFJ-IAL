@@ -1,0 +1,5 @@
+// vestavena funkce: spatny pocet argumentu (spec 4)
+import ifj26.*
+
+@main def main(): Unit =
+    print()

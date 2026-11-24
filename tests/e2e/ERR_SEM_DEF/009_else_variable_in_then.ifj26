@@ -1,0 +1,10 @@
+// vetve if jsou samostatne rozsahy
+import ifj26.*
+
+@main def main(): Unit =
+    val a = 1
+    if a > 0 then
+        print(b)
+    else
+        val b = 2
+        print(b)

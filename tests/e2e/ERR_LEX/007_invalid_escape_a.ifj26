@@ -1,0 +1,5 @@
+// escape sekvence \a neni v IFJ26
+import ifj26.*
+
+@main def main(): Unit =
+    print("ring\a")

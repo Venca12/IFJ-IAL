@@ -1,0 +1,19 @@
+// neprima rekurze bez navratovych typu (spec 2.3)
+import ifj26.*
+
+def ping(n: Int) =
+    if n > 0 then
+        val m = n - 1
+        pong(m)
+    else
+        print("ping")
+
+def pong(n: Int) =
+    if n > 0 then
+        val m = n - 1
+        ping(m)
+    else
+        print("pong")
+
+@main def main(): Unit =
+    ping(3)

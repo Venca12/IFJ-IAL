@@ -1,0 +1,7 @@
+// chybi jmeno funkce
+import ifj26.*
+
+def (a: Int) = a
+
+@main def main(): Unit =
+    print(1)

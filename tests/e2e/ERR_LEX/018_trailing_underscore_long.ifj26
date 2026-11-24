@@ -1,0 +1,6 @@
+// podtrzitko jen mezi dvema cislicemi
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1_000_
+    print(x)

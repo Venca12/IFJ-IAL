@@ -1,0 +1,9 @@
+// podminka musi byt typu Boolean
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "yes"
+    if s then
+        print(1)
+    else
+        print(2)

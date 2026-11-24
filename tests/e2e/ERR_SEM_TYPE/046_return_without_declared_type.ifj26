@@ -1,0 +1,9 @@
+// s return musi byt uveden navratovy typ (spec 2.3)
+import ifj26.*
+
+def f(x: Int) =
+    return x
+
+@main def main(): Unit =
+    val r = f(1)
+    print(r)

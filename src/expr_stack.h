@@ -18,10 +18,10 @@ typedef struct expr Expr;
 
 typedef enum
 {
-    EXPR_TOKEN, // i, +, $, ...
-    EXPR_NON_TOKEN, // E
-    EXPR_SIGN, // <, >
-    EXPR_BRACE // to put < instead of ( and > of )
+    EXPR_TERMINAL, // i, +, $, ...
+    EXPR_NON_TERMINAL, // E (node with enclosed expression)
+    EXPR_SIGN, // <, > (to differentiate from operators <, >)
+    EXPR_BRACE // for deleting (, ) terminals
 
 }StackElemType;
 
@@ -35,7 +35,6 @@ struct stackElem
 typedef struct
 {
     StackElem* top;
-    StackElem* currElem;
 }ExprStack;
 
 ExprStack* stack_init();
@@ -43,19 +42,27 @@ ExprStack* stack_init();
  *
  * @brief push new element to top of stack
  */
-void stack_push(ExprStack* stack, StackElem* elem);
+void stack_push(ExprStack** stack, StackElem* elem);
 /**
  *
- * @brief push new element after top element of stack
+ * @brief push new element after top terminal of stack
  */
-void stack_push_after(ExprStack* stack, StackElem* elem);
+void stack_push_after(ExprStack** stack, StackElem* elem);
 StackElem* stack_pop(ExprStack* stack);
-StackElem* stack_top(ExprStack* stack);
+/**
+ *
+ * @brief returns topmost terminal, used for correct '<' placement
+ */
+StackElem* stack_top_terminal(ExprStack* stack);
 /**
  *
  * @brief destroy stack while keeping nodes alive
  */
 void stack_destroy(ExprStack* stack);
 
-
+/**
+ *
+ * @brief if the only two elements in stack are $E, then the expression parsing should end and E will be returned
+ */
+bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming);
 #endif //IFJ26_EXPR_STACK_H

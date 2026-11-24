@@ -1,0 +1,5 @@
+// neuzavrena zavorka na konci souboru
+import ifj26.*
+
+@main def main(): Unit =
+    print(1

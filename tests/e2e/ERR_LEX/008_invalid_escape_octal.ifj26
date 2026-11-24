@@ -1,0 +1,5 @@
+// escape sekvence \0 neni v IFJ26
+import ifj26.*
+
+@main def main(): Unit =
+    print("\0")

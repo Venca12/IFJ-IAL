@@ -1,0 +1,13 @@
+// zapis do parametru v rekurzivni funkci
+import ifj26.*
+
+def f(n: Int): Int =
+    if n < 1 then
+        return 0
+    else
+        n = n - 1
+        return f(n)
+
+@main def main(): Unit =
+    val r = f(3)
+    print(r)

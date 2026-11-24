@@ -1,0 +1,10 @@
+// lokalni promenna jine funkce
+import ifj26.*
+
+def helper(): Unit =
+    val secret = 42
+    print(secret)
+
+@main def main(): Unit =
+    helper()
+    print(secret)

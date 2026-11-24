@@ -1,0 +1,10 @@
+// i hodnota z return se ve funkci typu Unit zahodi
+import ifj26.*
+
+def g(x: Int): Unit =
+    print(x)
+    return x
+
+@main def main(): Unit =
+    val r = g(5)
+    print(r)

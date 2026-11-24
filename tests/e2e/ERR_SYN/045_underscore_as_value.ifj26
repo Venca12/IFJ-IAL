@@ -1,0 +1,6 @@
+// samotne podtrzitko neni identifikator (spec 1.1), lexikalne je to ale token
+import ifj26.*
+
+@main def main(): Unit =
+    val x = _
+    print(x)

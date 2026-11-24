@@ -1,0 +1,8 @@
+// readInt nacte cely radek
+import ifj26.*
+
+@main def main(): Unit =
+    val n = readInt()
+    val s = readLine()
+    print(n)
+    print(s)

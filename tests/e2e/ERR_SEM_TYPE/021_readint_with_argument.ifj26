@@ -1,0 +1,6 @@
+// readInt nema parametry
+import ifj26.*
+
+@main def main(): Unit =
+    val n = readInt(1)
+    print(n)

@@ -1,0 +1,24 @@
+// [FUNEXP+BOOLTHEN] zkratove vyhodnoceni s vedlejsimi ucinky
+import ifj26.*
+
+def t(): Boolean =
+    print("t")
+    true
+
+def f(): Boolean =
+    print("f")
+    false
+
+@main def main(): Unit =
+    if f() && t() then
+        print("A")
+    else
+        print("B")
+    print(" ")
+    if t() || f() then
+        print("C")
+    else
+        print("D")
+    print(" ")
+    val r = f() || t()
+    print(r)

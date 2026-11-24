@@ -1,0 +1,8 @@
+// [CONTROL+LAMBDAS] volani lambdy v cyklu for
+import ifj26.*
+
+@main def main(): Unit =
+    val sq = (x: Int) => x * x
+    for i <- 1 to 4 do
+        print(sq(i))
+        print(" ")

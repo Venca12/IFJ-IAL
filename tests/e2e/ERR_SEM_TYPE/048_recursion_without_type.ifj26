@@ -1,0 +1,13 @@
+// pri rekurzi musi byt uveden navratovy typ (spec 2.3)
+import ifj26.*
+
+def countdown(n: Int) =
+    if n > 0 then
+        print(n)
+        val m = n - 1
+        countdown(m)
+    else
+        print(0)
+
+@main def main(): Unit =
+    countdown(3)

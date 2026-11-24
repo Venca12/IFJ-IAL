@@ -1,0 +1,15 @@
+// readInt s platnymi zapisy
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readInt()
+    val b = readInt()
+    val c = readInt()
+    val d = readInt()
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)

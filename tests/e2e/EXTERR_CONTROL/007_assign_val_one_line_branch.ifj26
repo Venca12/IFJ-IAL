@@ -1,0 +1,6 @@
+// [CONTROL] zapis do val v jednoradkove vetvi
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1
+    if x > 0 then x = 2 else print(x)

@@ -1,0 +1,18 @@
+// vysledky vestavenych funkci v promennych s uvedenym typem
+import ifj26.*
+
+@main def main(): Unit =
+    val a: Int = strLength("abcd")
+    val b: String = subStr("abcd", 1, 3)
+    val c: Double = readDouble()
+    val d: Int = readInt()
+    val e: String = readLine()
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

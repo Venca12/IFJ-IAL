@@ -1,0 +1,6 @@
+// tri otevreni, dve zavreni
+import ifj26.*
+
+@main def main(): Unit =
+    print(1) /* a /* b /* c */ */
+    print(2)

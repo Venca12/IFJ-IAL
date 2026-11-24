@@ -1,0 +1,7 @@
+import ifj26.*
+def factorial(n: Int): Int =
+    val x = ()
+    result
+
+@main def runFoo(): Unit =
+    val x = ((1* 2))

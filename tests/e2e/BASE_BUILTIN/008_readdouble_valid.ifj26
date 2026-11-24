@@ -1,0 +1,21 @@
+// readDouble s platnymi zapisy
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readDouble()
+    val b = readDouble()
+    val c = readDouble()
+    val d = readDouble()
+    val e = readDouble()
+    val f = readDouble()
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)
+    print(" ")
+    print(f)

@@ -1,0 +1,16 @@
+// obraceni retezce
+import ifj26.*
+
+def reverse(s: String): String =
+    var out = ""
+    var i = strLength(s)
+    while i > 0 do
+        val j = i - 1
+        val c = subStr(s, j, i)
+        out = out + c
+        i = j
+    out
+
+@main def main(): Unit =
+    val r = reverse("IFJ26")
+    print(r)

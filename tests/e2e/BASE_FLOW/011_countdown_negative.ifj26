@@ -1,0 +1,10 @@
+// cyklus pres zaporna cisla
+import ifj26.*
+
+@main def main(): Unit =
+    var i = 2
+    val stop = -3
+    while i > stop do
+        print(i)
+        print(",")
+        i = i - 1

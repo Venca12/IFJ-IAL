@@ -1,0 +1,17 @@
+// return ukonci funkci i z cyklu (spec 2.3)
+import ifj26.*
+
+def firstSquareAbove(limit: Int): Int =
+    var i = 1
+    while i < 1000 do
+        val sq = i * i
+        if sq > limit then
+            return sq
+        else
+            ()
+        i = i + 1
+    return 0
+
+@main def main(): Unit =
+    val r = firstSquareAbove(50)
+    print(r)

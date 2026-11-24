@@ -1,0 +1,6 @@
+// za znamenkem exponentu musi byt cislice
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 2e+
+    print(x)

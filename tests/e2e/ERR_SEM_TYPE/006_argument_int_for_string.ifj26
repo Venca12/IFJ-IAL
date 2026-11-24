@@ -1,0 +1,8 @@
+// spatny typ argumentu
+import ifj26.*
+
+def s(t: String): Unit =
+    print(t)
+
+@main def main(): Unit =
+    s(1)

@@ -1,0 +1,12 @@
+// tabulka teplot s Double
+import ifj26.*
+
+@main def main(): Unit =
+    var c = 0
+    while c <= 100 do
+        val f = c * 1.8 + 32
+        val sc = toStr(c)
+        val sf = toStr(f)
+        val line = sc + " C = " + sf + " F\n"
+        print(line)
+        c = c + 25

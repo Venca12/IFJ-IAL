@@ -1,0 +1,10 @@
+// sestaveni zpravy pomoci toStr
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 5
+    val y = 2.5
+    val sx = toStr(x)
+    val sy = toStr(y)
+    val msg = "x = " + sx + ", y = " + sy
+    print(msg)

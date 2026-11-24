@@ -1,0 +1,5 @@
+// volani nedefinovane funkce (spec 2.3)
+import ifj26.*
+
+@main def main(): Unit =
+    foo(1)

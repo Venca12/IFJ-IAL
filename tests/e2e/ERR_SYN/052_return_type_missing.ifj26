@@ -1,0 +1,8 @@
+// za dvojteckou chybi navratovy typ
+import ifj26.*
+
+def f(): = 1
+
+@main def main(): Unit =
+    val r = f()
+    print(r)

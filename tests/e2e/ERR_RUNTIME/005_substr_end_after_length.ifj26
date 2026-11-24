@@ -1,0 +1,6 @@
+// subStr: end > strLength(value)
+import ifj26.*
+
+@main def main(): Unit =
+    val r = subStr("abc", 1, 4)
+    print(r)

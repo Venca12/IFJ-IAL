@@ -1,0 +1,28 @@
+// prvocisla
+import ifj26.*
+
+def isPrime(n: Int): Int =
+    if n < 2 then
+        return 0
+    else
+        ()
+    var d = 2
+    while d * d <= n do
+        val q = n / d
+        if q * d == n then
+            return 0
+        else
+            ()
+        d = d + 1
+    return 1
+
+@main def main(): Unit =
+    var n = 1
+    while n <= 30 do
+        val p = isPrime(n)
+        if p == 1 then
+            print(n)
+            print(" ")
+        else
+            ()
+        n = n + 1

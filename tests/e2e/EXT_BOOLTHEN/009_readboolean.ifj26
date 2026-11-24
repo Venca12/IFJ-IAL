@@ -1,0 +1,18 @@
+// [BOOLTHEN] readBoolean: jen presne true, jinak a po EOF false
+import ifj26.*
+
+@main def main(): Unit =
+    val a = readBoolean()
+    val b = readBoolean()
+    val c = readBoolean()
+    val d = readBoolean()
+    val e = readBoolean()
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)
+    print(" ")
+    print(d)
+    print(" ")
+    print(e)

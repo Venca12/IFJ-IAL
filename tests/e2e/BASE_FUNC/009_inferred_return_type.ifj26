@@ -1,0 +1,16 @@
+// navratovy typ odvozeny z tela
+import ifj26.*
+
+def name() = "IFJ"
+def twice(x: Int) = x * 2
+def half(x: Double) = x / 2
+
+@main def main(): Unit =
+    val a = name()
+    val b = twice(21)
+    val c = half(3)
+    print(a)
+    print(" ")
+    print(b)
+    print(" ")
+    print(c)

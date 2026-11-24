@@ -1,0 +1,6 @@
+// libovolne bile znaky mezi tokeny
+import   ifj26.*   // prolog s mezerami
+
+@main   def   main  (  )  :  Unit   =
+    val   x   =   (  1  +  2  )   *   3
+    print (x)
