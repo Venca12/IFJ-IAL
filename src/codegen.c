@@ -203,7 +203,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             break;
         case AST_ASSIGN:
             // TODO: assignment - basically the same as var_def
-
+            error = gen_assign(statement, tableList, indentCounter, continueCounter);
             break;
         case AST_RETURN:
             // this should just generate function exit instructions - restoring frames, maybe returning value on stack
@@ -317,6 +317,7 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
             printf("PUSHS float@%a\n", call->call.args.items[i]->doubleLit.value);
             break;
         case AST_STRING_LIT:
+            {} // silence warning
             char* strLit = gen_string_lit(call->call.args.items[i]->stringLit.value, &error);
             printf("PUSHS string@%s\n", strLit);
             free(strLit);
@@ -460,22 +461,45 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
     // Variable definition should always be inside a function, and every function body generates CREATEFRAME first. So its ok to use LF.
     printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
 
+    int error = 0;
     const AstNode* initVal = varDef->varDef.init;
-    const DataType defType = varDef->varDef.type->type.base;
+    DataType defType;
+    error = gen_find_variable_type(varDef->varDef.name, tableList, &defType);
+    if (error)
+    {
+        fprintf(stderr, "ERROR: gen_defvar(): cannot find varDef in table\n");
+        return error;
+    }
+
+    error = gen_var_rhs(initVal, tableList, defType, name, indentCounter, continueCounter);
+    if (error)
+    {
+        return error;
+    }
+
+    return 0;
+}
+
+int gen_assign(const AstNode* assign, LinkedList* tableList, size_t indentCounter, size_t* continueCounter)
+{
+
+}
+
+int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter)
+{
     DataType retType;
     int error = 0;
-
-    switch (initVal->kind)
+    switch (rhs->kind)
     {
     case AST_ID:
         // copy value from one to another
-        error = gen_find_variable_type(initVal->id.name, tableList, &retType);
+        error = gen_find_variable_type(rhs->id.name, tableList, &retType);
         if (error)
         {
             return error;
         }
         size_t retIndentCounter = 0;
-        error = gen_find_variable_indentation(initVal->id.name, tableList, &retIndentCounter);
+        error = gen_find_variable_indentation(rhs->id.name, tableList, &retIndentCounter);
         if (error)
         {
             return error;
@@ -483,32 +507,32 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         // Check if conversion is needed
         if (defType == TYPE_DOUBLE && retType == TYPE_INT)
         {
-            printf("INT2FLOAT LF@%s_%zu LF@%s_%zu\n", name, indentCounter, initVal->id.name, retIndentCounter);
+            printf("INT2FLOAT LF@%s_%zu LF@%s_%zu\n", name, indentCounter, rhs->id.name, retIndentCounter);
         }
         else
         {
-            printf("MOVE LF@%s_%zu LF@%s_%zu\n", name, indentCounter, initVal->id.name, retIndentCounter);
+            printf("MOVE LF@%s_%zu LF@%s_%zu\n", name, indentCounter, rhs->id.name, retIndentCounter);
         }
         break;
     case AST_INT_LIT:
         if (defType == TYPE_DOUBLE)
         {
-            printf("INT2FLOAT LF@%s_%zu int@%lld\n", name, indentCounter, initVal->intLit.value);
+            printf("INT2FLOAT LF@%s_%zu int@%lld\n", name, indentCounter, rhs->intLit.value);
         }
         else
         {
-            printf("MOVE LF@%s_%zu int@%lld\n", name, indentCounter, initVal->intLit.value);
+            printf("MOVE LF@%s_%zu int@%lld\n", name, indentCounter, rhs->intLit.value);
         }
         break;
     case AST_DOUBLE_LIT:
-        printf("MOVE LF@%s_%zu float@%a\n", name, indentCounter, initVal->doubleLit.value);
+        printf("MOVE LF@%s_%zu float@%a\n", name, indentCounter, rhs->doubleLit.value);
         break;
     case AST_BOOL_LIT:
-        printf("MOVE LF@%s_%zu bool@%s\n", name, indentCounter, initVal->boolLit.value ? "true" : "false");
+        printf("MOVE LF@%s_%zu bool@%s\n", name, indentCounter, rhs->boolLit.value ? "true" : "false");
         break;
     case AST_STRING_LIT:
         {} // empty statement to prevent warning
-        char* lit = gen_string_lit(initVal->stringLit.value, &error);
+        char* lit = gen_string_lit(rhs->stringLit.value, &error);
         if (error)
         {
             return error;
@@ -526,13 +550,13 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         break;
     case AST_CALL:
         // call function, return is on stack, pop stack into variable
-        error = gen_function_call(initVal, tableList, continueCounter, false);
+        error = gen_function_call(rhs, tableList, continueCounter, false);
         if (error)
         {
             return error;
         }
         // if type returned by function is int, and variable is type double, implicit conversion
-        error = gen_find_function_ret_type(initVal->call.name, tableList, &retType);
+        error = gen_find_function_ret_type(rhs->call.name, tableList, &retType);
         if (error)
         {
             return error;
@@ -553,18 +577,18 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
     case AST_UNARY:
     case AST_BINARY:
         // this probably should return value on stack, to be able to save it into a variable here
-        error = gen_eval_expr(initVal);
+        error = gen_eval_expr(rhs);
         if (error)
         {
             return error;
         }
-        if (initVal->kind == AST_UNARY)
+        if (rhs->kind == AST_UNARY)
         {
-            retType = initVal->unaryOp.retType;
+            retType = rhs->unaryOp.retType;
         }
         else
         {
-            retType = initVal->binaryOp.retType;
+            retType = rhs->binaryOp.retType;
         }
         if (retType == TYPE_INT && defType == TYPE_DOUBLE)
         {
@@ -584,7 +608,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounte
         printf("POPS LF@%s_%zu\n", name, indentCounter);
         break;
     default:
-        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", initVal->kind);
+        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", rhs->kind);
         return INTERNAL_ERR;
     }
     return 0;

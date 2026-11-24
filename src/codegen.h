@@ -70,6 +70,10 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
  */
 int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t indentCounter, size_t* continueCounter);
 
+int gen_assign(const AstNode* assign, LinkedList* tableList, size_t indentCounter, size_t* continueCounter);
+
+int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter);
+
 int gen_eval_expr(const AstNode* expr);
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
