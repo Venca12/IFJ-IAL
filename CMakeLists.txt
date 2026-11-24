@@ -26,20 +26,15 @@ target_link_libraries(ifj26 m)
 file(GLOB LEXER_TESTS CONFIGURE_DEPENDS tests/test_*.c)
 foreach(TEST_SOURCE ${LEXER_TESTS})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
-
-    if(TEST_NAME MATCHES "^test_semantic_")
-        add_executable(${TEST_NAME} ${TEST_SOURCE}
-                src/semantic.c
-                src/ast.c
-                src/symtable.c
-                src/linked_list.c)
-    else()
-        add_executable(${TEST_NAME} ${TEST_SOURCE}
-                src/lexer.c
-                src/symtable.c
-                src/linked_list.c)
-    endif()
-
+    add_executable(${TEST_NAME} ${TEST_SOURCE}
+            src/lexer.c
+            src/symtable.c
+            src/linked_list.c
+            src/expr.c
+            src/expr_stack.c
+            src/parser.c
+            src/ast_print.c
+            src/ast.c)
     target_include_directories(${TEST_NAME} PRIVATE src)
     target_link_libraries(${TEST_NAME} m)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})

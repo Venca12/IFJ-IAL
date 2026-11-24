@@ -5,6 +5,9 @@
 # make fake       builds ./ifj26_fake with tests/fake_expr.c instead of src/expr.c (testing only)
 # make test       prints the syntax tree (--ast) and the exit code for every tests/*.ifj26, with ./ifj26
 # make test-fake  the same with ./ifj26_fake
+# make e2e        end-to-end tests tests/e2e with ./ifj26 and the interpreter ic26int (tests/e2e/README.md)
+# make e2e-fake   the same with ./ifj26_fake
+#                 E2E="-v ERR_SYN BASE_FUNC" passes options and filters, IC26INT=path/to/ic26int the interpreter
 # make valgrind   runs ./ifj26_fake on every tests/*.ifj26 under valgrind
 # make check      checks the formatting (clang-format) without changing anything
 # make format     formats the sources in place
@@ -28,9 +31,11 @@ FAKE_OBJS = $(FAKE_SRCS:.c=.o)
 DEPS = $(OBJS:.o=.d) tests/fake_expr.d
 
 TEST_PROGRAMS = $(wildcard tests/*.ifj26)
+E2E =
+E2E_RUN = python3 tests/e2e/run.py $(if $(IC26INT),-i $(IC26INT))
 FORMAT_FILES = $(SRCS) $(HDRS) $(wildcard tests/*.c)
 
-.PHONY: all fake test test-fake valgrind check format zip clean
+.PHONY: all fake test test-fake e2e e2e-fake valgrind check format zip clean
 
 all: $(BIN)
 
@@ -63,6 +68,12 @@ test: $(BIN)
 
 test-fake: $(FAKE_BIN)
 	$(call run_tests,$(FAKE_BIN))
+
+e2e: $(BIN)
+	$(E2E_RUN) -c ./$(BIN) $(E2E)
+
+e2e-fake: $(FAKE_BIN)
+	$(E2E_RUN) -c ./$(FAKE_BIN) $(E2E)
 
 valgrind: $(FAKE_BIN)
 	@for prog in $(TEST_PROGRAMS); do \
