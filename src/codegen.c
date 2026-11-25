@@ -279,10 +279,10 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
             break;
         case AST_UNARY:
-            error = gen_eval_expr(statement, tableList, continueCounter, statement->unaryOp.retType);
+            error = gen_eval_expr(statement, tableList, continueCounter);
             break;
         case AST_BINARY:
-            error = gen_eval_expr(statement, tableList, continueCounter, statement->binaryOp.retType);
+            error = gen_eval_expr(statement, tableList, continueCounter);
             break;
         case AST_BOOL_LIT:
             printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
@@ -404,10 +404,10 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
 
             break;
         case AST_UNARY:
-            error = gen_eval_expr(call->call.args.items[i], tableList, continueCounter, call->call.args.items[i]->unaryOp.retType);
+            error = gen_eval_expr(call->call.args.items[i], tableList, continueCounter/*, call->call.args.items[i]->unaryOp.retType*/);
             break;
         case AST_BINARY:
-            error = gen_eval_expr(call->call.args.items[i], tableList, continueCounter, call->call.args.items[i]->binaryOp.retType);
+            error = gen_eval_expr(call->call.args.items[i], tableList, continueCounter/*, call->call.args.items[i]->binaryOp.retType*/);
             break;
         // All literals can be just pushed to stack
         case AST_BOOL_LIT:
@@ -514,7 +514,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
     case AST_UNARY:
     case AST_BINARY:
         // Compute expression and push the result
-        error = gen_eval_expr(ret, tableList, continueCounter, retType);
+        error = gen_eval_expr(ret, tableList, continueCounter/*, retType*/);
         // gen_function_end(tempFrameActive);
         break;
     case AST_LAMBDA:
@@ -810,7 +810,7 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
             retType = rhs->binaryOp.retType;
         }
         // this probably should return value on stack, to be able to save it into a variable here
-        error = gen_eval_expr(rhs, tableList, continueCounter, retType);
+        error = gen_eval_expr(rhs, tableList, continueCounter/*, retType*/);
         if (error)
         {
             return error;
@@ -843,7 +843,7 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
     return 0;
 }
 
-int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter, DataType targetType)
+int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter/*, DataType targetType*/)
 {
     if (node == NULL)
     {
@@ -859,30 +859,30 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
     {
     case AST_BINARY:
         // Evaluate left side - this should always have a left side, since if it doesnt -> its a literal or func call
-        error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter, targetType);
+        error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter/*, targetType*/);
         if (error)
         {
             return error;
         }
         // Right
-        error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter, targetType);
+        error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter/*, targetType*/);
         if (error)
         {
             return error;
         }
-        error = gen_stack_operation(node, node->binaryOp.retType);
+        error = gen_stack_operation(node, node->binaryOp.retType, tableList);
         if (error)
         {
             return error;
         }
         break;
     case AST_UNARY:
-        error = gen_eval_expr(node->unaryOp.expr, tableList, continueCounter, targetType);
+        error = gen_eval_expr(node->unaryOp.expr, tableList, continueCounter/*, targetType*/);
         if (error)
         {
             return error;
         }
-        error = gen_stack_operation(node, node->unaryOp.retType);
+        error = gen_stack_operation(node, node->unaryOp.retType, tableList);
         if (error)
         {
             return error;
@@ -903,10 +903,10 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         break;
     case AST_INT_LIT:
         printf("PUSHS int@%lld\n", node->intLit.value);
-        if (targetType == TYPE_DOUBLE)
-        {
-            printf("INT2FLOATS\n");
-        }
+        // if (targetType == TYPE_DOUBLE)
+        // {
+        //     printf("INT2FLOATS\n");
+        // }
         break;
     case AST_DOUBLE_LIT:
         printf("PUSHS float@%a\n", node->doubleLit.value);
@@ -935,13 +935,48 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
     return 0;
 }
 
-int gen_stack_operation(const AstNode* operator, DataType retType)
+int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* tableList)
 {
     PrecOp op;
+    int error = 0;
     if (operator->kind == AST_BINARY)
     {
         op = operator->binaryOp.operator;
-    }
+
+        // Binary operator can act on operands of different types - this can only happen on int-double pair => int gets implicitly converted to double
+        AstNode* lNode = operator->binaryOp.lNode;
+        AstNode* rNode = operator->binaryOp.rNode;
+
+        bool isLeftInt = false, isRightInt = false;
+        error = gen_is_node_type_int(lNode, &isLeftInt, tableList);
+        if (error)
+        {
+            return error;
+        }
+        error = gen_is_node_type_int(rNode, &isRightInt, tableList);
+        if (error)
+        {
+            return error;
+        }
+
+        // If they are not the same type
+        if (isLeftInt != isRightInt)
+        {
+        // One of them has to be int, otherwise type control wouldve caught it
+            if (isLeftInt)
+            {
+                printf("CREATEFRAME\n");
+                printf("DEFVAR TF@rightTmp\n");
+                printf("POPS TF@rightTmp\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS TF@rightTmp\n");
+            }
+            else
+            {
+                printf("INT2FLOATS\n");
+            }
+        }
+    } // endif binary operator
     else
     {
         op = operator->unaryOp.operator;
@@ -995,6 +1030,7 @@ int gen_stack_operation(const AstNode* operator, DataType retType)
         }
         break;
     case PREC_LESS:
+
         break;
     case PREC_GREATER:
         break;
@@ -1024,18 +1060,58 @@ int gen_stack_operation(const AstNode* operator, DataType retType)
     return 0;
 }
 
+int gen_is_node_type_int(AstNode* node, bool* isInt, LinkedList* tableList)
+{
+    int error = 0;
+    DataType type;
+    switch (node->kind)
+    {
+        // Only nodes that can have type int: Binary/unary operator, int literal, variable, function call
+    case AST_BINARY:
+        type = node->binaryOp.retType;
+        break;
+    case AST_UNARY:
+        type = node->unaryOp.retType;
+        break;
+    case AST_INT_LIT:
+        type = TYPE_INT;
+        break;
+    case AST_ID:
+        error = gen_find_variable_type(node->id.name, tableList, &type);
+        if (error)
+        {
+            return error;
+        }
+        break;
+    case AST_CALL:
+        error = gen_find_function_ret_type(node->call.name, tableList, &type);
+        if (error)
+        {
+            return error;
+        }
+        break;
+    default: // We dont care about any other types than int, if it is not int, then it doesnt need to be converted
+        type = TYPE_NONE;
+        break;
+    }
+    *isInt = type == TYPE_INT;
+    return error;
+}
+
 void gen_arithmetic_instruction(char* instruction)
 {
     // This will throw out current temporary frame, but it shouldnt be used for anything
     // It has to be done since its unclear whether or not a TF exists
-    printf("CREATEFRAME\n");
-    printf("DEFVAR TF@left\n");
-    printf("DEFVAR TF@right\n");
-    printf("POPS TF@right\n");
-    printf("POPS TF@left\n");
-    printf("DEFVAR TF@result\n");
-    printf("%s TF@result TF@left TF@right\n", instruction);
-    printf("PUSHS TF@result\n");
+    // This code is for non stack variant
+    // printf("CREATEFRAME\n");
+    // printf("DEFVAR TF@left\n");
+    // printf("DEFVAR TF@right\n");
+    // printf("POPS TF@right\n");
+    // printf("POPS TF@left\n");
+    // printf("DEFVAR TF@result\n");
+    // printf("%s TF@result TF@left TF@right\n", instruction);
+    // printf("PUSHS TF@result\n");
+    printf("%sS", instruction);
 }
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType)

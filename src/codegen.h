@@ -77,11 +77,15 @@ int gen_assign(const AstNode* assign, LinkedList* tableList, size_t* continueCou
 
 int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter);
 
-int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter, DataType targetType);
+int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter/*, DataType targetType*/);
 
-int gen_stack_operation(const AstNode* operator, DataType retType);
+int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* tableList);
+
+int gen_is_node_type_int(AstNode* node, bool* isInt, LinkedList* tableList);
 
 void gen_arithmetic_instruction(char* instruction);
+
+void gen_compare_operand_types_runtime(void);
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
 
