@@ -126,7 +126,13 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
         fprintf(stderr, "ERROR: gen_function_header(): called on non-function node\n");
         return INTERNAL_ERR;
     }
-    printf("LABEL %s\n", func->fnDef.name);
+    if (func->fnDef.isMain)
+    {
+        printf("LABEL MAINFUNCLABEL\n");
+    }
+    {
+        printf("LABEL %s\n", func->fnDef.name);
+    }
     // check if temporary frame was in use before
     if (tempFrameActive)
     {
@@ -171,13 +177,14 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     }
     else
     {
+        stmtCount = body->block.stmts.count;
         list_prepend(&tableList, body->block.localSymtable);
     }
 
     // Loop over statements in block, each could be a different node kind
     for (size_t i = 0; i < stmtCount; i++)
     {
-        if (stmtCount > 1)
+        if (body->kind == AST_BLOCK)
         {
             statement = body->block.stmts.items[i];
         }
@@ -237,11 +244,20 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         }
     } // end for
 
-    // Leaving block, pop local table from list and free it immediately
-    ListEntry* deletedEntry;
-    list_delete_first(&tableList, &deletedEntry);
-    symtable_free(deletedEntry->data);
-    free(deletedEntry);
+    // TODO: Return last statement, if main, return nil
+    if (func->fnDef.isMain)
+    {
+        printf("PUSHS nil@nil\n");
+    }
+
+    // Leaving block, pop local table from list and free it immediately, dont pop global table
+    if (tableList->length > 1)
+    {
+        ListEntry* deletedEntry;
+        list_delete_first(&tableList, &deletedEntry);
+        symtable_free(deletedEntry->data);
+        free(deletedEntry);
+    }
     return 0;
 }
 
@@ -300,6 +316,16 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
             // This means variable was already defined, with some value
             // Push variable into stack, by name - which is name mangled
             // So i need to know current level of indent
+            {}
+            size_t indent;
+            error = gen_find_variable_indentation(call->call.args.items[i]->id.name, tableList, &indent);
+            if (error)
+            {
+                break;
+            }
+            // Got the name and indent, push to stack
+            printf("PUSHS LF@%s_%zu\n", call->call.args.items[i]->id.name, indent);
+
             break;
         case AST_EXPR_RAW:
             // TODO: placeholder until precedence analysis makes expr tree
@@ -390,16 +416,18 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         {
             return error;
         }
-        printf("PUSHS LF@%s_%zu", ret->id.name, indentCounter);
+        printf("PUSHS LF@%s_%zu\n", ret->id.name, indentCounter);
         gen_function_end(tempFrameActive);
         break;
     case AST_UNARY:
     case AST_BINARY:
         // Compute expression and push the result
         gen_eval_expr(ret);
+        gen_function_end(tempFrameActive);
         break;
     case AST_LAMBDA:
         // Lambdas should probably work the same as normal functions -> somewhere the body is generated, variable contains just the label name
+        gen_function_end(tempFrameActive);
         break;
     case AST_BLOCK:
         // here im not sure, whether a block can be after return, doesnt make much sense
@@ -417,7 +445,7 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         gen_function_end(tempFrameActive);
         break;
     case AST_INT_LIT:
-        printf("PUSHS bool@%lld\n", ret->intLit.value);
+        printf("PUSHS int@%lld\n", ret->intLit.value);
         gen_function_end(tempFrameActive);
         break;
     case AST_DOUBLE_LIT:
@@ -425,7 +453,7 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         gen_function_end(tempFrameActive);
         break;
     case AST_STRING_LIT:
-        printf("PUSHS bool@%s\n", ret->stringLit.value);
+        printf("PUSHS string@%s\n", ret->stringLit.value);
         gen_function_end(tempFrameActive);
         break;
     case AST_UNIT_LIT:
@@ -802,7 +830,14 @@ char* gen_string_lit(const char* lit, int* error)
     const size_t len = strlen(lit);
     if (len == 0)
     {
-        return NULL;
+        char *empty = malloc(sizeof(char));
+        if (!empty)
+        {
+            *error = INTERNAL_ERR;
+            return NULL;
+        }
+        empty[0] = '\0';
+        return empty;
     }
 #define SAFETY_FACTOR 2
     char* result = malloc(len * SAFETY_FACTOR + 1);
@@ -818,9 +853,14 @@ char* gen_string_lit(const char* lit, int* error)
     {
         // For each char in original literal, at most 5 characters (4+ending) get written.
         // newCap is equal to how many actual chars can be written into result (not counting ending char)
-        // Thus newCap - 4 is the actual limit, when to reallocate
-        if (newPos > newCap - 4)
+        // Thus newCap - 4 is the actual limit, when to reallocate - underflow!
+
+        if (newPos + 4 > newCap)
         {
+            if (newCap < 5)
+            {
+                newCap = 4;
+            }
             char* tmpResult = realloc(result, newCap * SAFETY_FACTOR + 1);
             if (!tmpResult)
             {
@@ -844,6 +884,7 @@ char* gen_string_lit(const char* lit, int* error)
             newPos++;
         }
     }
+    result[newPos] = '\0';
 #undef SAFETY_FACTOR
     return result;
 }
@@ -1079,25 +1120,25 @@ void gen_substr(size_t* continueCounter, const bool tempFrameActive)
     // Is start less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", start);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
-    printf("EXIT 40\n");
+    printf("EXIT int@40\n");
     // Is end less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
-    printf("EXIT 40\n");
+    printf("EXIT int@40\n");
     // Is start greater than end?
     printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
-    printf("EXIT 40\n");
+    printf("EXIT int@40\n");
     // Is start greater or equal to strlen? -> Is start less than strlen?
     printf("DEFVAR LF@strlen\n");
     printf("STRLEN LF@strlen LF@%s\n", value);
     printf("LT LF@compCheck LF@%s LF@strlen\n", start);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
-    printf("EXIT 40\n");
+    printf("EXIT int@40\n");
     // Is end greater than strlen?
     printf("GT LF@compCheck LF@%s LF@strlen\n", end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
-    printf("EXIT 40\n");
+    printf("EXIT int@40\n");
     // Is start equal to end? -> Return empty string
     printf("JUMPIFNEQ CONTINUE%zu LF@%s LF@%s\n", *continueCounter, start, end);
     printf("PUSHS string@\n");
@@ -1162,7 +1203,7 @@ void gen_readline(size_t* continueCounter, const bool tempFrameActive)
 
 void gen_readdouble(size_t* continueCounter, const bool tempFrameActive)
 {
-    gen_readvalue(continueCounter, tempFrameActive, "float", "0.0", "readDouble");
+    gen_readvalue(continueCounter, tempFrameActive, "float", "0x0p+0", "readDouble");
 }
 
 void gen_readboolean(size_t* continueCounter, const bool tempFrameActive)
