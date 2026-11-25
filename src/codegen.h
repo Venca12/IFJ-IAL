@@ -62,7 +62,7 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter);
 
 int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter, bool* condResult);
 
-int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code to define a local variable

@@ -234,7 +234,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             // This just pushes a value to stack and exits function
             if (statement->ret.value != NULL)
             {
-                error = gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
+                error = gen_return(statement->ret.value, retType, tableList, continueCounter, tempFrameActive);
                 if (retType == TYPE_UNIT)
                 {
                     printf("POPS GF@discard\n");
@@ -292,6 +292,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             printf("PUSHS int@%lld\n", statement->intLit.value);
             break;
         case AST_STRING_LIT:
+            {}
             char* lit = gen_string_lit(statement->stringLit.value, &error);
             if (error)
             {
@@ -476,7 +477,7 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
     return 0;
 }
 
-int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
+int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
 {
     int error = 0;
     switch (ret->kind)
@@ -490,13 +491,26 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         {
             return error;
         }
+        if (retType == TYPE_DOUBLE)
+        {
+            DataType varType;
+            error = gen_find_variable_type(ret->id.name, tableList, &varType);
+            if (error)
+            {
+                return error;
+            }
+            if (varType == TYPE_INT)
+            {
+                printf("INT2FLOAT LF@%s_%zu LF%s_%zu\n", ret->id.name, indentCounter, ret->id.name, indentCounter);
+            }
+        }
         printf("PUSHS LF@%s_%zu\n", ret->id.name, indentCounter);
         // gen_function_end(tempFrameActive);
         break;
     case AST_UNARY:
     case AST_BINARY:
         // Compute expression and push the result
-        gen_eval_expr(ret);
+        error = gen_eval_expr(ret);
         // gen_function_end(tempFrameActive);
         break;
     case AST_LAMBDA:
@@ -509,7 +523,23 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         break;
     case AST_CALL:
         // call the function, return the thing it returned
-        gen_function_call(ret, tableList, continueCounter, tempFrameActive);
+        error = gen_function_call(ret, tableList, continueCounter, tempFrameActive);
+        if (retType == TYPE_DOUBLE)
+        {
+            DataType fnType;
+            error = gen_find_function_ret_type(ret->call.name, tableList, &fnType);
+            if (error)
+            {
+                return error;
+            }
+            if (fnType == TYPE_INT)
+            {
+                printf("DEFVAR TF@callRet\n");
+                printf("POPS TF@callRet\n");
+                printf("INT2FLOAT TF@callRet TF@callRet\n");
+                printf("PUSHS TF@callRet\n");
+            }
+        }
         // now the returned variable should be pushed on stack and should be safe to end the function
         // gen_function_end(tempFrameActive);
         break;
@@ -519,7 +549,16 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         // gen_function_end(tempFrameActive);
         break;
     case AST_INT_LIT:
-        printf("PUSHS int@%lld\n", ret->intLit.value);
+        if (retType == TYPE_DOUBLE)
+        {
+            printf("DEFVAR TF@intLit\n");
+            printf("INT2FLOAT TF@intLit int@%lld\n", ret->intLit.value);
+            printf("PUSHS TF@intLit\n");
+        }
+        else
+        {
+            printf("PUSHS int@%lld\n", ret->intLit.value);
+        }
         // gen_function_end(tempFrameActive);
         break;
     case AST_DOUBLE_LIT:
@@ -542,7 +581,7 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         fprintf(stderr, "ERROR: gen_function_end(): unexpected node type %d passed as a parameter\n", ret->kind);
         return INTERNAL_ERR;
     }
-    return 0;
+    return error;
 }
 
 // TODO: Fix generating variables inside loops
