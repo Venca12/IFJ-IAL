@@ -408,10 +408,10 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
 void gen_function_end(const bool tempFrameActive)
 {
     printf("POPFRAME\n");
-    if (tempFrameActive)
-    {
-        printf("POPFRAME\n");
-    }
+    // if (tempFrameActive)
+    // {
+    //     printf("POPFRAME\n");
+    // }
     printf("RETURN\n");
 }
 
