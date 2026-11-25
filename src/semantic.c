@@ -134,6 +134,41 @@ static int add_user_function(Symtable **table, AstNode *function)
         member.func.expectedReturnType = TYPE_NONE;
     }
 
+    member.func.paramTypes = calloc(member.func.numOfParams, sizeof(SymtableMember));
+
+    for (size_t i = 0; i < function->fnDef.params.count; i++) // add param types to symbol table
+    {
+        const DataType paramType = function->fnDef.params.items[i]->type.base;
+
+        switch (paramType)
+        {
+        case TYPE_NONE:
+            member.func.paramTypes[i] = TYPE_NONE;
+            break;
+        case TYPE_INT:
+            member.func.paramTypes[i] = TYPE_INT;
+            break;
+        case TYPE_DOUBLE:
+            member.func.paramTypes[i] = TYPE_DOUBLE;
+            break;
+        case TYPE_STRING:
+            member.func.paramTypes[i] = TYPE_STRING;
+            break;
+        case TYPE_UNIT:
+            member.func.paramTypes[i] = TYPE_UNIT;
+            break;
+        case TYPE_BOOLEAN:
+            member.func.paramTypes[i] = TYPE_BOOLEAN;
+            break;
+        case TYPE_FUNC:
+            member.func.paramTypes[i] = TYPE_FUNC;
+            break;
+        default:
+            member.func.paramTypes[i] = TYPE_NONE;
+            break;
+        }
+    }
+
     // add function to the global table
     symtable_add_member(table, member);
 
