@@ -1091,7 +1091,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
         }
 
         // unary plus and minus work only with numbers
-        if (expression->unaryOp.operator == PREC_PLUS || expression->unaryOp.operator == PREC_MINUS)
+        if (expression->unaryOp.operator == PREC_PLUS || expression->unaryOp.operator == PREC_UNARY_MINUS)
         {
             if (!is_numeric_type(exprType))
             {
