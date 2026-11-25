@@ -280,7 +280,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             break;
         case AST_UNARY:
         case AST_BINARY:
-            error = gen_eval_expr(statement);
+            error = gen_eval_expr(statement, tableList, continueCounter);
             break;
         case AST_BOOL_LIT:
             printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
@@ -403,7 +403,7 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
             break;
         case AST_EXPR_RAW:
             // TODO: placeholder until precedence analysis makes expr tree
-            error = gen_eval_expr(call->call.args.items[i]);
+            error = gen_eval_expr(call->call.args.items[i], tableList, continueCounter);
             break;
         // All literals can be just pushed to stack
         case AST_BOOL_LIT:
@@ -510,7 +510,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
     case AST_UNARY:
     case AST_BINARY:
         // Compute expression and push the result
-        error = gen_eval_expr(ret);
+        error = gen_eval_expr(ret, tableList, continueCounter);
         // gen_function_end(tempFrameActive);
         break;
     case AST_LAMBDA:
@@ -639,7 +639,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t* continueCou
         fprintf(stderr, "ERROR: gen_defvar(): cannot find varDef in table\n");
         return error;
     }
-
+    fprintf(stderr, "DEBUG: gen_defvar(): val init kind = %d\n", initVal->kind);
     error = gen_var_rhs(initVal, tableList, defType, name, indentCounter, continueCounter);
     if (error)
     {
@@ -798,7 +798,7 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
     case AST_UNARY:
     case AST_BINARY:
         // this probably should return value on stack, to be able to save it into a variable here
-        error = gen_eval_expr(rhs);
+        error = gen_eval_expr(rhs, tableList, continueCounter);
         if (error)
         {
             return error;
@@ -839,11 +839,167 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
 }
 
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
-int gen_eval_expr(const AstNode* node)
+int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter)
 {
-    if (node->kind == AST_UNARY)
+    int error = 0;
+    switch (node->kind)
     {
-        gen_eval_expr(node->unaryOp.expr);
+    case AST_BINARY:
+        error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter);
+        if (error)
+        {
+            return error;
+        }
+        error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter);
+        if (error)
+        {
+            return error;
+        }
+        error = gen_stack_operation(node, node->binaryOp.retType);
+        if (error)
+        {
+            return error;
+        }
+        break;
+    case AST_UNARY:
+        error = gen_eval_expr(node->unaryOp.expr, tableList, continueCounter);
+        break;
+    case AST_BOOL_LIT:
+        printf("PUSHS bool@%s\n", node->boolLit.value ? "true" : "false");
+        break;
+    case AST_STRING_LIT:
+        char* lit = gen_string_lit(node->stringLit.value, &error);
+        if (error)
+        {
+            return error;
+        }
+        printf("PUSHS string@%s\n", lit);
+        free(lit);
+        break;
+    case AST_INT_LIT:
+        printf("PUSHS int@%lld\n", node->intLit.value);
+        break;
+    case AST_DOUBLE_LIT:
+        printf("PUSHS float@%a\n", node->doubleLit.value);
+        break;
+    case AST_CALL:
+        error = gen_function_call(node, tableList, continueCounter, false);
+        if (error)
+        {
+            return error;
+        }
+        break;
+    default:
+        fprintf(stderr, "ERROR: gen_eval_expr(): Unexpected node type passed as a parameter (type %d)\n", node->kind);
+        return INTERNAL_ERR;
+    }
+    return 0;
+}
+
+int gen_stack_operation(const AstNode* operator, DataType retType)
+{
+    PrecOp op;
+    if (operator->kind == AST_BINARY)
+    {
+        op = operator->binaryOp.operator;
+    }
+    else
+    {
+        op = operator->unaryOp.operator;
+    }
+    switch (op)
+    {
+    case PREC_PLUS:
+        if (retType == TYPE_INT)
+        {
+            printf("ADDS\n");
+        }
+        else if (retType == TYPE_STRING)
+        {
+            printf("DEFVAR TF@str1\n");
+            printf("DEFVAR TF@str2\n");
+            printf("POPS TF@str2\n");
+            printf("POPS TF@str1\n");
+            printf("DEFVAR TF@str3\n");
+            printf("CONCAT TF@str3 TF@str2 TF@str1\n");
+            printf("PUSHS TF@str3\n");
+        }
+        else if (retType == TYPE_DOUBLE)
+        {
+            AstKind lKind = operator->binaryOp.lNode->kind;
+            if (lKind == AST_INT_LIT)
+            {
+                printf("INT2FLOATS\n");
+            }
+            else if (lKind == AST_BINARY)
+            {
+                if (operator->binaryOp.lNode->binaryOp.retType == TYPE_INT)
+                {
+                    printf("INT2FLOATS\n");
+                }
+            }
+            else if (lKind == AST_UNARY)
+            {
+                if (operator->unaryOp.retType == TYPE_INT)
+                {
+                    printf("INT2FLOATS\n");
+                }
+            }
+        }
+        break;
+    case PREC_MINUS:
+        printf("SUBS\n");
+        break;
+    case PREC_UNARY_MINUS:
+        if (retType == TYPE_INT)
+        {
+            printf("PUSHS int@0\n");
+        }
+        else
+        {
+            printf("PUSHS float@0x0p+0\n");
+        }
+        printf("SUBS\n");
+        break;
+    case PREC_STAR:
+        printf("MULS\n");
+        break;
+    case PREC_DIVIDE:
+        if (retType == TYPE_INT)
+        {
+            printf("IDIVS\n");
+        }
+        else
+        {
+
+        }
+        break;
+    case PREC_LESS:
+        break;
+    case PREC_GREATER:
+        break;
+    case PREC_LESS_EQUAL:
+        break;
+    case PREC_GREATER_EQUAL:
+        break;
+    case PREC_EQUAL:
+        break;
+    case PREC_NOT_EQUAL:
+        break;
+    case PREC_AND:
+        break;
+    case PREC_OR:
+        break;
+    case PREC_NOT:
+        break;
+    case PREC_IDENTIFIER:
+        break;
+    case PREC_LEFT_PAREN:
+        break;
+    case PREC_RIGHT_PAREN:
+        break;
+    case PREC_EOL:
+        break;
     }
     return 0;
 }
