@@ -96,28 +96,7 @@ StackElem* stack_pop(ExprStack* stack)
     return elem;
 }
 
-StackElem* stack_create_non_token(AstNode* node)
-{
-    if (node == NULL)
-    {
-        fprintf(stderr, "Error creating stack elem\n");
-        exit(99);
-    }
-
-    StackElem* elem = malloc(sizeof(StackElem));
-    if (elem == NULL)
-    {
-        fprintf(stderr, "Error creating stack elem\n");
-        exit(99);
-    }
-
-    elem->node = node;
-    elem->next = NULL;
-    elem->type = EXPR_NON_TERMINAL;
-    return elem;
-}
-
-StackElem* stack_top_terminal(ExprStack* stack)
+StackElem* stack_top_terminal(const ExprStack* stack)
 {
     if (stack == NULL || stack->top == NULL) // stack top should contain $ when empty
     {
@@ -136,7 +115,7 @@ StackElem* stack_top_terminal(ExprStack* stack)
     return NULL;
 }
 
-bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
+bool stack_has_end_expression(const ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
 {
     if (newTokensIncoming)
     {
@@ -159,7 +138,7 @@ void stack_destroy(ExprStack* stack)
         fprintf(stderr, "Error destroying stack\n");
         exit(99);
     }
-    StackElem* elem;
+    StackElem* elem = stack->top;
 
     while (stack->top != NULL)
     {
