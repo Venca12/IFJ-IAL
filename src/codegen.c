@@ -192,17 +192,14 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             break;
         case AST_VAR_DEF:
             // defining variable -> DEFVAR with name mangling, init value?
-            // TODO: How is init value saved in AST? There is an init AstNode, but of which type? Literals?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
             error = gen_defvar(statement, tableList, continueCounter);
             break;
         case AST_ASSIGN:
-            // TODO: assignment - basically the same as var_def
             error = gen_assign(statement, tableList, continueCounter);
             break;
         case AST_RETURN:
-            // this should just generate function exit instructions - restoring frames, maybe returning value on stack
-            // TODO: what variable to push on stack as a return value? Again, node AST_RETURN contains a node with value, but what does that mean?
+            // This just pushes a value to stack and exits function
             if (statement->ret.value != NULL)
             {
                 gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
@@ -220,6 +217,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
             //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
             // TODO: generate code for then and else branches
+            gen_if(statement, tableList, continueCounter);
             break;
         case AST_WHILE:
             // TODO: Again, condition to evaluate, then generate code for body
@@ -347,6 +345,36 @@ void gen_function_end(const bool tempFrameActive)
         printf("POPFRAME\n");
     }
     printf("RETURN\n");
+}
+
+int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter)
+{
+    if (ifNode == NULL || tableList == NULL || continueCounter == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_if(): NULL parameters passed\n");
+        return INTERNAL_ERR;
+    }
+    AstNode* condition = ifNode->ifStmt.cond;
+    if (condition == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_if(): condition is NULL\n");
+        return INTERNAL_ERR;
+    }
+
+    int error = 0;
+    bool condResult = false;
+    error = gen_condition(condition, tableList, continueCounter, &condResult);
+
+    return error;
+}
+
+int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter, bool* condResult)
+{
+    if (condition->kind == AST_BOOL_LIT)
+    {
+
+    }
+    return 0;
 }
 
 int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
@@ -655,6 +683,9 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
     case AST_IF:
         //TODO: generate if statement evaluation, return value on stack
         printf("POPS LF@%s_%zu\n", name, indentCounter);
+        break;
+    case AST_BLOCK:
+        // TODO: generate block, use last statement as return value
         break;
     default:
         fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", rhs->kind);

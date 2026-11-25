@@ -58,6 +58,10 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
  */
 void gen_function_end(bool tempFrameActive);
 
+int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter);
+
+int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter, bool* condResult);
+
 int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
