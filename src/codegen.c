@@ -278,6 +278,28 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             // Got the name and indent, push to stack
             printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
             break;
+        case AST_UNARY:
+        case AST_BINARY:
+            error = gen_eval_expr(statement);
+            break;
+        case AST_BOOL_LIT:
+            printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
+            break;
+        case AST_DOUBLE_LIT:
+            printf("PUSHS double@%a\n", statement->doubleLit.value);
+            break;
+        case AST_INT_LIT:
+            printf("PUSHS int@%lld\n", statement->intLit.value);
+            break;
+        case AST_STRING_LIT:
+            char* lit = gen_string_lit(statement->stringLit.value, &error);
+            if (error)
+            {
+                return error;
+            }
+            printf("PUSHS string@%s\n", lit);
+            free(lit);
+            break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
             return INTERNAL_ERR;
@@ -778,12 +800,11 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
 }
 
 // NEEDS TO BE CHANGED AFTER PRECEDENCE ANALYSIS IS FINISHED
-int gen_eval_expr(const AstNode* expr)
+int gen_eval_expr(const AstNode* node)
 {
-    if (expr->kind != AST_EXPR_RAW)
+    if (node->kind == AST_UNARY)
     {
-        fprintf(stderr, "ERROR: gen_eval_expr(): called on non-expr node\n");
-        return INTERNAL_ERR;
+        gen_eval_expr(node->unaryOp.expr);
     }
     return 0;
 }
