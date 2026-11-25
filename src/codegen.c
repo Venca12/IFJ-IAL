@@ -90,6 +90,7 @@ int gen_start(const AstNode* tree, Symtable* table)
         return INTERNAL_ERR;
     }
     printf(".IFJcode26\n");
+    printf("DEFVAR GF@discard\n"); // global discard variable
     printf("JUMP MAINFUNCLABEL\n");
     // Builtin functions will generated at the beginning, later just get called. Not ideal, because they get generated
     // even when not needed.
@@ -151,10 +152,21 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
             return INTERNAL_ERR;
         }
         const AstNode *param = func->fnDef.params.items[i-1];
-        printf("DEFVAR LF@%s\n", param->param.name);
-        printf("POPS LF@%s\n", param->param.name);
+        printf("DEFVAR LF@%s_1\n", param->param.name);
+        printf("POPS LF@%s_1\n", param->param.name);
     }
     return 0;
+}
+
+void gen_free_table_from_list(LinkedList *tableList)
+{
+    if (tableList->length > 1)
+    {
+        ListEntry *deletedEntry;
+        list_delete_first(&tableList, &deletedEntry);
+        symtable_free(deletedEntry->data);
+        free(deletedEntry);
+    }
 }
 
 int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter)
@@ -195,21 +207,26 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         switch (statement->kind)
         {
         case AST_CALL:
+            // function call pushes its result to stack
             error = gen_function_call(statement, tableList, continueCounter, tempFrameActive);
             break;
         case AST_VAR_DEF:
             // defining variable -> DEFVAR with name mangling, init value?
             // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
             error = gen_defvar(statement, tableList, continueCounter);
+            // def -> returns unit
+            printf("PUSHS nil@nil\n");
             break;
         case AST_ASSIGN:
             error = gen_assign(statement, tableList, continueCounter);
+            // assign -> returns unit
+            printf("PUSHS nil@nil\n");
             break;
         case AST_RETURN:
             // This just pushes a value to stack and exits function
             if (statement->ret.value != NULL)
             {
-                gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
+                error = gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
             }
             else
             {
@@ -217,9 +234,10 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
                 printf("PUSHS nil@nil\n");
             }
             gen_function_end(tempFrameActive);
-            break;
+            gen_free_table_from_list(tableList);
+            return error;
         case AST_IF:
-            // this will definitely generated a new block -> new symtable, higher indent counter
+            // this will definitely generate a new block -> new symtable, higher indent counter
             // TODO: generate code for condition - this has to be expression
             //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
             //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
@@ -228,11 +246,24 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             break;
         case AST_WHILE:
             // TODO: Again, condition to evaluate, then generate code for body
+            // loop -> returns unit
+            printf("PUSHS nil@nil\n");
             break;
         case AST_FOR:
             // TODO: differently given condition, but still should be just eval condition -> then block body
+            // loop -> returns unit
+            printf("PUSHS nil@nil\n");
             break;
         case AST_ID:
+            {}
+            size_t indent;
+            error = gen_find_variable_indentation(statement->id.name, tableList, &indent);
+            if (error)
+            {
+                break;
+            }
+            // Got the name and indent, push to stack
+            printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
             break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
@@ -242,22 +273,33 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         {
             return error;
         }
+        if (i != stmtCount - 1)
+        {
+            printf("POPS GF@discard\n");
+        }
     } // end for
 
-    // TODO: Return last statement, if main, return nil
+    // return Unit if function is main
     if (func->fnDef.isMain)
     {
         printf("PUSHS nil@nil\n");
     }
-
-    // Leaving block, pop local table from list and free it immediately, dont pop global table
-    if (tableList->length > 1)
+    // return Unit if function is defined as Unit
+    DataType retType;
+    error = gen_find_function_ret_type(func->fnDef.name, tableList, &retType);
+    if (error)
     {
-        ListEntry* deletedEntry;
-        list_delete_first(&tableList, &deletedEntry);
-        symtable_free(deletedEntry->data);
-        free(deletedEntry);
+        fprintf(stderr, "ERROR: gen_function_body(): cannot find function return type\n");
+        return INTERNAL_ERR;
     }
+    if (retType == TYPE_UNIT)
+    {
+        printf("POPS GF@discard\n");
+        printf("PUSHS nil@nil\n");
+    }
+    gen_function_end(tempFrameActive);
+    // Leaving block, pop local table from list and free it immediately, dont pop global table
+    gen_free_table_from_list(tableList);
     return 0;
 }
 
