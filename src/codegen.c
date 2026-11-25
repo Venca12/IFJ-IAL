@@ -182,6 +182,14 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     AstNode* body = func->fnDef.body;
     AstNode* statement;
     size_t stmtCount = 0;
+    DataType retType;
+    error = gen_find_function_ret_type(func->fnDef.name, tableList, &retType);
+    if (error)
+    {
+        fprintf(stderr, "ERROR: gen_function_body(): cannot find function return type\n");
+        return INTERNAL_ERR;
+    }
+
     // TODO: Load local symtable into tableList
     if (body->kind != AST_BLOCK)
     {
@@ -227,6 +235,11 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             if (statement->ret.value != NULL)
             {
                 error = gen_return(statement->ret.value, tableList, continueCounter, tempFrameActive);
+                if (retType == TYPE_UNIT)
+                {
+                    printf("POPS GF@discard\n");
+                    printf("PUSHS nil@nil\n");
+                }
             }
             else
             {
@@ -283,15 +296,11 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     if (func->fnDef.isMain)
     {
         printf("PUSHS nil@nil\n");
+        printf("EXIT int@0\n");
+        gen_free_table_from_list(tableList);
+        return 0;
     }
     // return Unit if function is defined as Unit
-    DataType retType;
-    error = gen_find_function_ret_type(func->fnDef.name, tableList, &retType);
-    if (error)
-    {
-        fprintf(stderr, "ERROR: gen_function_body(): cannot find function return type\n");
-        return INTERNAL_ERR;
-    }
     if (retType == TYPE_UNIT)
     {
         printf("POPS GF@discard\n");
@@ -447,29 +456,30 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
 
 int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
 {
+    int error = 0;
     switch (ret->kind)
     {
     case AST_ID:
         // Push corresponding variable to stack and thats all
         {} // empty statement to prevent "Label followed by declaration" warning
         size_t indentCounter = 0;
-        const int error = gen_find_variable_indentation(ret->id.name, tableList, &indentCounter);
+        error = gen_find_variable_indentation(ret->id.name, tableList, &indentCounter);
         if (error)
         {
             return error;
         }
         printf("PUSHS LF@%s_%zu\n", ret->id.name, indentCounter);
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_UNARY:
     case AST_BINARY:
         // Compute expression and push the result
         gen_eval_expr(ret);
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_LAMBDA:
         // Lambdas should probably work the same as normal functions -> somewhere the body is generated, variable contains just the label name
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_BLOCK:
         // here im not sure, whether a block can be after return, doesnt make much sense
@@ -479,29 +489,32 @@ int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, boo
         // call the function, return the thing it returned
         gen_function_call(ret, tableList, continueCounter, tempFrameActive);
         // now the returned variable should be pushed on stack and should be safe to end the function
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     // Regarding all literals: Push their value to stack and then end the function
     case AST_BOOL_LIT:
         printf("PUSHS bool@%s\n", ret->boolLit.value ? "true" : "false");
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_INT_LIT:
         printf("PUSHS int@%lld\n", ret->intLit.value);
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_DOUBLE_LIT:
         printf("PUSHS float@%a\n", ret->doubleLit.value);
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_STRING_LIT:
-        printf("PUSHS string@%s\n", ret->stringLit.value);
-        gen_function_end(tempFrameActive);
+        {}
+        char* lit = gen_string_lit(ret->stringLit.value, &error);
+        printf("PUSHS string@%s\n", lit);
+        free(lit);
+        // gen_function_end(tempFrameActive);
         break;
     case AST_UNIT_LIT:
         // This probably shouldnt happen, but just to be sure
         printf("PUSHS nil@nil\n");
-        gen_function_end(tempFrameActive);
+        // gen_function_end(tempFrameActive);
         break;
     default:
         fprintf(stderr, "ERROR: gen_function_end(): unexpected node type %d passed as a parameter\n", ret->kind);
