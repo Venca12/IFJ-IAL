@@ -834,9 +834,10 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, cha
         break;
     case AST_BLOCK:
         // TODO: generate block, use last statement as return value
+        fprintf(stderr, "ERROR: gen_var_rhs(): Trying to generate block definition\n");
         break;
     default:
-        fprintf(stderr, "ERROR: gen_defvar(): unexpected node type passed as a parameter (type %d)\n", rhs->kind);
+        fprintf(stderr, "ERROR: gen_var_rhs(): unexpected node type passed as a parameter (type %d)\n", rhs->kind);
         return INTERNAL_ERR;
     }
     return 0;
@@ -918,6 +919,14 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         }
         break;
     case AST_ID:
+        {}
+        size_t indent;
+        error = gen_find_variable_indentation(node->id.name, tableList, &indent);
+        if (error)
+        {
+            return error;
+        }
+        printf("PUSHS LF@%s_%zu\n", node->id.name, indent);
         break;
     default:
         fprintf(stderr, "ERROR: gen_eval_expr(): Unexpected node type passed as a parameter (type %d)\n", node->kind);
@@ -1118,7 +1127,7 @@ int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_
         entry = entry->next;
     }
     // If not found
-    return 99;
+    return INTERNAL_ERR;
 }
 
 char* gen_string_lit(const char* lit, int* error)

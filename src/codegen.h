@@ -92,7 +92,7 @@ int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* ty
  * @param name Variable name to find
  * @param tableList List of currently active symbol tables
  * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
- * @return 0 if found, -1 if not found or error code
+ * @return 0 if found or error code
  */
 int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter);
 
