@@ -1134,6 +1134,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = exprType;
+            expression->unaryOp.retType = *type;
             return 0;
         }
 
@@ -1146,6 +1147,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->unaryOp.retType = *type;
             return 0;
         }
 
@@ -1179,6 +1181,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             if (leftType == TYPE_STRING && rightType == TYPE_STRING)
             {
                 *type = TYPE_STRING;
+                expression->binaryOp.retType = *type;
                 return 0;
             }
 
@@ -1195,7 +1198,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             {
                 *type = TYPE_INT;
             }
-
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1215,7 +1218,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             {
                 *type = TYPE_INT;
             }
-
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1231,6 +1234,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1246,6 +1250,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1258,6 +1263,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
