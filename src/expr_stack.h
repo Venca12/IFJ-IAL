@@ -53,7 +53,7 @@ StackElem* stack_pop(ExprStack* stack);
  *
  * @brief returns topmost terminal, used for correct '<' placement
  */
-StackElem* stack_top_terminal(ExprStack* stack);
+StackElem* stack_top_terminal(const ExprStack* stack);
 /**
  *
  * @brief destroy stack while keeping nodes alive
@@ -64,5 +64,5 @@ void stack_destroy(ExprStack* stack);
  *
  * @brief if the only two elements in stack are $E, then the expression parsing should end and E will be returned
  */
-bool stack_has_end_expression(ExprStack* stack, bool newTokensIncoming);
+bool stack_has_end_expression(const ExprStack* stack, bool newTokensIncoming);
 #endif //IFJ26_EXPR_STACK_H
