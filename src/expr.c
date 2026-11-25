@@ -9,18 +9,21 @@
 #include "../src/expr.h"
 #include <stdlib.h>
 
-bool expr_tokens_incoming(Token token, bool inBraces)
+static bool expr_tokens_incoming(const Token token, bool inBraces)
 {
-    TokenType endTokens[8] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
-                             TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF};
+    TokenType endTokens[9] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
+                             TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF, TOKEN_KW_IF};
 
     if (inBraces != 0 && token.type == TOKEN_EOL)
     {
         return true;
     }
-    //else if (token.type == TOKEN_LEFT_PAREN &&) // E) <-
+    if (inBraces == 0 &&token.type == TOKEN_RIGHT_PAREN)
+    {
+        return false;
+    }
 
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 9; i++)
     {
         if (token.type == endTokens[i])
         {
@@ -33,7 +36,6 @@ bool expr_tokens_incoming(Token token, bool inBraces)
 
 AstNode *expr_parse(Parser *p)
 {
-    // printf("before expr\n");
     ExprStack *stack = stack_init(); // initialise stack with $(EOL) on top
     StackElem *input = get_stack_elem(p, stack, p->tok);
     if (input->operator == ' ')
@@ -43,41 +45,47 @@ AstNode *expr_parse(Parser *p)
         return NULL;
     }
 
-    StackElem stackTerminal;
+    StackElem stackTerminal = *stack_top_terminal(stack);
     int bracesDepth = 0; // EOL inside () do not end the expression
     bool tokensIncoming = true;
 
     do
     {
+        if (input->operator == ' ')
+        {
+            parser_error(p, 2, "Expression syntax error");
+            stack_destroy(stack);
+            return NULL;
+        }
         if (bracesDepth > 0 && p->tok.type == TOKEN_EOL) // skip EOL token when inside ()
         {
             // printf("parser next\n");
             parser_next(p);
         }
 
-        if (p->tok.type == TOKEN_IDENTIFIER && p->nextTok.type == TOKEN_LEFT_PAREN) // id( --> function
-        {
-            input->node = parser_parse_call(p);
-            input->type = EXPR_NON_TERMINAL;
-            input->next = NULL;
-            stack_push(&stack, input); // push E containing function call node
-
-            input = get_stack_elem(p, stack, p->tok); // input after id()
-            if (input->operator == ' ')
-            {
-                parser_error(p, 2, "Expression syntax error");
-                stack_destroy(stack);
-                return NULL;
-            }
-        }
-
         tokensIncoming = expr_tokens_incoming(p->tok, bracesDepth);
+
         stackTerminal = *stack_top_terminal(stack);
 
+        if (input->operator == PREC_IDENTIFIER) // check if there are 2 non-operators one after the other (needed for CONTROL)
+        {
+            if (stack->top->type == EXPR_NON_TERMINAL || stack->top->operator == PREC_IDENTIFIER || stack->top->operator == PREC_RIGHT_PAREN)
+            {
+                tokensIncoming = false;
+
+                Token endToken;
+                endToken.type = TOKEN_EOL;
+                endToken.line = p->tok.line;
+                endToken.value.text = NULL;
+
+                input = get_stack_elem(p, stack, endToken); // push $ and end expression parsing
+            }
+        }
 
         switch (precedenceTable[stackTerminal.operator][input->operator])
         {
         case '<':
+            {}
             StackElem *elemLess = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
@@ -85,7 +93,7 @@ AstNode *expr_parse(Parser *p)
                 stack_destroy(stack);
                 return NULL;
             }
-            // printf("< in expr \n");
+
             elemLess->operator = PREC_LESS;
             elemLess->type = EXPR_SIGN;
             elemLess->next = NULL;
@@ -108,26 +116,41 @@ AstNode *expr_parse(Parser *p)
                 }
 
                 stack_push(&stack, input);
-                parser_next(p);
+
+                if (input->operator == PREC_IDENTIFIER && input->node == NULL) // id(
+                {
+                    input->node = parser_parse_call(p); // adds call node
+                    if (input->node == NULL)
+                    {
+                        stack_destroy(stack);
+                        return NULL; // chybu už nahlásil parser
+                    }
+                }
+                else
+                {
+                    parser_next(p);
+                }
                 input = get_stack_elem(p, stack, p->tok);
             }
             else
             {
                 Token endToken;
                 endToken.type = TOKEN_EOL;
+                endToken.line = p->tok.line;
+                endToken.value.text = NULL;
                 input = get_stack_elem(p, stack, endToken);
             }
-            // printf("= after push\n");
             break;
         case '>':
+            {}
             StackElem *elemGreat = malloc(sizeof(StackElem));
-            if (elemLess == NULL)
+            if (elemGreat == NULL)
             {
                 parser_error(p, 2, "Expression syntax error");
                 stack_destroy(stack);
                 return NULL;
             }
-            // printf("> before reduction\n");
+
             elemGreat->operator = PREC_GREATER;
             elemGreat->type = EXPR_SIGN;
             elemGreat->next = NULL;
@@ -143,7 +166,6 @@ AstNode *expr_parse(Parser *p)
             }
 
             stack_push(&stack, reduced); // reduce inner expression and push back to stack
-            // printf("> after reduction\n");
 
             break;
         default:
@@ -152,7 +174,6 @@ AstNode *expr_parse(Parser *p)
             return NULL;
         }
     } while (!stack_has_end_expression(stack, tokensIncoming));
-//while (stack->top->operator == PREC_EOL);
     return stack->top->node;
 }
 
@@ -160,17 +181,19 @@ AstNode *expr_parse(Parser *p)
  *
  * @brief checks if the minus is unary or binary for correct node creation
  */
-bool is_unary_minus(ExprStack stack)
+static bool is_unary_minus(ExprStack stack)
 {
     const StackElem elem = *stack.top;
-        if (elem.type != EXPR_NON_TERMINAL)
+
+    if (elem.type == EXPR_NON_TERMINAL || elem.operator == PREC_RIGHT_PAREN || elem.operator == PREC_IDENTIFIER)
         {
-            return true; // <-E
+            return false; // E - E
         }
-    return false; // E - E
+
+    return true; // E
 }
 
-StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
+StackElem *get_stack_elem(Parser* p, const ExprStack* stack, const Token token)
 {
     unsigned line = p->tok.line;
     StackElem* elem = malloc(sizeof(StackElem));
@@ -185,8 +208,9 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
     case TOKEN_IDENTIFIER:
         if (p->nextTok.type == TOKEN_LEFT_PAREN) // function call
         {
-            elem->type = EXPR_NON_TERMINAL;
-            elem->node = parser_parse_call(p); // type control for return type?
+            elem->operator = PREC_IDENTIFIER;
+            elem->type = EXPR_TERMINAL;
+            elem->node = NULL;
             break;
         }
         elem->operator = PREC_IDENTIFIER;
@@ -263,34 +287,38 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
         elem->operator = PREC_EOL;
         elem->type = EXPR_TERMINAL;
         break;
-    // case TOKEN_KW_THEN:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_KW_DO:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_KW_ELSE:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_COMMA:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_SEMICOLON:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_DEDENT:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_EOF:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
+    case TOKEN_KW_THEN:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_KW_IF:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_KW_DO:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_KW_ELSE:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_COMMA:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_SEMICOLON:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_DEDENT:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_EOF:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
     case TOKEN_NOT:
         elem->operator = PREC_NOT;
         elem->type = EXPR_TERMINAL;
@@ -432,11 +460,10 @@ StackElem *reduce_expr(ExprStack *stack, Parser* p)
 
             elemBuffer = stack_pop(stack); // assume <
         }
-
-        if (elem->next->operator == PREC_LESS && elem->next->type == EXPR_SIGN) // just <i>
+        else if (elem->next->operator == PREC_LESS && elem->next->type == EXPR_SIGN) // just <i>
         {
             elemBuffer = elem->next;
-            continue; // goes to <
+            // goes to <
         }
     }
     elem->type = EXPR_NON_TERMINAL;

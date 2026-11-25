@@ -19,7 +19,7 @@ AstNode *expr_parse(Parser *p);
  *
  * @brief get stack element containing generated node from input token
  */
-StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token);
+StackElem *get_stack_elem(Parser* p, const ExprStack* stack, Token token);
 StackElem* reduce_expr(ExprStack* stack, Parser *p);
 #endif // EXPR_H
 
