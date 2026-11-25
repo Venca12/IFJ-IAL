@@ -18,7 +18,10 @@ bool expr_tokens_incoming(Token token, bool inBraces)
     {
         return true;
     }
-    //else if (token.type == TOKEN_LEFT_PAREN &&) // E) <-
+    if (inBraces == 0 &&token.type == TOKEN_RIGHT_PAREN)
+    {
+        return false;
+    }
 
     for (int i = 0; i < 8; i++)
     {
@@ -55,21 +58,21 @@ AstNode *expr_parse(Parser *p)
             parser_next(p);
         }
 
-        if (p->tok.type == TOKEN_IDENTIFIER && p->nextTok.type == TOKEN_LEFT_PAREN) // id( --> function
-        {
-            input->node = parser_parse_call(p);
-            input->type = EXPR_NON_TERMINAL;
-            input->next = NULL;
-            stack_push(&stack, input); // push E containing function call node
-
-            input = get_stack_elem(p, stack, p->tok); // input after id()
-            if (input->operator == ' ')
-            {
-                parser_error(p, 2, "Expression syntax error");
-                stack_destroy(stack);
-                return NULL;
-            }
-        }
+        // if (p->tok.type == TOKEN_IDENTIFIER && p->nextTok.type == TOKEN_LEFT_PAREN) // id( --> function
+        // {
+        //     input->node = parser_parse_call(p);
+        //     input->type = EXPR_NON_TERMINAL;
+        //     input->next = NULL;
+        //     stack_push(&stack, input); // push E containing function call node
+        //
+        //     input = get_stack_elem(p, stack, p->tok); // input after id()
+        //     if (input->operator == ' ')
+        //     {
+        //         parser_error(p, 2, "Expression syntax error");
+        //         stack_destroy(stack);
+        //         return NULL;
+        //     }
+        // }
 
         tokensIncoming = expr_tokens_incoming(p->tok, bracesDepth);
         stackTerminal = *stack_top_terminal(stack);
@@ -78,6 +81,7 @@ AstNode *expr_parse(Parser *p)
         switch (precedenceTable[stackTerminal.operator][input->operator])
         {
         case '<':
+            {}
             StackElem *elemLess = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
@@ -108,8 +112,22 @@ AstNode *expr_parse(Parser *p)
                 }
 
                 stack_push(&stack, input);
-                parser_next(p);
+                if (input->operator == PREC_IDENTIFIER && input->node == NULL) // id(
+                {
+                    input->node = parser_parse_call(p); // spotřebuje id ( … ), p->tok je pak token za )
+                    if (input->node == NULL)
+                    {
+                        stack_destroy(stack);
+                        return NULL; // chybu už nahlásil parser
+                    }
+                }
+                else
+                {
+                    parser_next(p);
+                }
                 input = get_stack_elem(p, stack, p->tok);
+                // parser_next(p);
+                // input = get_stack_elem(p, stack, p->tok);
             }
             else
             {
@@ -120,6 +138,7 @@ AstNode *expr_parse(Parser *p)
             // printf("= after push\n");
             break;
         case '>':
+            {}
             StackElem *elemGreat = malloc(sizeof(StackElem));
             if (elemLess == NULL)
             {
@@ -185,8 +204,9 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
     case TOKEN_IDENTIFIER:
         if (p->nextTok.type == TOKEN_LEFT_PAREN) // function call
         {
-            elem->type = EXPR_NON_TERMINAL;
-            elem->node = parser_parse_call(p); // type control for return type?
+            elem->operator = PREC_IDENTIFIER;
+            elem->type = EXPR_TERMINAL;
+            elem->node = NULL;
             break;
         }
         elem->operator = PREC_IDENTIFIER;
@@ -263,34 +283,34 @@ StackElem *get_stack_elem(Parser* p, ExprStack* stack, Token token)
         elem->operator = PREC_EOL;
         elem->type = EXPR_TERMINAL;
         break;
-    // case TOKEN_KW_THEN:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_KW_DO:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_KW_ELSE:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_COMMA:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_SEMICOLON:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_DEDENT:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
-    // case TOKEN_EOF:
-    //     elem->operator = PREC_EOL;
-    //     elem->type = EXPR_TERMINAL;
-    //     break;
+    case TOKEN_KW_THEN:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_KW_DO:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_KW_ELSE:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_COMMA:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_SEMICOLON:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_DEDENT:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
+    case TOKEN_EOF:
+        elem->operator = PREC_EOL;
+        elem->type = EXPR_TERMINAL;
+        break;
     case TOKEN_NOT:
         elem->operator = PREC_NOT;
         elem->type = EXPR_TERMINAL;
