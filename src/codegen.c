@@ -1378,7 +1378,7 @@ int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt
     return error;
 }
 
-void gen_concatenate_instruction()
+void gen_concatenate_instruction(void)
 {
     // This will throw out current temporary frame, but it shouldnt be used for anything
     // It has to be done since its unclear whether or not a TF exists
