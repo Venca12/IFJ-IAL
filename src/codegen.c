@@ -948,12 +948,12 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
         AstNode* rNode = operator->binaryOp.rNode;
 
         bool isLeftInt = false, isRightInt = false;
-        error = gen_is_node_type_int(lNode, &isLeftInt, tableList);
+        error = gen_is_node_type_int(lNode, tableList, &isLeftInt);
         if (error)
         {
             return error;
         }
-        error = gen_is_node_type_int(rNode, &isRightInt, tableList);
+        error = gen_is_node_type_int(rNode, tableList, &isRightInt);
         if (error)
         {
             return error;
@@ -1062,7 +1062,7 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
     return 0;
 }
 
-int gen_is_node_type_int(AstNode* node, bool* isInt, LinkedList* tableList)
+int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt)
 {
     int error = 0;
     DataType type;
@@ -1113,6 +1113,8 @@ void gen_arithmetic_instruction(char* instruction)
     // printf("DEFVAR TF@result\n");
     // printf("%s TF@result TF@left TF@right\n", instruction);
     // printf("PUSHS TF@result\n");
+
+    // Or just use stack variant, should work
     printf("%sS\n", instruction);
 }
 
