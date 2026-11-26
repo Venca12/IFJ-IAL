@@ -14,7 +14,7 @@ Usage (from the repository root):
 Options: -c/--compiler PATH (default ./ifj26), -i/--interpreter PATH (default $IC26INT, ./ic26int,
          ./ic26int-linux-x86_64 or either name in PATH), -t/--timeout SECONDS (default 5),
          -j/--jobs N (tests run in parallel, default number of CPUs, at most 8),
-         -k/--keep DIR (keep generated code, outputs and stderr of failed tests in DIR),
+         -k/--keep DIR (save source, generated code, output and stderr of every test run into DIR),
          -q/--quiet (only the table)
 
 For every failed test the runner prints why it failed:
@@ -23,10 +23,15 @@ For every failed test the runner prints why it failed:
   vystup:    where the output first differs from the expected one
 At the end the failures are grouped by cause, most frequent first.
 
+Exit code: 0 all tests passed, 1 some tests failed (make reports it as "Error 1"), 2 the tests could not run
+(the reason is on the "chyba:" line above). An interpreter without the execute bit (ic26int-linux-x86_64 is
+stored in git that way) is run from an executable copy.
+
 Authored with Claude (Anthropic) as a testing tool, 2026-11-21, error reporting 2026-11-25.
 """
 import argparse
 import difflib
+import errno
 import os
 import re
 import shutil
@@ -46,6 +51,15 @@ ERROR_LINE = re.compile(r"chyba|error|warning|sanitizer|segmentation|abort|asser
 INDENT = "      "
 
 
+class SetupError(Exception):
+    """The tests cannot run at all (missing or broken compiler or interpreter)."""
+
+
+def fail(message):
+    print(f"chyba: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
 def find_interpreter(given):
     if given:
         return given
@@ -55,6 +69,32 @@ def find_interpreter(given):
         if os.path.exists("./" + name):
             return "./" + name
     return shutil.which("ic26int") or shutil.which("ic26int-linux-x86_64")
+
+
+def prepare_interpreter(path, tmpdir):
+    """Returns a runnable interpreter: the given one, or an executable copy if it lacks the execute bit.
+    Runs it once on an empty program so that a broken interpreter stops the tests with one clear message."""
+    runnable = shutil.which(path)
+    if not runnable:
+        if not os.path.isfile(path):
+            raise SetupError(f"interpret {path} neexistuje")
+        runnable = os.path.join(tmpdir, "ic26int")
+        shutil.copyfile(path, runnable)
+        os.chmod(runnable, 0o755)
+        print(f"pozn.: {path} nema pravo spusteni, testy pouziji jeho spustitelnou kopii"
+              f" (natrvalo: chmod +x {path})", file=sys.stderr)
+    probe = os.path.join(tmpdir, "probe.code")
+    with open(probe, "w") as f:
+        f.write(".IFJcode26\n")
+    try:
+        check = run([runnable, probe], b"", 10)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        hint = " (ic26int je program pro Linux x86_64)" if getattr(error, "errno", None) == errno.ENOEXEC else ""
+        raise SetupError(f"interpret {path} nejde spustit: {error}{hint}")
+    if check.returncode != 0:
+        said = (text_lines(check.stderr) or ["nic nevypsal"])[0]
+        raise SetupError(f"interpret {path} skoncil {show_rc(check.returncode)} i na prazdnem programu: {said}")
+    return runnable
 
 
 def run(cmd, data, timeout):
@@ -166,7 +206,7 @@ def run_test(test, args, workdir):
         result.update(actual="timeout/-", group="prekladac se zacyklil")
         return result
     except OSError as error:
-        sys.exit(f"nelze spustit prekladac {args.compiler}: {error}")
+        raise SetupError(f"prekladac {args.compiler} nejde spustit: {error}")
 
     comp_errors = error_lines(comp.stderr)
     result["files"].update({"ifj26": src, "prekladac.err": comp.stderr, "ifjcode": comp.stdout})
@@ -209,7 +249,7 @@ def run_test(test, args, workdir):
         result["actual"] = f"{comp.returncode}/timeout"
         return result
     except OSError as error:
-        sys.exit(f"nelze spustit interpret {args.interpreter}: {error} (je spustitelny? chmod +x)")
+        raise SetupError(f"interpret {args.interpreter} nejde spustit: {error}")
     result["actual"] = f"{comp.returncode}/{show_rc(prog.returncode)}"
     result["files"].update({"vystup": prog.stdout, "interpret.err": prog.stderr})
     result["details"].append("--- stderr interpretu:\n" + (prog.stderr.decode(errors="replace").rstrip() or "(prazdny)"))
@@ -279,12 +319,22 @@ def collect(filters):
     return tests
 
 
+KEPT = ("ifj26", "in", "ifjcode", "vystup", "prekladac.err", "interpret.err")
+
+
 def keep_files(directory, test, result):
+    """Saves the files of one test into DIR/<CATEGORY>/; files left there by an earlier run are removed first."""
     target = os.path.join(directory, test["name"])
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    for suffix, data in result["files"].items():
-        with open(f"{target}.{suffix}", "wb") as f:
-            f.write(data)
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        for suffix in KEPT:
+            if os.path.exists(f"{target}.{suffix}"):
+                os.remove(f"{target}.{suffix}")
+        for suffix, data in result["files"].items():
+            with open(f"{target}.{suffix}", "wb") as f:
+                f.write(data)
+    except OSError as error:
+        fail(f"nejde ulozit soubory pro -k: {error}")
 
 
 def main():
@@ -294,31 +344,45 @@ def main():
     parser.add_argument("-i", "--interpreter", default=None)
     parser.add_argument("-t", "--timeout", type=float, default=5.0)
     parser.add_argument("-j", "--jobs", type=int, default=min(8, os.cpu_count() or 1), help="paralelne bezicich testu")
-    parser.add_argument("-k", "--keep", metavar="DIR", help="ulozit kod, vystup a stderr neuspesnych testu do DIR")
+    parser.add_argument("-k", "--keep", metavar="DIR", help="ulozit zdroj, kod, vystup a stderr vsech testu do DIR")
     parser.add_argument("-v", "--verbose", action="store_true", help="podrobnosti u neuspesnych testu")
     parser.add_argument("-q", "--quiet", action="store_true", help="jen tabulka kategorii")
     args = parser.parse_args()
     args.interpreter = find_interpreter(args.interpreter)
     if not shutil.which(args.compiler):
-        sys.exit(f"prekladac {args.compiler} neexistuje nebo neni spustitelny (make, nebo -c CESTA)")
+        fail(f"prekladac {args.compiler} neexistuje nebo neni spustitelny (make, nebo -c CESTA)")
 
     tests = collect(args.filters)
     if not tests:
-        sys.exit("zadny test neodpovida filtru")
+        fail("zadny test neodpovida filtru")
     needs_interpreter = any(parse_code(read(t["path"] + ".code"))[1] is not None for t in tests)
     if needs_interpreter and not args.interpreter:
-        sys.exit("interpret nenalezen: nastav IC26INT=/cesta/k/ic26int, dej ic26int do PATH, nebo pouzij -i")
-    if needs_interpreter and not shutil.which(args.interpreter):
-        sys.exit(f"interpret {args.interpreter} neexistuje nebo neni spustitelny (chmod +x)")
+        fail("interpret nenalezen: nastav IC26INT=/cesta/k/ic26int, dej ic26int do PATH, nebo pouzij -i")
+    if args.keep:
+        keep = os.path.abspath(args.keep)
+        if keep == HERE or keep.startswith(HERE + os.sep):
+            fail(f"-k {args.keep} miri do adresare s testy, zvol jiny (-k e2e-vystup)")
+        try:
+            os.makedirs(args.keep, exist_ok=True)
+        except OSError as error:
+            fail(f"adresar {args.keep} pro -k nejde vytvorit: {error}")
+        if not os.access(args.keep, os.W_OK):
+            fail(f"do adresare {args.keep} nejde zapisovat, zvol jiny (-k ./e2e-vystup)")
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        def job(item):
-            index, test = item
-            workdir = os.path.join(tmpdir, str(index))
-            os.mkdir(workdir)
-            return run_test(test, args, workdir)
-        with ThreadPoolExecutor(max(1, args.jobs)) as pool:
-            outcomes = list(pool.map(job, enumerate(tests)))
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            if needs_interpreter:
+                args.interpreter = prepare_interpreter(args.interpreter, tmpdir)
+
+            def job(item):
+                index, test = item
+                workdir = os.path.join(tmpdir, str(index))
+                os.mkdir(workdir)
+                return run_test(test, args, workdir)
+            with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+                outcomes = list(pool.map(job, enumerate(tests)))
+    except SetupError as error:
+        fail(str(error))
 
     results = OrderedDict()
     failures = []
@@ -327,8 +391,8 @@ def main():
         results[test["category"]] = (ok + outcome["passed"], total + 1)
         if not outcome["passed"]:
             failures.append((test, outcome))
-            if args.keep:
-                keep_files(args.keep, test, outcome)
+        if args.keep:
+            keep_files(args.keep, test, outcome)
 
     print(f"{'Kategorie':<17} {'Proslo':>9} {'Uspesnost':>10}")
     all_ok = all_total = 0
@@ -362,10 +426,15 @@ def main():
         if len(shown) < len(ranked):
             rest = sum(len(names) for _, names in ranked[len(shown):])
             print(f"{INDENT}zbyvajici priciny (pocet testu: {rest}) viz seznam vyse")
-        if args.keep:
-            print(f"\nNeuspesne testy jsou v {args.keep}/<KATEGORIE>/<test>.*: zdroj .ifj26, vstup .in,"
-                  " vygenerovany kod .ifjcode, vystup programu .vystup, stderr .prekladac.err a .interpret.err")
-    sys.exit(1 if failures else 0)
+    if args.keep:
+        print(f"\nSoubory {len(tests)} testu jsou v {os.path.abspath(args.keep)}/<KATEGORIE>/<test>.*:"
+              " zdroj .ifj26, vstup .in, vygenerovany kod .ifjcode, vystup programu .vystup,"
+              " stderr .prekladac.err a .interpret.err")
+    if failures:
+        print(f"\nVysledek: neproslo {len(failures)} z {all_total} testu, proto navratovy kod 1"
+              " (make ho hlasi jako Error 1)")
+        sys.exit(1)
+    print(f"\nVysledek: vsechny testy prosly ({all_total}/{all_total})")
 
 
 if __name__ == "__main__":

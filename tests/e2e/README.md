@@ -11,12 +11,12 @@ make e2e                                  # ./ifj26 na všech testech
 make e2e-fake                             # totéž s ./ifj26_fake
 make e2e E2E="BASE_FUNC ERR_SYN/004"      # jen vybrané kategorie či testy
 make e2e E2E="-v BASE_FLOW/001"           # navíc celé stderr, kód kolem chyby, rozdíl výstupu
-make e2e E2E="-k /tmp/e2e"                # uloží kód, výstup a stderr neúspěšných testů
+make e2e E2E="-k e2e-vystup"              # uloží zdroj, kód, výstup a stderr všech testů
 make e2e IC26INT=~/ic26int-linux-x86_64   # interpret jinde než ./ic26int
 python3 tests/e2e/run.py -h               # bez make
 ```
 
-Interpret se hledá v tomto pořadí: `-i`, proměnná `IC26INT`, `./ic26int`, `./ic26int-linux-x86_64`, `PATH`. Musí být spustitelný (`chmod +x`). Stačí Python 3.6 bez dalších balíčků. Testy běží paralelně (`-j N`, výchozí počet jader, nejvýš 8), výsledek je stejný jako s `-j 1`.
+Interpret se hledá v tomto pořadí: `-i`, proměnná `IC26INT`, `./ic26int`, `./ic26int-linux-x86_64`, `PATH`. `ic26int-linux-x86_64` je v gitu uložený bez práva spuštění. Skript v tom případě použije jeho spustitelnou kopii a vypíše o tom poznámku. Natrvalo to spraví `git update-index --chmod=+x ic26int-linux-x86_64` a commit. Stačí Python 3.6 bez dalších balíčků (vyzkoušeno na 3.8, 3.11 a 3.13). Testy běží paralelně (`-j N`, výchozí počet jader, nejvýš 8), výsledek je stejný jako s `-j 1`.
 
 ## Co vypíše
 
@@ -50,9 +50,17 @@ Na konci jsou **příčiny selhání od nejčastější**: neúspěšné testy s
 Přepínače:
 
 - `-v` přidá celé stderr překladače i interpretu, vygenerovaný kód kolem instrukce, na které interpret skončil, a rozdíl výstupu (`diff -u`).
-- `-k DIR` uloží ke každému neúspěšnému testu zdroj (`.ifj26`), vstup (`.in`), vygenerovaný kód (`.ifjcode`), výstup programu (`.vystup`) a obě stderr (`.prekladac.err`, `.interpret.err`) do `DIR/<KATEGORIE>/`. Ručně se pak spustí `./ic26int DIR/BASE_FLOW/001_if_else_basic.ifjcode`.
+- `-k DIR` uloží ke každému spuštěnému testu (i úspěšnému) zdroj (`.ifj26`), vstup (`.in`), vygenerovaný kód (`.ifjcode`), výstup programu (`.vystup`) a obě stderr (`.prekladac.err`, `.interpret.err`) do `DIR/<KATEGORIE>/`. Soubory téhož testu z předchozího běhu nejdřív smaže. Na konci vypíše celou cestu. Relativní cesta se počítá od kořene repa, takže `-k e2e-vystup` je vidět i v IDE (`e2e-vystup/` patří do `.gitignore`). Do `tests/e2e` ukládat nejde. Ručně se pak spustí `./ic26int-linux-x86_64 e2e-vystup/BASE_FLOW/001_if_else_basic.ifjcode`.
 - `-q` vypíše jen tabulku.
 - `-t S` je časový limit na jedno spuštění (výchozí 5 s).
+
+## Návratový kód
+
+| Kód | Význam |
+|---|---|
+| 0 | všechny testy prošly |
+| 1 | některé testy neprošly. Výsledek je nad tím, poslední řádek je `Vysledek: neproslo N z M testu`. `make` pod to vypíše `make: *** [Makefile:73: e2e] Error 1`, to k tomu patří a nic dalšího to neznamená |
+| 2 | testy se vůbec nespustily: chybí překladač, interpret nejde spustit, do adresáře pro `-k` nejde zapisovat. Důvod je na řádku `chyba:` nad hláškou `make`, ta pak končí `Error 2` |
 
 ## Formát testu
 
