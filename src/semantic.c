@@ -19,7 +19,8 @@
 // se kterymi jsi mi pomahal. Vzdy mi posli konkretni misto v kodu
 // a komentar, kde bude na prvnim radku AI-assisted code a na druhem
 // Prompt s mym dotazem. Ja si to zkontroluji, vlozim do kodu a napisu "dalsi",
-// pokud to bude sedet. Takto postupne projdeme cely semantic.c."
+// pokud to bude sedet. Takto postupne projdeme cely semantic.c a pridame vsude
+// me prompty, kde chybi, co jsme spolu resili."
 
 // AI-assisted code
 // Prompt: "Pojdme krok po kroku implementovat semantic.c a semantic.h podle
@@ -35,22 +36,22 @@ static DataType subStrParams[] = {TYPE_STRING, TYPE_INT, TYPE_INT};
 static DataType ordParams[] = {TYPE_STRING, TYPE_INT};
 static DataType chrParams[] = {TYPE_INT};
 
-// Adds one builtin function to the global symbol table
+// adds one builtin function to the global symbol table
 static int add_builtin(Symtable **table, char *name, DataType returnType, DataType *paramTypes, int numOfParams)
 {
-    // Builtin with the same name already exists
+    // builtin with the same name already exists
     if (symtable_get_member(*table, name) != NULL)
     {
         return 4;
     }
 
-    // Create new symbol table member
+    // create new symbol table member
     SymtableMember member = {0};
 
     member.id = name;
     member.dataType = TYPE_FUNC;
 
-    // Save information about the function
+    // save information about the function
     member.func.expectedReturnType = returnType;
     member.func.returnType = returnType;
     member.func.paramTypes = paramTypes;
@@ -58,13 +59,13 @@ static int add_builtin(Symtable **table, char *name, DataType returnType, DataTy
     member.func.isDefined = true;
     member.func.isBuiltIn = true;
 
-    // Add function to the table
+    // add function to the table
     symtable_add_member(table, member);
 
     return 0;
 }
 
-// Adds all builtin functions to the global symbol table
+// adds all builtin functions to the global symbol table
 static int add_builtins(Symtable **table)
 {
     int error;
