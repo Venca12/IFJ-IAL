@@ -606,7 +606,8 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
         return INTERNAL_ERR;
     }
     AstNode* thenBranch = ifNode->ifStmt.thenBranch;
-    size_t localIfCounter = *ifCounter;
+    size_t elseNumber = *ifCounter;
+    (*ifCounter)++;
     int error = 0;
     // Pushes condition result to stack
     error = gen_condition(condition, tableList, continueCounter);
@@ -619,14 +620,14 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
     printf("DEFVAR TF@result\n");
     printf("POPS TF@result\n");
     // If false, jump
-    printf("JUMPIFNEQ IF%zu TF@result bool@true\n", *ifCounter);
-    (*ifCounter)++;
+    printf("JUMPIFNEQ IF%zu TF@result bool@true\n", elseNumber);
 
     // Condition true
     // Get local table
     Symtable* localTable;
     if (thenBranch->kind == AST_BLOCK)
     {
+        fprintf(stderr, "DEBUG: gen_if(): then branch is a block\n");
         localTable = thenBranch->block.localSymtable;
         list_prepend(&tableList, localTable);
     }
@@ -643,14 +644,18 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
         list_delete_first(&tableList, &deletedEntry);
         symtable_free(deletedEntry->data);
     }
-    // If body generated, label for else/end
-    printf("LABEL IF%zu\n", localIfCounter);
+    size_t endNumber = *ifCounter;
+    (*ifCounter)++;
     // Check if else body exists
     if (ifNode->ifStmt.elseBranch == NULL)
     {
         fprintf(stderr, "DEBUG: gen_if(): Else branch doesnt exist\n");
         return error;
     }
+    // Jump to the end of if-else
+    printf("JUMP IF%zu\n", endNumber);
+    // If body generated, label for else
+    printf("LABEL IF%zu\n", elseNumber);
     // else if calls gen_if recursively
     if (ifNode->ifStmt.elseBranch->kind == AST_IF)
     {
@@ -672,7 +677,7 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
             symtable_free(deletedEntry->data);
         }
     }
-
+    printf("LABEL IF%zu\n", endNumber);
     return error;
 }
 
