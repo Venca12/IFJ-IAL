@@ -25,11 +25,11 @@ static DataType chrParams[] = {TYPE_INT};
 // adds one builtin function to the global symbol table
 static int add_builtin(Symtable **table, char *name, DataType returnType, DataType *paramTypes, int numOfParams)
 {
-    // builtin with the same name already exists
-    if (symtable_get_member(*table, name) != NULL)
-    {
-        return 4;
-    }
+    // // builtin with the same name already exists
+    // if (symtable_get_member(*table, name) != NULL)
+    // {
+    //     return 4;
+    // }
 
     // create new symbol table member
     SymtableMember member = {0};
@@ -46,7 +46,11 @@ static int add_builtin(Symtable **table, char *name, DataType returnType, DataTy
     member.func.isBuiltIn = true;
 
     // add function to the table
-    symtable_add_member(table, member);
+    const int error = symtable_add_member(table, member);
+    if (error != 0)
+    {
+        return error;
+    }
 
     return 0;
 }
@@ -107,10 +111,10 @@ static int add_builtins(Symtable **table)
 static int add_user_function(Symtable **table, AstNode *function)
 {
     // function with the same name already exists
-    if (symtable_get_member(*table, function->fnDef.name) != NULL)
-    {
-        return 4;
-    }
+    // if (symtable_get_member(*table, function->fnDef.name) != NULL)
+    // {
+    //     return 4;
+    // }
 
     // create new function member
     SymtableMember member = {0};
@@ -170,7 +174,11 @@ static int add_user_function(Symtable **table, AstNode *function)
     }
 
     // add function to the global table
-    symtable_add_member(table, member);
+    const int error = symtable_add_member(table, member);
+    if (error != 0)
+    {
+        return error;
+    }
 
     return 0;
 }
@@ -342,7 +350,7 @@ static void free_temporary_scope(SemanticContext *context, Symtable *table)
         return;
     }
 
-    for (int i = 0; i < table->capacity; i++)
+    for (size_t i = 0; i < table->capacity; i++)
     {
         char *id = table->members[i].id;
 
@@ -902,7 +910,7 @@ static int check_function_call(SemanticContext *context, AstNode *call)
     }
 
     // number of arguments must match
-    if ((int)call->call.args.count != function->func.numOfParams)
+    if (call->call.args.count != function->func.numOfParams)
     {
         return 5;
     }
@@ -1853,10 +1861,10 @@ static int add_parameter(Symtable **table, AstNode *parameter)
     }
 
     // parameter name cannot already exist in this scope
-    if (symtable_get_member(*table, parameter->param.name) != NULL)
-    {
-        return 4;
-    }
+    // if (symtable_get_member(*table, parameter->param.name) != NULL)
+    // {
+    //     return 4;
+    // }
 
     // create new local symbol
     SymtableMember member = {0};
@@ -1869,7 +1877,11 @@ static int add_parameter(Symtable **table, AstNode *parameter)
     member.var.isModifiable = false;
 
     // add parameter to the local table
-    symtable_add_member(table, member);
+    const int error = symtable_add_member(table, member);
+    if (error != 0)
+    {
+        return error;
+    }
 
     return 0;
 }
@@ -1910,10 +1922,10 @@ static int add_variable_definition(Symtable **table, AstNode *varDef)
     }
 
     // variable with the same name already exists in this scope
-    if (symtable_get_member(*table, varDef->varDef.name) != NULL)
-    {
-        return 4;
-    }
+    // if (symtable_get_member(*table, varDef->varDef.name) != NULL)
+    // {
+    //     return 4;
+    // }
 
     // unknown type is used when type was not specified
     DataType type = TYPE_NONE;
@@ -1935,7 +1947,11 @@ static int add_variable_definition(Symtable **table, AstNode *varDef)
     member.var.isModifiable = varDef->varDef.isVar;
 
     // add variable to the local table
-    symtable_add_member(table, member);
+    const int error = symtable_add_member(table, member);
+    if (error != 0)
+    {
+        return error;
+    }
 
     return 0;
 }
@@ -2458,10 +2474,15 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     member.dataType = TYPE_INT;
     member.var.expectedDataType = TYPE_INT;
     member.var.isModifiable = false;
-    symtable_add_member(&localTable, member);
     context->scopes->head->data = localTable;
+    int error = symtable_add_member(&localTable, member);
 
-    int error = 0;
+    if (error != 0)
+    {
+        return error;
+    }
+
+    //int error = 0;
 
     for (size_t i = 0; i < statement->forStmt.guards.count; i++)
     {
@@ -3179,7 +3200,7 @@ static int check_function_value(SemanticContext *context, AstNode *expression, A
         return 3;
     }
 
-    if (global->func.numOfParams != (int)expectedType->type.params.count)
+    if (global->func.numOfParams != expectedType->type.params.count)
     {
         return 5;
     }
