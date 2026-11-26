@@ -303,6 +303,9 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             printf("PUSHS string@%s\n", lit);
             free(lit);
             break;
+        case AST_UNIT_LIT:
+            printf("PUSHS nil@nil\n");
+            break;
         default:
             fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
             return INTERNAL_ERR;
@@ -325,6 +328,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         gen_free_table_from_list(tableList);
         return 0;
     }
+    fprintf(stderr, "DEBUG: gen_function_body(): return type is %d\n", retType);
     // return Unit if function is defined as Unit
     if (retType == TYPE_UNIT)
     {
