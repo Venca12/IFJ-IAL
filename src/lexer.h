@@ -88,7 +88,10 @@ typedef enum
 
     // end of input and lexical error
     TOKEN_EOF,
-    TOKEN_ERROR
+    TOKEN_ERROR,
+
+    // standalone underscore
+    TOKEN_UNDERSCORE
 
 } TokenType;
 
