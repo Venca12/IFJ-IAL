@@ -1389,7 +1389,7 @@ void gen_concatenate_instruction()
     printf("POPS TF@right\n");
     printf("POPS TF@left\n");
     printf("DEFVAR TF@result\n");
-    //printf("%s TF@result TF@left TF@right\n", instruction);
+    printf("CONCAT TF@result TF@left TF@right\n");
     printf("PUSHS TF@result\n");
 }
 
