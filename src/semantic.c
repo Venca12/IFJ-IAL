@@ -1238,13 +1238,14 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             return 0;
         }
 
-        // equality works with same types or two numeric types
+        // equality works with same types or two numeric types or null on one side
         if (operator == PREC_EQUAL || operator == PREC_NOT_EQUAL)
         {
-            bool sameType = leftType == rightType;
-            bool numeric = is_numeric_type(leftType) && is_numeric_type(rightType);
+            const bool sameType = leftType == rightType;
+            const bool numeric = is_numeric_type(leftType) && is_numeric_type(rightType);
+            const bool onlyOneNull = (leftType == TYPE_UNIT && rightType != TYPE_UNIT) || (rightType == TYPE_UNIT && leftType != TYPE_UNIT); // a == NULL
 
-            if (!sameType && !numeric)
+            if (!sameType && !numeric && !onlyOneNull)
             {
                 return 6;
             }

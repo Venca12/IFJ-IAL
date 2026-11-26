@@ -1004,12 +1004,12 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
         }
         else if (retType == TYPE_STRING)
         {
-            gen_arithmetic_instruction("CONCAT");
+            gen_concatenate_instruction();
         }
         break;
     case PREC_MINUS:
         // Since i dont know in which order does the stack variant of SUBS, Im using the normal ones
-        gen_arithmetic_instruction("SUB");
+        printf("SUBS\n");
         break;
     case PREC_UNARY_MINUS:
         printf("CREATEFRAME\n");
@@ -1030,47 +1030,81 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
         printf("PUSHS TF@result\n");
         break;
     case PREC_STAR:
-        gen_arithmetic_instruction("MUL");
+        printf("MULS\n");
         break;
     case PREC_DIVIDE:
         fprintf(stderr, "DEBUG: gen_stack_operation(): retType = %d\n", retType);
         if (retType == TYPE_INT)
         {
             fprintf(stderr, "DEBUG: gen_stack_operation(): TYPE_INT\n");
-            gen_arithmetic_instruction("IDIV");
+            printf("IDIVS\n");
         }
         else
         {
             fprintf(stderr, "DEBUG: gen_stack_operation(): TYPE_DOUBLE\n");
-            gen_arithmetic_instruction("DIV");
+            printf("DIVS\n");
         }
         break;
     case PREC_LESS:
-
+        printf("LTS\n");
         break;
     case PREC_GREATER:
+        printf("GTS\n");
         break;
     case PREC_LESS_EQUAL:
+        printf("CREATEFRAME\n");
+        printf("DEFVAR TF@left\n");
+        printf("DEFVAR TF@right\n");
+        printf("POPS TF@right\n");
+        printf("POPS TF@left\n");
+
+        printf("DEFVAR TF@resultEQ\n");
+        printf("DEFVAR TF@resultLT\n");
+
+        printf("EQ TF@resultEQ TF@left TF@right\n");
+        printf("LT TF@resultLT TF@left TF@right\n");
+
+        printf("PUSHS TF@resultEQ\n");
+        printf("PUSHS TF@resultLT\n");
+
+        printf("ORS\n");
         break;
     case PREC_GREATER_EQUAL:
+        printf("CREATEFRAME\n");
+        printf("DEFVAR TF@left\n");
+        printf("DEFVAR TF@right\n");
+        printf("POPS TF@right\n");
+        printf("POPS TF@left\n");
+
+        printf("DEFVAR TF@resultEQ\n");
+        printf("DEFVAR TF@resultGT\n");
+
+        printf("EQ TF@resultEQ TF@left TF@right\n");
+        printf("GT TF@resultGT TF@left TF@right\n");
+
+        printf("PUSHS TF@resultEQ\n");
+        printf("PUSHS TF@resultGT\n");
+
+        printf("ORS\n");
         break;
     case PREC_EQUAL:
+        printf("EQS\n");
         break;
     case PREC_NOT_EQUAL:
+        printf("EQS\n");
+        printf("NOTS\n");
         break;
     case PREC_AND:
+        printf("ANDS\n");
         break;
     case PREC_OR:
+        printf("ORS\n");
         break;
     case PREC_NOT:
+        printf("NOTS\n");
         break;
-    case PREC_IDENTIFIER:
-        break;
-    case PREC_LEFT_PAREN:
-        break;
-    case PREC_RIGHT_PAREN:
-        break;
-    case PREC_EOL:
+    default:
+        fprintf(stderr, "DEBUG: gen_stack_operation() - unexpected operation type: retType = %d\n", retType);
         break;
     }
     return 0;
@@ -1114,22 +1148,19 @@ int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt
     return error;
 }
 
-void gen_arithmetic_instruction(char* instruction)
+void gen_concatenate_instruction()
 {
     // This will throw out current temporary frame, but it shouldnt be used for anything
     // It has to be done since its unclear whether or not a TF exists
     // This code is for non stack variant
-    // printf("CREATEFRAME\n");
-    // printf("DEFVAR TF@left\n");
-    // printf("DEFVAR TF@right\n");
-    // printf("POPS TF@right\n");
-    // printf("POPS TF@left\n");
-    // printf("DEFVAR TF@result\n");
-    // printf("%s TF@result TF@left TF@right\n", instruction);
-    // printf("PUSHS TF@result\n");
-
-    // Or just use stack variant, should work
-    printf("%sS\n", instruction);
+    printf("CREATEFRAME\n");
+    printf("DEFVAR TF@left\n");
+    printf("DEFVAR TF@right\n");
+    printf("POPS TF@right\n");
+    printf("POPS TF@left\n");
+    printf("DEFVAR TF@result\n");
+    //printf("%s TF@result TF@left TF@right\n", instruction);
+    printf("PUSHS TF@result\n");
 }
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType)

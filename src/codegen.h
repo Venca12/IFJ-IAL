@@ -98,10 +98,9 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
 int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt);
 
 /**
- * Generates arithmetic instruction, stack variant.
- * @param instruction Which instruction to generate
+ * Generates concatenate instruction, stack variant.
  */
-void gen_arithmetic_instruction(char* instruction);
+void gen_concatenate_instruction();
 
 /**
  * @brief Tries to find return type of a function.
