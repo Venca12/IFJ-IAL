@@ -25,12 +25,6 @@ static DataType chrParams[] = {TYPE_INT};
 // adds one builtin function to the global symbol table
 static int add_builtin(Symtable **table, char *name, DataType returnType, DataType *paramTypes, int numOfParams)
 {
-    // // builtin with the same name already exists
-    // if (symtable_get_member(*table, name) != NULL)
-    // {
-    //     return 4;
-    // }
-
     // create new symbol table member
     SymtableMember member = {0};
 
@@ -110,12 +104,6 @@ static int add_builtins(Symtable **table)
 // adds one user function to the global symbol table
 static int add_user_function(Symtable **table, AstNode *function)
 {
-    // function with the same name already exists
-    // if (symtable_get_member(*table, function->fnDef.name) != NULL)
-    // {
-    //     return 4;
-    // }
-
     // create new function member
     SymtableMember member = {0};
 
@@ -1860,12 +1848,6 @@ static int add_parameter(Symtable **table, AstNode *parameter)
         return 99;
     }
 
-    // parameter name cannot already exist in this scope
-    // if (symtable_get_member(*table, parameter->param.name) != NULL)
-    // {
-    //     return 4;
-    // }
-
     // create new local symbol
     SymtableMember member = {0};
 
@@ -1921,11 +1903,6 @@ static int add_variable_definition(Symtable **table, AstNode *varDef)
         return 99;
     }
 
-    // variable with the same name already exists in this scope
-    // if (symtable_get_member(*table, varDef->varDef.name) != NULL)
-    // {
-    //     return 4;
-    // }
 
     // unknown type is used when type was not specified
     DataType type = TYPE_NONE;
