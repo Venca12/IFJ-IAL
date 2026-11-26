@@ -42,7 +42,7 @@ int gen_function_header(const AstNode* func, bool tempFrameActive);
 
 void gen_free_table_from_list(LinkedList *tableList);
 
-int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType, bool isInLoop);
 
 /**
  * @brief Generates code for full body of a single function.
@@ -79,10 +79,10 @@ void gen_function_end(bool tempFrameActive);
  * @param tableList Linked list of all active symbol tables - contains global table at the end
  * @param continueCounter Global counter of how many CONTINUE labels have been generated
  * @param ifCounter Global counter of how many IF labels have been generated
- * @param retType Return type of function this if is in
+ * @param retType Return type of function this if is in, used to convert int->double if needed
  * @return Error value or 0
  */
-int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
 
 /**
  * @brief Generates code for condition evaluation, leaves bool result on stack
@@ -98,17 +98,21 @@ int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter
 int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
- * @brief Generates code to define a local variable
+ * @brief Generates code to define a local variable, or, if called from a loop, prevents redefinition
  * @param varDef AST_VAR_DEF node
  * @param tableList Linked list of all active symbol tables - contains global table at the end
+ * @param retType Type returned by the function this was called in
  * @param continueCounter Counts "continue" labels generated
+ * @param ifCounter Global counter of how many IF labels have been generated
+ * @param whileCounter Global counter of how many WHILE labels have been generated
+ * @param isInLoop Whether this function was called from inside a loop
  * @return Error value or 0
  */
-int gen_defvar(const AstNode* varDef, LinkedList* tableList, size_t* continueCounter);
+int gen_defvar(const AstNode* varDef, LinkedList* tableList, DataType retType, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, bool isInLoop);
 
-int gen_assign(const AstNode* assign, LinkedList* tableList, size_t* continueCounter);
+int gen_assign(const AstNode* assign, LinkedList* tableList, DataType retType, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter);
 
-int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter);
+int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, DataType funcRetType, char* name, size_t indentCounter, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter);
 
 int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter/*, DataType targetType*/);
 
