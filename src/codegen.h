@@ -58,7 +58,11 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
  */
 void gen_function_end(bool tempFrameActive);
 
-int gen_return(AstNode* ret, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter);
+
+int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter, bool* condResult);
+
+int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code to define a local variable
@@ -73,10 +77,48 @@ int gen_assign(const AstNode* assign, LinkedList* tableList, size_t* continueCou
 
 int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, char* name, size_t indentCounter, size_t* continueCounter);
 
-int gen_eval_expr(const AstNode* expr);
+int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter/*, DataType targetType*/);
 
+/**
+ * Generates code for performing single operation on values saved on stack
+ * @param operator Node in expression subtree
+ * @param retType Operations return type (int, double, string..)
+ * @param tableList List of active symbol tables
+ * @return 0 or error code
+ */
+int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* tableList);
+
+/**
+ * Checks whether a node is of type int or returns int.
+ * @param node Node to check type of
+ * @param tableList List of active symbol tables to search in
+ * @param isInt Effective return value
+ * @return 0 or error code
+ */
+int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt);
+
+/**
+ * Generates arithmetic instruction, stack variant.
+ * @param instruction Which instruction to generate
+ */
+void gen_arithmetic_instruction(char* instruction);
+
+/**
+ * @brief Tries to find return type of a function.
+ * @param name Function name
+ * @param tableList List of active symbol tables to search in - uses only global symtable
+ * @param retType Effective return value
+ * @return 0 or error code
+ */
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
 
+/**
+ * @brief Tries to find type of a variable.
+ * @param name Variable name
+ * @param tableList List of active symbol tables to search in
+ * @param type Effective return value
+ * @return 0 or error code
+ */
 int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* type);
 
 /**
@@ -84,7 +126,7 @@ int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* ty
  * @param name Variable name to find
  * @param tableList List of currently active symbol tables
  * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
- * @return 0 if found, -1 if not found or error code
+ * @return 0 if found or error code
  */
 int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter);
 
@@ -97,6 +139,12 @@ int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_
  */
 char* gen_string_lit(const char* lit, int* error);
 
+/**
+ * @brief Calls for generation of built-in functions.
+ * @param continueCounter Counter to secure "continue" labels never overlap
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
 void gen_builtin_funcs(size_t* continueCounter, bool tempFrameActive);
 
 /**
@@ -180,10 +228,15 @@ void gen_readint(size_t* continueCounter, bool tempFrameActive);
  */
 void gen_readline(size_t* continueCounter, bool tempFrameActive);
 
+/**
+ * Generates code for strLength() built-in function.
+ * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ */
 void gen_strlength(bool tempFrameActive);
 
 /**
- * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
+ * @brief Generates code for readDouble() built-in function. Exits with error 5 if readDouble() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
@@ -192,7 +245,7 @@ void gen_strlength(bool tempFrameActive);
 void gen_readdouble(size_t* continueCounter, bool tempFrameActive);
 
 /**
- * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
+ * @brief Generates code for readBoolean() built-in function. Exits with error 5 if readBoolean() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
