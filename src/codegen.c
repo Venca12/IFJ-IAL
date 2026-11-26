@@ -258,7 +258,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
             // TODO: generate code for then and else branches
             fprintf(stderr, "DEBUG: gen_function_body(): if\n");
-            gen_if(statement, tableList, continueCounter);
+            gen_if(statement, tableList, continueCounter, retType);
             break;
         case AST_WHILE:
             // TODO: Again, condition to evaluate, then generate code for body
@@ -463,7 +463,7 @@ void gen_function_end(const bool tempFrameActive)
     printf("RETURN\n");
 }
 
-int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter)
+int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, DataType retType)
 {
     if (ifNode == NULL || tableList == NULL || continueCounter == NULL || tableList->head == NULL)
     {
@@ -478,7 +478,151 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter)
     }
 
     int error = 0;
+    // Pushes condition result to stack
     error = gen_condition(condition, tableList, continueCounter);
+    if (error)
+    {
+        return error;
+    }
+    // If POPS == true, jump to then statement, else jump else - which could be another if statement but also not exist
+    printf("CREATEFRAME\n");
+    printf("DEFVAR TF@result\n");
+    printf("POPS TF@result\n");
+    // If false, jump
+    printf("JUMPIFNEQ CONTINUE%zu TF@result bool@true\n", *continueCounter);
+    // Condition true, generate body
+    // TODO: Refactor, this is the same as in function body
+    size_t stmtCount = 1;
+    AstNode* thenNode = ifNode->ifStmt.thenBranch;
+    if (thenNode->kind == AST_BLOCK)
+    {
+        stmtCount = thenNode->block.stmts.count;
+    }
+    AstNode* statement;
+    for (size_t i = 0; i < stmtCount; i++)
+    {
+        if (thenNode->kind == AST_BLOCK)
+        {
+            statement = thenNode->block.stmts.items[i];
+        }
+        else
+        {
+            statement = thenNode;
+            fprintf(stderr, "DEBUG: gen_if(): one line function, statement kind: %d\n", statement->kind);
+        }
+        switch (statement->kind)
+        {
+        case AST_CALL:
+            // function call pushes its result to stack
+            error = gen_function_call(statement, tableList, continueCounter, false);
+            break;
+        case AST_VAR_DEF:
+            // defining variable -> DEFVAR with name mangling, init value?
+            // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
+            error = gen_defvar(statement, tableList, continueCounter);
+            // def -> returns unit
+            printf("PUSHS nil@nil\n");
+            break;
+        case AST_ASSIGN:
+            error = gen_assign(statement, tableList, continueCounter);
+            // assign -> returns unit
+            printf("PUSHS nil@nil\n");
+            break;
+        case AST_RETURN:
+            // This just pushes a value to stack and exits function
+            if (statement->ret.value != NULL)
+            {
+                error = gen_return(statement->ret.value, retType, tableList, continueCounter, false);
+                if (retType == TYPE_UNIT)
+                {
+                    printf("POPS GF@discard\n");
+                    printf("PUSHS nil@nil\n");
+                }
+            }
+            else
+            {
+                // Empty return returns Unit
+                printf("PUSHS nil@nil\n");
+            }
+            gen_function_end(false);
+            gen_free_table_from_list(tableList);
+            return error;
+        case AST_IF:
+            // this will definitely generate a new block -> new symtable, higher indent counter
+            // TODO: generate code for condition - this has to be expression
+            //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
+            //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
+            // TODO: generate code for then and else branches
+            fprintf(stderr, "DEBUG: gen_function_body(): if\n");
+            gen_if(statement, tableList, continueCounter, retType);
+            break;
+        case AST_WHILE:
+            // TODO: Again, condition to evaluate, then generate code for body
+            // loop -> returns unit
+            printf("PUSHS nil@nil\n");
+            break;
+        case AST_FOR:
+            // TODO: differently given condition, but still should be just eval condition -> then block body
+            // loop -> returns unit
+            printf("PUSHS nil@nil\n");
+            break;
+        case AST_ID:
+            {}
+            size_t indent;
+            error = gen_find_variable_indentation(statement->id.name, tableList, &indent);
+            if (error)
+            {
+                break;
+            }
+            // Got the name and indent, push to stack
+            printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
+            break;
+        case AST_UNARY:
+            fprintf(stderr, "DEBUG: gen_function_body(): unary node\n");
+            error = gen_eval_expr(statement, tableList, continueCounter);
+            break;
+        case AST_BINARY:
+            fprintf(stderr, "DEBUG: gen_function_body(): binary node\n");
+            error = gen_eval_expr(statement, tableList, continueCounter);
+            break;
+        case AST_BOOL_LIT:
+            printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
+            break;
+        case AST_DOUBLE_LIT:
+            printf("PUSHS double@%a\n", statement->doubleLit.value);
+            break;
+        case AST_INT_LIT:
+            printf("PUSHS int@%lld\n", statement->intLit.value);
+            break;
+        case AST_STRING_LIT:
+            {}
+            char* lit = gen_string_lit(statement->stringLit.value, &error);
+            if (error)
+            {
+                return error;
+            }
+            printf("PUSHS string@%s\n", lit);
+            free(lit);
+            break;
+        case AST_UNIT_LIT:
+            printf("PUSHS nil@nil\n");
+            break;
+        default:
+            fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
+            return INTERNAL_ERR;
+        } // end switch
+        if (error)
+        {
+            return error;
+        }
+        // If statement isnt last, its return value gets discarded
+        if (i != stmtCount - 1)
+        {
+            printf("POPS GF@discard\n");
+        }
+    } // end for
+
+
 
     return error;
 }
