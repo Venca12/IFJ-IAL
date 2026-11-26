@@ -433,6 +433,9 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
             printf("PUSHS string@%s\n", strLit);
             free(strLit);
             break;
+        case AST_UNIT_LIT:
+            printf("PUSHS nil@nil\n");
+            break;
         default:
             fprintf(stderr, "ERROR: gen_function_call(): unexpected node type passed as a parameter\n");
             return INTERNAL_ERR;
