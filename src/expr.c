@@ -99,7 +99,7 @@ AstNode *expr_parse(Parser *p)
             elemLess->next = NULL;
 
             stack_push_after(&stack, elemLess); // push < and skip all non tokens
-        case '=':
+        case '=': // fall through here from <
             if (tokensIncoming)
             {
                 if (input->operator == PREC_LEFT_PAREN)

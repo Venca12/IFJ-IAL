@@ -12,7 +12,7 @@
 #include <string.h>
 #include <math.h>
 
-Symtable* symtable_new()
+Symtable* symtable_new(void)
 {
     Symtable* newSymtable = malloc(sizeof(Symtable));
     if (newSymtable == NULL)
@@ -35,7 +35,7 @@ Symtable* symtable_new()
 void symtable_free(Symtable* symtable)
 {
     symtable->count = 0;
-    for (int i = 0; i < symtable->capacity; i++)
+    for (size_t i = 0; i < symtable->capacity; i++)
     {
         if (symtable->members[i].id != NULL)
         {
@@ -64,15 +64,15 @@ static unsigned meiyan_hash( const char* key, int len )
     return h ^ (h >> 16);
 }
 
-static void symtable_copy_members(const Symtable* src, Symtable* dst)
+static int symtable_copy_members(const Symtable* src, Symtable* dst)
 {
     if (src == NULL || dst == NULL)
     {
         fprintf(stderr, "Error copying symtable\n");
-        exit(99);
+        return 99;
     }
 
-    for (int i = 0; i < src->capacity; i++)
+    for (size_t i = 0; i < src->capacity; i++)
     {
         if (src->members[i].id != NULL)
         {
@@ -86,30 +86,43 @@ static void symtable_copy_members(const Symtable* src, Symtable* dst)
         }
     }
     dst->count = src->count;
+    return 0;
 }
 
 static Symtable* symtable_grow(Symtable *symtable)
 {
     Symtable* newSymtable = symtable_new_custom(symtable->capacity * 2); // create new symtable with double the previous capacity
-    symtable_copy_members(symtable, newSymtable); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
+    int error = symtable_copy_members(symtable, newSymtable); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
+
+    if (error != 0)
+    {
+        fprintf(stderr, "Error copying symtable\n");
+        return NULL;
+    }
+
     free(symtable->members);
     free(symtable); // destroy old table
     return newSymtable;
 }
 
-void symtable_add_member(Symtable** symtable, SymtableMember newMember)
+int symtable_add_member(Symtable** symtable, SymtableMember newMember)
 {
     SymtableMember* redefinition_check = symtable_get_member(*symtable, newMember.id);
 
     if (redefinition_check != NULL)
     {
         fprintf(stderr, "Variable redefinition\n");
-        exit(4);
+        return 4;
     }
 
     if ((*symtable)->count >= (int)round((*symtable)->capacity * 0.7))
     {
         *symtable = symtable_grow(*symtable);
+        if (symtable == NULL)
+        {
+            fprintf(stderr, "Error copying symtable\n");
+            return 99;
+        }
     }
 
     unsigned tablePos = meiyan_hash(newMember.id, strlen(newMember.id));
@@ -128,6 +141,7 @@ void symtable_add_member(Symtable** symtable, SymtableMember newMember)
     }
 
     (*symtable)->count++;
+    return 0;
 }
 
 SymtableMember* symtable_get_member(const Symtable* symtable, const char *id)
@@ -136,7 +150,7 @@ SymtableMember* symtable_get_member(const Symtable* symtable, const char *id)
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
 
 
-    for (int i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
+    for (size_t i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
     {
         if (p->id == NULL)
         {
@@ -159,7 +173,7 @@ Symtable* symtable_new_custom(const int capacity)
     if (newSymtable == NULL)
     {
         fprintf(stderr, "Error allocating symtable\n");
-        exit(99);
+        return NULL;
     }
 
     newSymtable->count = 0;
