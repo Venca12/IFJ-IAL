@@ -64,7 +64,7 @@ static unsigned meiyan_hash( const char* key, int len )
     return h ^ (h >> 16);
 }
 
-static void symtable_copy_members(Symtable* src, Symtable* dst)
+static void symtable_copy_members(const Symtable* src, Symtable* dst)
 {
     if (src == NULL || dst == NULL)
     {
@@ -130,7 +130,7 @@ void symtable_add_member(Symtable** symtable, SymtableMember newMember)
     (*symtable)->count++;
 }
 
-SymtableMember* symtable_get_member(Symtable* symtable, const char *id)
+SymtableMember* symtable_get_member(const Symtable* symtable, const char *id)
 {
     unsigned tablePos = meiyan_hash(id, strlen(id));
     SymtableMember* p = &symtable->members[tablePos % symtable->capacity];

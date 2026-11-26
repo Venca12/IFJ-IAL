@@ -82,6 +82,7 @@ struct AstNode
             AstNode *retType; ///< AST_TYPE, NULL = return type omitted (inferred by semantic analysis)
             AstNode *body;    ///< AST_BLOCK, or the value of a one-line body (expression, call, [CONTROL] if …)
             bool isMain;      ///< annotated with \@main
+            Symtable* localSymtable; ///< table for one-line body
         } fnDef;              ///< AST_FN_DEF
         struct
         {
@@ -135,6 +136,7 @@ struct AstNode
             AstNode *step;  ///< by step, NULL = no step (1)
             AstList guards; ///< guard conditions (if …) in source order, may be empty
             AstNode *body;  ///< AST_BLOCK or a one-line body
+            Symtable* localSymtable;  ///< table for one-line body
         } forStmt;          ///< [CONTROL] AST_FOR
         struct
         {
