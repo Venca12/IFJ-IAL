@@ -211,6 +211,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         else
         {
             statement = body;
+            fprintf(stderr, "DEBUG: gen_function_body(): one line function, statement kind: %d\n", statement->kind);
         }
         switch (statement->kind)
         {
@@ -255,6 +256,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
             //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
             // TODO: generate code for then and else branches
+            fprintf(stderr, "DEBUG: gen_function_body(): if\n");
             gen_if(statement, tableList, continueCounter);
             break;
         case AST_WHILE:
@@ -279,9 +281,11 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
             printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
             break;
         case AST_UNARY:
+            fprintf(stderr, "DEBUG: gen_function_body(): unary node\n");
             error = gen_eval_expr(statement, tableList, continueCounter);
             break;
         case AST_BINARY:
+            fprintf(stderr, "DEBUG: gen_function_body(): binary node\n");
             error = gen_eval_expr(statement, tableList, continueCounter);
             break;
         case AST_BOOL_LIT:
@@ -862,6 +866,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
     switch (node->kind)
     {
     case AST_BINARY:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Binary node, operator type %d\n", node->binaryOp.operator);
         // Evaluate left side - this should always have a left side, since if it doesnt -> its a literal or func call
         error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter/*, targetType*/);
         if (error)
@@ -881,6 +886,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         }
         break;
     case AST_UNARY:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Unary node, operator type %d\n", node->unaryOp.operator);
         error = gen_eval_expr(node->unaryOp.expr, tableList, continueCounter/*, targetType*/);
         if (error)
         {
@@ -893,10 +899,11 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         }
         break;
     case AST_BOOL_LIT:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Bool literal\n");
         printf("PUSHS bool@%s\n", node->boolLit.value ? "true" : "false");
         break;
     case AST_STRING_LIT:
-        {}
+        fprintf(stderr, "DEBUG: gen_eval_expr(): String literal\n");
         char* lit = gen_string_lit(node->stringLit.value, &error);
         if (error)
         {
@@ -906,6 +913,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         free(lit);
         break;
     case AST_INT_LIT:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Int literal\n");
         printf("PUSHS int@%lld\n", node->intLit.value);
         // if (targetType == TYPE_DOUBLE)
         // {
@@ -913,9 +921,11 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         // }
         break;
     case AST_DOUBLE_LIT:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Double literal\n");
         printf("PUSHS float@%a\n", node->doubleLit.value);
         break;
     case AST_CALL:
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Function call\n");
         error = gen_function_call(node, tableList, continueCounter, false);
         if (error)
         {
@@ -923,7 +933,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         }
         break;
     case AST_ID:
-        {}
+        fprintf(stderr, "DEBUG: gen_eval_expr(): Variable name\n");
         size_t indent;
         error = gen_find_variable_indentation(node->id.name, tableList, &indent);
         if (error)
@@ -1211,6 +1221,7 @@ int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_
         entry = entry->next;
     }
     // If not found
+    fprintf(stderr, "ERROR: gen_find_variable_indentation(): Variable %s not found\n", name);
     return INTERNAL_ERR;
 }
 
