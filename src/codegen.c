@@ -224,7 +224,7 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
                 printf("PUSHS nil@nil\n");
             }
             gen_function_end(false);
-            gen_free_table_from_list(tableList);
+            // gen_free_table_from_list(tableList);
             return error;
         case AST_IF:
             fprintf(stderr, "DEBUG: gen_statement_or_block(): if\n");
@@ -310,7 +310,6 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     int error = 0;
     // Function parameters are taken from stack and put into a LF in gen_function_header (which should be the only place this gets called from)
     AstNode* body = func->fnDef.body;
-    AstNode* statement;
     DataType retType;
     error = gen_find_function_ret_type(func->fnDef.name, tableList, &retType);
     if (error)
@@ -322,137 +321,17 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     // One line body function has its local symtable stored elsewhere, than multiline
     if (body->kind != AST_BLOCK)
     {
+        fprintf(stderr, "DEBUG: gen_function_body(): one line fn body\n");
         list_prepend(&tableList, func->fnDef.localSymtable);
     }
     else
     {
+        fprintf(stderr, "DEBUG: gen_function_body(): block fn body\n");
         list_prepend(&tableList, body->block.localSymtable);
     }
 
     // Loop over statements in block, each could be a different node kind
     error = gen_statement_or_block(body, tableList, continueCounter, ifCounter, retType);
-
-    // for (size_t i = 0; i < stmtCount; i++)
-    // {
-    //     if (body->kind == AST_BLOCK)
-    //     {
-    //         statement = body->block.stmts.items[i];
-    //     }
-    //     else
-    //     {
-    //         statement = body;
-    //         fprintf(stderr, "DEBUG: gen_function_body(): one line function, statement kind: %d\n", statement->kind);
-    //     }
-    //     switch (statement->kind)
-    //     {
-    //     case AST_CALL:
-    //         // function call pushes its result to stack
-    //         error = gen_function_call(statement, tableList, continueCounter, tempFrameActive);
-    //         break;
-    //     case AST_VAR_DEF:
-    //         // defining variable -> DEFVAR with name mangling, init value?
-    //         // TODO: From docs, init can also be another block, in which case, the value assigned to this var is the last statement
-    //         error = gen_defvar(statement, tableList, continueCounter);
-    //         // def -> returns unit
-    //         printf("PUSHS nil@nil\n");
-    //         break;
-    //     case AST_ASSIGN:
-    //         error = gen_assign(statement, tableList, continueCounter);
-    //         // assign -> returns unit
-    //         printf("PUSHS nil@nil\n");
-    //         break;
-    //     case AST_RETURN:
-    //         // This just pushes a value to stack and exits function
-    //         if (statement->ret.value != NULL)
-    //         {
-    //             error = gen_return(statement->ret.value, retType, tableList, continueCounter, tempFrameActive);
-    //             if (retType == TYPE_UNIT)
-    //             {
-    //                 printf("POPS GF@discard\n");
-    //                 printf("PUSHS nil@nil\n");
-    //             }
-    //         }
-    //         else
-    //         {
-    //             // Empty return returns Unit
-    //             printf("PUSHS nil@nil\n");
-    //         }
-    //         gen_function_end(tempFrameActive);
-    //         gen_free_table_from_list(tableList);
-    //         return error;
-    //     case AST_IF:
-    //         // this will definitely generate a new block -> new symtable, higher indent counter
-    //         // TODO: generate code for condition - this has to be expression
-    //         //          which means it has to know, if there is only then or then/else branch. Else if shouldnt need anything extra?
-    //         //          also needs to generate names for labels to jump to here, and somehow pass them to the branch generation
-    //         // TODO: generate code for then and else branches
-    //         fprintf(stderr, "DEBUG: gen_function_body(): if\n");
-    //         gen_if(statement, tableList, continueCounter, retType, ifCounter);
-    //         break;
-    //     case AST_WHILE:
-    //         // TODO: Again, condition to evaluate, then generate code for body
-    //         // loop -> returns unit
-    //         printf("PUSHS nil@nil\n");
-    //         break;
-    //     case AST_FOR:
-    //         // TODO: differently given condition, but still should be just eval condition -> then block body
-    //         // loop -> returns unit
-    //         printf("PUSHS nil@nil\n");
-    //         break;
-    //     case AST_ID:
-    //         {}
-    //         size_t indent;
-    //         error = gen_find_variable_indentation(statement->id.name, tableList, &indent);
-    //         if (error)
-    //         {
-    //             break;
-    //         }
-    //         // Got the name and indent, push to stack
-    //         printf("PUSHS LF@%s_%zu\n", statement->id.name, indent);
-    //         break;
-    //     case AST_UNARY:
-    //         fprintf(stderr, "DEBUG: gen_function_body(): unary node\n");
-    //         error = gen_eval_expr(statement, tableList, continueCounter);
-    //         break;
-    //     case AST_BINARY:
-    //         fprintf(stderr, "DEBUG: gen_function_body(): binary node\n");
-    //         error = gen_eval_expr(statement, tableList, continueCounter);
-    //         break;
-    //     case AST_BOOL_LIT:
-    //         printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
-    //         break;
-    //     case AST_DOUBLE_LIT:
-    //         printf("PUSHS double@%a\n", statement->doubleLit.value);
-    //         break;
-    //     case AST_INT_LIT:
-    //         printf("PUSHS int@%lld\n", statement->intLit.value);
-    //         break;
-    //     case AST_STRING_LIT:
-    //         {}
-    //         char* lit = gen_string_lit(statement->stringLit.value, &error);
-    //         if (error)
-    //         {
-    //             return error;
-    //         }
-    //         printf("PUSHS string@%s\n", lit);
-    //         free(lit);
-    //         break;
-    //     case AST_UNIT_LIT:
-    //         printf("PUSHS nil@nil\n");
-    //         break;
-    //     default:
-    //         fprintf(stderr, "ERROR: gen_function_body(): unknown statement kind (%d)\n", statement->kind);
-    //         return INTERNAL_ERR;
-    //     } // end switch
-    //     if (error)
-    //     {
-    //         return error;
-    //     }
-    //     if (i != stmtCount - 1)
-    //     {
-    //         printf("POPS GF@discard\n");
-    //     }
-    // } // end for
 
     // return Unit if function is main
     if (func->fnDef.isMain)
@@ -643,6 +522,7 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
     {
         list_delete_first(&tableList, &deletedEntry);
         symtable_free(deletedEntry->data);
+        free(deletedEntry);
     }
     size_t endNumber = *ifCounter;
     (*ifCounter)++;
@@ -650,6 +530,7 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
     if (ifNode->ifStmt.elseBranch == NULL)
     {
         fprintf(stderr, "DEBUG: gen_if(): Else branch doesnt exist\n");
+        printf("LABEL IF%zu\n", elseNumber);
         return error;
     }
     // Jump to the end of if-else
@@ -675,6 +556,7 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size
         {
             list_delete_first(&tableList, &deletedEntry);
             symtable_free(deletedEntry->data);
+            free(deletedEntry);
         }
     }
     printf("LABEL IF%zu\n", endNumber);
@@ -1397,12 +1279,12 @@ int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType
 {
     if (tableList == NULL || tableList->head == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_function_ret_type(): tableList is NULL\n");
         return INTERNAL_ERR;
     }
     if (name == NULL)
     {
-        fprintf(stderr, "ERROR: gen_find_variable_indentation(): name or indentCounter is NULL\n");
+        fprintf(stderr, "ERROR: gen_find_function_ret_type(): name or indentCounter is NULL\n");
         return INTERNAL_ERR;
     }
 
@@ -1456,14 +1338,15 @@ int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* ty
 
 int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter)
 {
-    if (tableList == NULL || tableList->head == NULL)
-    {
-        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
-        return INTERNAL_ERR;
-    }
     if (name == NULL || indentCounter == NULL)
     {
         fprintf(stderr, "ERROR: gen_find_variable_indentation(): name or indentCounter is NULL\n");
+        return INTERNAL_ERR;
+    }
+    fprintf(stderr, "DEBUG: gen_find_variable_indentation(): finding variable %s\n", name);
+    if (tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_find_variable_indentation(): tableList is NULL\n");
         return INTERNAL_ERR;
     }
     // Name mangling variables starts from 0
