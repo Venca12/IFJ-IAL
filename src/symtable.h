@@ -11,7 +11,6 @@
 
 #ifndef START_CAPACITY
 #define START_CAPACITY 1024
-#include <stddef.h>
 #endif
 
 #include <stdbool.h>
