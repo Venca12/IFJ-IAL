@@ -26,10 +26,11 @@ int gen_start(const AstNode* tree, Symtable* table);
  * @param program AST_PROGRAM node containing list of defined functions
  * @param tableList Linked list of symbol tables
  * @param continueCounter Global counter of continue labels generated
+ * @param ifCounter Global counter of if labels generated
  * @param tempFrameActive Whether or not to save temporary frame that has been used prior to function call
  * @return Error value or 0
  */
-int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t* continueCounter, bool* tempFrameActive);
+int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, bool* tempFrameActive);
 
 /**
  * @brief Generates function label and prepares local variables (parameters).
@@ -39,7 +40,7 @@ int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t*
  */
 int gen_function_header(const AstNode* func, bool tempFrameActive);
 
-int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter);
+int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter, size_t* ifCounter);
 
 /**
  * @brief Generates function call code. Evaluates possible expressions in parameters, before passing them on stack. Expects
@@ -58,7 +59,7 @@ int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* contin
  */
 void gen_function_end(bool tempFrameActive);
 
-int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, DataType retType);
+int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, DataType retType);
 
 int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter);
 
