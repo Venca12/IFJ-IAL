@@ -190,10 +190,11 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
         return INTERNAL_ERR;
     }
 
-    // TODO: Load local symtable into tableList
+    // One line body function has its local symtable stored elsewhere, than multiline
     if (body->kind != AST_BLOCK)
     {
         stmtCount = 1;
+        list_prepend(&tableList, func->fnDef.localSymtable);
     }
     else
     {
