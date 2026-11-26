@@ -134,11 +134,11 @@ static int add_user_function(Symtable **table, AstNode *function)
         member.func.expectedReturnType = TYPE_NONE;
     }
 
-    member.func.paramTypes = calloc(member.func.numOfParams, sizeof(SymtableMember));
+    member.func.paramTypes = calloc(member.func.numOfParams, sizeof(DataType));
 
     for (size_t i = 0; i < function->fnDef.params.count; i++) // add param types to symbol table
     {
-        const DataType paramType = function->fnDef.params.items[i]->type.base;
+        const DataType paramType = function->fnDef.params.items[i]->param.type->type.base;
 
         switch (paramType)
         {
