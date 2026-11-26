@@ -134,6 +134,41 @@ static int add_user_function(Symtable **table, AstNode *function)
         member.func.expectedReturnType = TYPE_NONE;
     }
 
+    member.func.paramTypes = calloc(member.func.numOfParams, sizeof(SymtableMember));
+
+    for (size_t i = 0; i < function->fnDef.params.count; i++) // add param types to symbol table
+    {
+        const DataType paramType = function->fnDef.params.items[i]->type.base;
+
+        switch (paramType)
+        {
+        case TYPE_NONE:
+            member.func.paramTypes[i] = TYPE_NONE;
+            break;
+        case TYPE_INT:
+            member.func.paramTypes[i] = TYPE_INT;
+            break;
+        case TYPE_DOUBLE:
+            member.func.paramTypes[i] = TYPE_DOUBLE;
+            break;
+        case TYPE_STRING:
+            member.func.paramTypes[i] = TYPE_STRING;
+            break;
+        case TYPE_UNIT:
+            member.func.paramTypes[i] = TYPE_UNIT;
+            break;
+        case TYPE_BOOLEAN:
+            member.func.paramTypes[i] = TYPE_BOOLEAN;
+            break;
+        case TYPE_FUNC:
+            member.func.paramTypes[i] = TYPE_FUNC;
+            break;
+        default:
+            member.func.paramTypes[i] = TYPE_NONE;
+            break;
+        }
+    }
+
     // add function to the global table
     symtable_add_member(table, member);
 
@@ -1099,6 +1134,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = exprType;
+            expression->unaryOp.retType = *type;
             return 0;
         }
 
@@ -1111,6 +1147,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->unaryOp.retType = *type;
             return 0;
         }
 
@@ -1144,6 +1181,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             if (leftType == TYPE_STRING && rightType == TYPE_STRING)
             {
                 *type = TYPE_STRING;
+                expression->binaryOp.retType = *type;
                 return 0;
             }
 
@@ -1160,7 +1198,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             {
                 *type = TYPE_INT;
             }
-
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1180,7 +1218,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             {
                 *type = TYPE_INT;
             }
-
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1196,6 +1234,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1211,6 +1250,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -1223,6 +1263,7 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             }
 
             *type = TYPE_BOOLEAN;
+            expression->binaryOp.retType = *type;
             return 0;
         }
 
@@ -2454,6 +2495,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     {
         checkBlock = ast_block(body->line);
         ast_list_push(&checkBlock->block.stmts, body);
+        statement->forStmt.localSymtable = localTable;
     }
 
     if (error == 0)
@@ -2469,7 +2511,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     ListEntry* entry;
     list_delete_first(&context->scopes, &entry);
 
-    if (error != 0 || body->kind != AST_BLOCK)
+    if (error != 0)
     {
         free_temporary_scope(context, localTable);
     }
@@ -3419,7 +3461,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             // body is not a block so the temporary table is not needed
             ListEntry* entry;
             list_delete_first(&context->scopes, &entry);
-            free_temporary_scope(context, localTable);
+            function->fnDef.localSymtable = localTable;
         }
     }
 
