@@ -1019,13 +1019,15 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
         gen_arithmetic_instruction("MUL");
         break;
     case PREC_DIVIDE:
-
+        fprintf(stderr, "DEBUG: gen_stack_operation(): retType = %d\n", retType);
         if (retType == TYPE_INT)
         {
+            fprintf(stderr, "DEBUG: gen_stack_operation(): TYPE_INT\n");
             gen_arithmetic_instruction("IDIV");
         }
         else
         {
+            fprintf(stderr, "DEBUG: gen_stack_operation(): TYPE_DOUBLE\n");
             gen_arithmetic_instruction("DIV");
         }
         break;
@@ -1111,7 +1113,7 @@ void gen_arithmetic_instruction(char* instruction)
     // printf("DEFVAR TF@result\n");
     // printf("%s TF@result TF@left TF@right\n", instruction);
     // printf("PUSHS TF@result\n");
-    printf("%sS", instruction);
+    printf("%sS\n", instruction);
 }
 
 int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType)
@@ -1502,24 +1504,34 @@ void gen_substr(size_t* continueCounter, const bool tempFrameActive)
     printf("LT LF@compCheck LF@%s int@0\n", start);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
     // Is end less than 0?
     printf("LT LF@compCheck LF@%s int@0\n", end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
     // Is start greater than end?
     printf("GT LF@compCheck LF@%s LF@%s\n", start, end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
     // Is start greater or equal to strlen? -> Is start less than strlen?
     printf("DEFVAR LF@strlen\n");
     printf("STRLEN LF@strlen LF@%s\n", value);
     printf("LT LF@compCheck LF@%s LF@strlen\n", start);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@true\n", *continueCounter);
     printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
     // Is end greater than strlen?
     printf("GT LF@compCheck LF@%s LF@strlen\n", end);
     printf("JUMPIFEQ CONTINUE%zu LF@compCheck bool@false\n", *continueCounter);
     printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
     // Is start equal to end? -> Return empty string
     printf("JUMPIFNEQ CONTINUE%zu LF@%s LF@%s\n", *continueCounter, start, end);
     printf("PUSHS string@\n");
