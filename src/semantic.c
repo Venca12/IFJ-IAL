@@ -2495,6 +2495,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     {
         checkBlock = ast_block(body->line);
         ast_list_push(&checkBlock->block.stmts, body);
+        statement->forStmt.localSymtable = localTable;
     }
 
     if (error == 0)
@@ -2510,7 +2511,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     ListEntry* entry;
     list_delete_first(&context->scopes, &entry);
 
-    if (error != 0 || body->kind != AST_BLOCK)
+    if (error != 0)
     {
         free_temporary_scope(context, localTable);
     }
@@ -3460,7 +3461,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             // body is not a block so the temporary table is not needed
             ListEntry* entry;
             list_delete_first(&context->scopes, &entry);
-            free_temporary_scope(context, localTable);
+            function->fnDef.localSymtable = localTable;
         }
     }
 
