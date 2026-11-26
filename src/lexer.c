@@ -211,11 +211,11 @@ static Token read_identifier(Lexer *lexer, int firstChar)
         ungetc(c, lexer->input);
     }
 
-    // "_" alone is not a valid identifier
+    // standalone underscore is passed to the parser
     if (length == 1 && text[0] == '_')
     {
         free(text);
-        lexer->hasError = true;
+        token.type = TOKEN_UNDERSCORE;
         return token;
     }
 

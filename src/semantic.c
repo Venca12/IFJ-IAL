@@ -13,6 +13,20 @@
 
 #include "linked_list.h"
 
+
+// AI-assisted code
+// Prompt: "Projdi nase predchozi chaty o semantic.c a najdi casti,
+// se kterymi jsi mi pomahal. Vzdy mi posli konkretni misto v kodu
+// a komentar, kde bude na prvnim radku AI-assisted code a na druhem
+// Prompt s mym dotazem. Ja si to zkontroluji, vlozim do kodu a napisu "dalsi",
+// pokud to bude sedet. Takto postupne projdeme cely semantic.c a pridame vsude
+// me prompty, kde chybi, co jsme spolu resili."
+
+// AI-assisted code
+// Prompt: "Pojdme krok po kroku implementovat semantic.c a semantic.h podle
+// navrhu kapitana a oficialni specifikace, zacneme globalni tabulkou a
+// vestavenymi funkcemi"
+
 // parameter types for builtin functions
 static DataType printParams[] = {TYPE_ANY};
 static DataType toStrParams[] = {TYPE_ANY};
@@ -103,6 +117,11 @@ static int add_builtins(Symtable **table)
     return 0;
 }
 
+
+// AI-assisted code
+// Prompt: "Pridej prvni pruchod semantiky pres uzivatelske funkce, kontrolu
+// duplicit a pravidel pro main podle specifikace."
+
 // adds one user function to the global symbol table
 static int add_user_function(Symtable **table, AstNode *function)
 {
@@ -175,6 +194,10 @@ static int add_user_function(Symtable **table, AstNode *function)
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej pruchod vsemi funkcemi programu, ktery je ulozi do
+// globalni tabulky a zkontroluje duplicity a pravidla pro main"
+
 // collects all user functions from the program
 static int collect_functions(AstNode *program)
 {
@@ -233,6 +256,10 @@ static int collect_functions(AstNode *program)
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej do semantiky pro kazdou funkci vlastni tabulku promennych
+// a uloz do ni jeji parametry tak, aby se nedaly menit"
+
 // stores function types for local variables
 typedef struct FunctionTypeBinding
 {
@@ -265,6 +292,11 @@ typedef struct
 
 } SemanticContext;
 
+
+// AI-assisted code
+// Prompt: "Pridej funkci, ktera bude hledat promennou ve vsech aktivnich
+// tabulkach a pokud ji nenajde, tak vrati NULL"
+
 // searches for variable from the innermost scope outwards
 static SymtableMember *find_variable(SemanticContext *context, char *name)
 {
@@ -290,6 +322,10 @@ static SymtableMember *find_variable(SemanticContext *context, char *name)
     return NULL;
 }
 
+// AI-assisted code
+// Prompt: "Pridej podporu pro volani lambda funkci ulozenych v promennych
+// a kontroluj pocet a typy jejich argumentu"
+
 // finds the type of a local function variable
 static AstNode *find_local_function_type(SemanticContext *context, SymtableMember *member)
 {
@@ -308,6 +344,10 @@ static AstNode *find_local_function_type(SemanticContext *context, SymtableMembe
 
     return NULL;
 }
+
+// AI-assisted code
+// Prompt: "Pridej podporu pro volani lambda funkci ulozenych v promennych
+// a kontroluj pocet a typy jejich argumentu"
 
 // saves the type of a local function variable
 static int save_local_function_type(SemanticContext *context, char *name, AstNode *type)
@@ -333,6 +373,10 @@ static int save_local_function_type(SemanticContext *context, char *name, AstNod
 
     return 0;
 }
+
+// AI-assisted code
+// Prompt: "Uprav uvolnovani lokalnich tabulek tak, aby se s nimi
+// odstranily i ulozene typy funkci a nezustavaly v pameti"
 
 // removes function types belonging to a scope before it is freed
 static void free_temporary_scope(SemanticContext *context, Symtable *table)
@@ -372,6 +416,10 @@ static void free_temporary_scope(SemanticContext *context, Symtable *table)
     symtable_free(table);
 }
 
+// AI-assisted code
+// Prompt: "Pridej pomocnou funkci pro vyhledani uzivatelske
+// funkce podle jejiho nazvu v AST"
+
 // searches for user function definition
 static AstNode *find_user_function(SemanticContext *context, char *name)
 {
@@ -392,6 +440,10 @@ static AstNode *find_user_function(SemanticContext *context, char *name)
 
     return NULL;
 }
+
+// AI-assisted code
+// Prompt: "Pridej zjistovani typu funkce ulozene v promenne
+// nebo vracene z volani jine funkce"
 
 // finds the full type of a function returned by a value or a call
 static AstNode *infer_function_value_type(SemanticContext *context, AstNode *expression)
@@ -440,6 +492,10 @@ static AstNode *infer_function_value_type(SemanticContext *context, AstNode *exp
     return NULL;
 }
 
+// AI-assisted code
+// Prompt: "Uprav kontrolu rekurze tak, aby se rozlisovaly globalni
+// funkce a lokalni promenne se stejnym nazvem"
+
 // tracks local names that hide global functions
 typedef struct ShadowedName
 {
@@ -462,6 +518,10 @@ static bool has_shadowed_name(const ShadowedName *names, const char *name)
 }
 
 static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names);
+
+// AI-assisted code
+// Prompt: "Uprav kontrolu rekurze tak, aby se braly v uvahu
+// i parametry funkce a nepletly se s globalnimi funkcemi"
 
 // checks a function body with its parameters in scope
 static bool reaches_function_body(SemanticContext *context, AstNode *function, char *targetName, bool *visited)
@@ -495,6 +555,9 @@ static bool reaches_function_body(SemanticContext *context, AstNode *function, c
     free(parameters);
     return reached;
 }
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu prime a neprime rekurze a vyzaduj navratovy typ funkce"
 
 // follows function calls while respecting local variables
 static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names)
@@ -580,6 +643,10 @@ static bool reaches_function_scoped(SemanticContext *context, AstNode *node, cha
                 return true;
             }
 
+            // AI-assisted code
+            // Prompt: "Uprav kontrolu rekurze tak, aby se lokalni promenne
+            // braly v uvahu az po jejich definici"
+
             // variable is visible only after its definition
             if (statement->kind == AST_VAR_DEF)
             {
@@ -633,6 +700,10 @@ static bool reaches_function_scoped(SemanticContext *context, AstNode *node, cha
         return reaches_function_scoped(context, node->whileStmt.body, targetName, visited, names);
     }
 
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu rekurze u cyklu for, aby se jeho ridici
+    // promenna nepletla s globalni funkci se stejnym nazvem"
+
     if (node->kind == AST_FOR)
     {
         if (reaches_function_scoped(context, node->forStmt.from, targetName, visited, names) ||
@@ -654,6 +725,10 @@ static bool reaches_function_scoped(SemanticContext *context, AstNode *node, cha
 
         return reaches_function_scoped(context, node->forStmt.body, targetName, visited, &loopVariable);
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu rekurze tak, aby fungovala i uvnitr lambd
+    // a nezamenovala jejich parametry za globalni funkce"
 
     if (node->kind == AST_LAMBDA)
     {
@@ -688,6 +763,10 @@ static bool reaches_function_scoped(SemanticContext *context, AstNode *node, cha
         return reached;
     }
 
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu rekurze tak, aby poznala i odkaz na funkci
+    // bez jejiho zavolani a nezamenila ji s lokalni promennou"
+
     if (node->kind == AST_ID && !has_shadowed_name(names, node->id.name) &&
         find_user_function(context, node->id.name) != NULL)
     {
@@ -711,6 +790,9 @@ static bool reaches_function_scoped(SemanticContext *context, AstNode *node, cha
 
     return false;
 }
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu prime a neprime rekurze a vyzaduj navratovy typ funkce"
 
 // checks that recursive functions have explicit return type
 static int check_recursive_return_types(SemanticContext *context)
@@ -753,6 +835,11 @@ static int check_recursive_return_types(SemanticContext *context)
     return 0;
 }
 
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu, jestli promenna existuje, a pokud ne,
+// tak vrat chybu 3. Hledej ji i v ostatnich aktivnich tabulkach"
+
 // checks if identifier refers to an existing variable
 static int check_identifier(SemanticContext *context, AstNode *identifier)
 {
@@ -778,6 +865,10 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
 static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType);
 static int check_function_argument_value(SemanticContext *context, AstNode *argument, AstNode *expectedType);
 static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, AstNode **fullType);
+
+// AI-assisted code
+// Prompt: "Uprav kontrolu promennych tak, aby fungovala i ve vyrazech,
+// napr. x + 5, x * y nebo -x"
 
 // checks identifiers used inside an expression
 static int check_expression_identifiers(SemanticContext *context, AstNode *expression)
@@ -822,6 +913,10 @@ static int check_expression_identifiers(SemanticContext *context, AstNode *expre
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej do semantiky kontrolu volani funkci, zda funkce existuje a zda
+// sedi pocet argumentu"
+
 // checks function call
 static int check_function_call(SemanticContext *context, AstNode *call)
 {
@@ -829,6 +924,10 @@ static int check_function_call(SemanticContext *context, AstNode *call)
     {
         return 99;
     }
+
+    // AI-assisted code
+    // Prompt: "Pridej podporu pro volani lambda funkci ulozenych v promennych
+    // a kontroluj pocet a typy jejich argumentu"
 
     // local function variables can also be called
     SymtableMember *local = find_variable(context, call->call.name);
@@ -920,6 +1019,10 @@ static int check_function_call(SemanticContext *context, AstNode *call)
         }
     }
 
+    // AI-assisted code
+    // Prompt: "Pridej kontrolu typu argumentu pri volani funkci,
+    // aby odpovidaly typum jejich parametru"
+
     // check all arguments
     for (size_t i = 0; i < call->call.args.count; i++)
     {
@@ -960,7 +1063,7 @@ static int check_function_call(SemanticContext *context, AstNode *call)
 
         DataType expectedType = TYPE_NONE;
 
-        // builtin parameter types are stored in the global table
+        // Builtin parameter types are stored in the global table
         if (function->func.isBuiltIn)
         {
             expectedType = function->func.paramTypes[i];
@@ -976,6 +1079,10 @@ static int check_function_call(SemanticContext *context, AstNode *call)
 
             expectedType = parameter->param.type->type.base;
         }
+
+        // AI-assisted code
+        // Prompt: "Uprav kontrolu argumentu funkci tak, aby parametr
+        // typu TYPE_ANY mohl prijmout jakykoliv datovy typ"
 
         // any accepts every type
         if (expectedType == TYPE_ANY)
@@ -993,11 +1100,21 @@ static int check_function_call(SemanticContext *context, AstNode *call)
     return 0;
 }
 
+
+// AI-assisted code
+// Prompt: "Rozsir kontrolu typu i na matematicke, porovnavaci a logicke
+// operatory, aby spatne kombinace typu vracely chybu 6"
+
 // checks if type is numeric
 static bool is_numeric_type(DataType type)
 {
     return type == TYPE_INT || type == TYPE_DOUBLE;
 }
+
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu typu pri vytvareni val a var, aby se overilo,
+// ze hodnota odpovida typu promenne, a pokud typ chybi, tak ho zjisti"
 
 // checks if two types can be used together
 static bool types_compatible(DataType expected, DataType actual)
@@ -1015,6 +1132,10 @@ static bool types_compatible(DataType expected, DataType actual)
 
     return false;
 }
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu typu pri vytvareni val a var, aby se overilo,
+// ze hodnota odpovida typu promenne, a pokud typ chybi, tak ho zjisti"
 
 // gets type of an expression
 static int get_expression_type(SemanticContext *context, AstNode *expression, DataType *type)
@@ -1095,6 +1216,10 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
         return 0;
     }
 
+    // AI-assisted code
+    // Prompt: "Uprav zjistovani typu vyrazu tak, aby se kontrolovaly
+    // i lambda funkce a jejich typ byl TYPE_FUNC"
+
     if (expression->kind == AST_LAMBDA)
     {
         DataType bodyType = TYPE_NONE;
@@ -1113,6 +1238,11 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
     {
         return get_if_expression_type(context, expression, type);
     }
+
+
+    // AI-assisted code
+    // Prompt: "Rozsir kontrolu typu i na matematicke, porovnavaci a logicke
+    // operatory, aby spatne kombinace typu vracely chybu 6"
 
     if (expression->kind == AST_UNARY)
     {
@@ -1138,6 +1268,10 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             return 0;
         }
 
+        // AI-assisted code
+        // Prompt: "Pridej kontrolu logickych operatoru, aby fungovaly
+        // jen s hodnotami typu Boolean"
+
         // logical not works only with boolean
         if (expression->unaryOp.operator == PREC_NOT)
         {
@@ -1153,6 +1287,10 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
 
         return 99;
     }
+
+    // AI-assisted code
+    // Prompt: "Rozsir typovou kontrolu binarnich operatoru, aby se
+    // kontrolovaly typy obou stran a spravne se urcil typ vysledku"
 
     if (expression->kind == AST_BINARY)
     {
@@ -1254,6 +1392,10 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
             return 0;
         }
 
+        // AI-assisted code
+        // Prompt: "Pridej kontrolu logickych operatoru, aby fungovaly
+        // jen s hodnotami typu Boolean"
+
         // logical operators require boolean values
         if (operator == PREC_AND || operator == PREC_OR)
         {
@@ -1274,6 +1416,11 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
 
     return 0;
 }
+
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu prirazeni do promenne, aby se overilo,
+// ze existuje a ze se neda menit val nebo parametr funkce"
 
 // checks assignment target and its value
 static int check_assignment(SemanticContext *context, AstNode *assignment)
@@ -1296,6 +1443,10 @@ static int check_assignment(SemanticContext *context, AstNode *assignment)
     {
         return 7;
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav prirazovani funkci do promennych, aby se kontrolovalo
+    // jestli jejich parametry a navratove typy odpovidaji"
 
     // check the full type when assigning a function
     if (member->dataType == TYPE_FUNC)
@@ -1325,6 +1476,10 @@ static int check_assignment(SemanticContext *context, AstNode *assignment)
         return error;
     }
 
+    // AI-assisted code
+    // Prompt: "Pridej typovou kontrolu prirazeni podle typu promenne a hodnoty na
+    // prave strane"
+
     // get type of the assigned value
     DataType valueType = TYPE_NONE;
 
@@ -1350,6 +1505,10 @@ static int check_assignment(SemanticContext *context, AstNode *assignment)
     return 0;
 }
 
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu return podle navratoveho typu funkce"
+
 // checks return value against function return type
 static int check_return(SemanticContext *context, AstNode *returnStatement)
 {
@@ -1357,6 +1516,10 @@ static int check_return(SemanticContext *context, AstNode *returnStatement)
     {
         return 99;
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu return tak, aby se nesmel pouzivat
+    // uvnitr lambda funkci a vratila se semanticka chyba"
 
     // return is not allowed inside a lambda
     if (context->insideLambda)
@@ -1387,6 +1550,10 @@ static int check_return(SemanticContext *context, AstNode *returnStatement)
 
         return 0;
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu return tak, aby se pri vraceni funkce
+    // overilo jestli odpovida ocekavanemu typu"
 
     // a returned function must match the complete function type
     if (expectedType == TYPE_FUNC)
@@ -1435,6 +1602,10 @@ static int check_return(SemanticContext *context, AstNode *returnStatement)
 
 static bool statement_ends_with_return(AstNode *statement);
 
+// AI-assisted code
+// Prompt: "Pridej kontrolu, jestli obe vetve if konci return,
+// a to i kdyz je uvnitr dalsi if"
+
 // checks if block always ends with return
 static bool block_ends_with_return(AstNode *block)
 {
@@ -1447,6 +1618,10 @@ static bool block_ends_with_return(AstNode *block)
 
     return statement_ends_with_return(lastStatement);
 }
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu, jestli obe vetve if konci return,
+// a to i kdyz je uvnitr dalsi if"
 
 // checks if statement always ends with return
 static bool statement_ends_with_return(AstNode *statement)
@@ -1496,6 +1671,10 @@ static bool statement_ends_with_return(AstNode *statement)
     return false;
 }
 
+// AI-assisted code
+// Prompt: "Pridej kontrolu, jestli posledni vyraz ve funkci odpovida
+// jejimu navratovemu typu, i kdyz tam neni napsany return"
+
 // checks implicit return value of function body
 static int check_function_body_result(SemanticContext *context, AstNode *function)
 {
@@ -1517,9 +1696,19 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
 
     DataType expectedType = function->fnDef.retType->type.base;
 
+
+    // AI-assisted code
+    // Prompt: "Pridej kontrolu navratoveho typu u typovane
+    // jednorradkove funkce"
+
     // check one-line function body
     if (function->fnDef.body->kind != AST_BLOCK)
     {
+
+        // AI-assisted code
+        // Prompt: "Uprav kontrolu navratove hodnoty tak, aby funkce mohla
+        // vracet jinou funkci i bez return a kontroloval se jeji typ"
+
         if (expectedType == TYPE_FUNC)
         {
             int error = check_function_value(context, function->fnDef.body, function->fnDef.retType);
@@ -1597,6 +1786,10 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
         return 0;
     }
 
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu navratove hodnoty tak, aby funkce mohla
+    // vracet jinou funkci i bez return a kontroloval se jeji typ"
+
     if (expectedType == TYPE_FUNC)
     {
         int error = check_function_value(context, lastStatement, function->fnDef.retType);
@@ -1662,6 +1855,10 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
 
     return 0;
 }
+
+// AI-assisted code
+// Prompt: "Uprav semantiku tak, aby se dal zjistit navratovy typ
+// funkce i podle toho co vraci jednotlive vetve if"
 
 // gets the result type of a statement ending an if branch
 static int get_if_branch_type(SemanticContext *context, AstNode *statement, DataType *type)
@@ -1736,6 +1933,10 @@ static int get_if_branch_type(SemanticContext *context, AstNode *statement, Data
     return get_expression_type(context, statement, type);
 }
 
+// AI-assisted code
+// Prompt: "Pridej odvozeni navratoveho typu funkce, kdyz ho nema
+// uvedeny, podle toho co vraci jeji telo"
+
 // infers return type of function without explicit type
 static int infer_function_return_type(SemanticContext *context, AstNode *function)
 {
@@ -1774,6 +1975,10 @@ static int infer_function_return_type(SemanticContext *context, AstNode *functio
             {
                 resultType = TYPE_UNIT;
             }
+
+            // AI-assisted code
+            // Prompt: "Uprav zjistovani navratoveho typu funkce tak, aby fungovalo
+            // i kdyz je poslednim prikazem if"
 
             else if (lastStatement->kind == AST_IF)
             {
@@ -1842,6 +2047,10 @@ static int infer_function_return_type(SemanticContext *context, AstNode *functio
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej do semantiky pro kazdou funkci vlastni tabulku promennych
+// a uloz do ni jeji parametry tak, aby se nedaly menit"
+
 // adds function parameter to the local symbol table
 static int add_parameter(Symtable **table, AstNode *parameter)
 {
@@ -1873,6 +2082,10 @@ static int add_parameter(Symtable **table, AstNode *parameter)
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej podporu pro funkce predavane jako parametry,
+// aby se ulozil jejich typ a daly se potom volat"
+
 // saves complete function types for higher-order parameters
 static int add_checked_parameter(SemanticContext *context, Symtable **table, AstNode *parameter)
 {
@@ -1892,6 +2105,10 @@ static int add_checked_parameter(SemanticContext *context, Symtable **table, Ast
 
     return 0;
 }
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro val a var, aby se ukladaly do tabulky
+// promennych a neslo vytvorit dve promenne se stejnym nazvem"
 
 // adds val or var definition to the local symbol table
 static int add_variable_definition(Symtable **table, AstNode *varDef)
@@ -1938,6 +2155,10 @@ static int add_variable_definition(Symtable **table, AstNode *varDef)
 
     return 0;
 }
+
+// AI-assisted code
+// Prompt: "Pridej druhy pruchod semantiky, ktery znovu zkusi zjistit
+// navratove typy funkci, kdyz zavisi na funkcich definovanych pozdeji."
 
 // resolves return types that depend on functions defined later
 static int resolve_pending_return_types(SemanticContext *context)
@@ -2041,6 +2262,11 @@ static int process_nested_block(SemanticContext *context, AstNode *block);
 static int check_for_statement(SemanticContext *context, AstNode *statement);
 static int process_if_branch(SemanticContext *context, AstNode *body);
 
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro vnorene bloky v if a while,
+// aby mely vlastni tabulku promennych a promenne nebyly videt mimo blok."
+
 // processes statements inside one block
 static int process_block_statements(SemanticContext *context, AstNode *block, Symtable **localTable)
 {
@@ -2057,10 +2283,19 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
         // variable definition
         if (statement->kind == AST_VAR_DEF)
         {
+
+            // AI-assisted code
+            // Prompt: "Uprav kontrolu definice promenne tak, aby se nejdrive
+            // zkontrolovala jeji pocatecni hodnota a az potom se pridala do tabulky"
+
             // check initializer before adding the variable
             if (statement->varDef.init != NULL)
             {
                 int error = 0;
+
+                // AI-assisted code
+                // Prompt: "Uprav kontrolu definice promenne tak, aby se pri ulozeni
+                // funkce nebo lambdy overilo, jestli odpovida jejimu typu"
 
                 if (statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
                 {
@@ -2081,6 +2316,10 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                     return error;
                 }
             }
+
+            // AI-assisted code
+            // Prompt: "Pridej kontrolu typu pri vytvareni val a var, aby se overilo,
+            // ze hodnota odpovida typu promenne, a pokud typ chybi, tak ho zjisti"
 
             // get initializer type
             DataType initType = TYPE_NONE;
@@ -2142,6 +2381,10 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             }
 
 
+            // AI-assisted code
+            // Prompt: "Uprav semantiku tak, aby se pri ulozeni lambda funkce
+            // do promenne zjistil a ulozil jeji typ"
+
             // save function type for later calls
             if (initType == TYPE_FUNC)
             {
@@ -2198,6 +2441,10 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             }
         }
 
+        // AI-assisted code
+        // Prompt: "Uprav semantiku tak, aby se kontrolovaly i samostatne
+        // vyrazy, i kdyz se jejich vysledek nikam neuklada"
+
         // standalone expression
         else if (statement->kind == AST_ID || statement->kind == AST_BINARY || statement->kind == AST_UNARY || statement->kind == AST_CALL || statement->kind == AST_LAMBDA)
         {
@@ -2230,6 +2477,11 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return error;
             }
 
+
+            // AI-assisted code
+            // Prompt: "Pridej kontrolu, aby podminka if musela byt boolean,
+            // jinak vrat chybu 6"
+
             // condition must have boolean type
             DataType conditionType = TYPE_NONE;
 
@@ -2255,6 +2507,11 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                     return error;
                 }
             }
+
+
+            // AI-assisted code
+            // Prompt: "Uprav semantiku tak, aby kontrolovala i vice vetvi else if
+            // a overovala jejich podminky a promenne"
 
             // check all else if branches
             AstNode *elseBranch = statement->ifStmt.elseBranch;
@@ -2329,6 +2586,11 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return error;
             }
 
+
+            // AI-assisted code
+            // Prompt: "Pridej kontrolu, aby podminka if musela byt boolean,
+            // jinak vrat chybu 6"
+
             // condition must have boolean type
             DataType conditionType = TYPE_NONE;
 
@@ -2343,6 +2605,10 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             {
                 return 6;
             }
+
+            // AI-assisted code
+            // Prompt: "Uprav kontrolu while tak, aby fungovalo i jednoradkove telo
+            // a promenne uvnitr mely vlastni scope"
 
             // while body has its own scope, including one-line bodies
             if (statement->whileStmt.body == NULL)
@@ -2362,6 +2628,11 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
 
     return 0;
 }
+
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro vnorene bloky v if a while,
+// aby mely vlastni tabulku promennych a promenne nebyly videt mimo blok"
 
 // creates and processes one nested scope
 static int process_nested_block(SemanticContext *context, AstNode *block)
@@ -2397,6 +2668,11 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
 
     return 0;
 }
+
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky kontrolu cyklu for, aby se overily
+// jeho hodnoty, podminky a promenna pouzita v cyklu"
 
 // checks for loop bounds, guards and the control variable
 static int check_for_statement(SemanticContext *context, AstNode *statement)
@@ -2441,6 +2717,10 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
             return 6;
         }
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu cyklu for tak, aby se nesmel pouzit
+    // nulovy krok a vratila se semanticka chyba"
 
     // zero literal step is not allowed
     if (statement->forStmt.step != NULL && statement->forStmt.step->kind == AST_INT_LIT && statement->forStmt.step->intLit.value == 0)
@@ -2487,6 +2767,10 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
         }
     }
 
+    // AI-assisted code
+    // Prompt: "Uprav kontrolu cyklu for tak, aby fungoval i bez slozenych
+    // zavorek a jeho telo se spravne zkontrolovalo"
+
     // a one-line loop body is checked like one statement in a block
     AstNode *body = statement->forStmt.body;
     AstNode *checkBlock = body;
@@ -2518,6 +2802,10 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
 
     return error;
 }
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro if jako vyraz,
+// aby se kontrolovaly typy obou vetvi a jejich vysledek"
 
 // checks one branch of if, including one-line statements
 static int process_if_branch(SemanticContext *context, AstNode *body)
@@ -2555,6 +2843,10 @@ static int process_if_branch(SemanticContext *context, AstNode *body)
     free_temporary_scope(context, localTable);
     return error;
 }
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro if jako vyraz,
+// aby se kontrolovaly typy obou vetvi a jejich vysledek"
 
 // gets the type returned by one branch of an if expression
 static int get_if_value_branch_type(SemanticContext *context, AstNode *branch, DataType *type)
@@ -2629,6 +2921,10 @@ static int get_if_value_branch_type(SemanticContext *context, AstNode *branch, D
     return get_expression_type(context, branch, type);
 }
 
+// AI-assisted code
+// Prompt: "Pridej do semantiky podporu pro if jako vyraz,
+// aby se kontrolovaly typy obou vetvi a jejich vysledek"
+
 // checks if used as an expression and gets its result type
 static int get_if_expression_type(SemanticContext *context, AstNode *statement, DataType *type)
 {
@@ -2694,6 +2990,11 @@ static int get_if_expression_type(SemanticContext *context, AstNode *statement, 
     return 6;
 }
 
+
+// AI-assisted code
+// Prompt: "Pridej funkci pro porovnani dvou typu, aby se kontrolovaly
+// i typy parametru a navratove hodnoty u funkci"
+
 // compares declared types, including nested function types
 static bool same_ast_type(AstNode *first, AstNode *second)
 {
@@ -2727,6 +3028,10 @@ static bool same_ast_type(AstNode *first, AstNode *second)
 
     return same_ast_type(first->type.ret, second->type.ret);
 }
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky kontrolu lambda funkci, jejich parametru
+// a navratovych typu, aby nemohly pouzivat promenne zvenku ani return"
 
 // checks lambda parameters, body and optional declared function type
 static int check_lambda_expression(SemanticContext *context, AstNode *lambda, AstNode *expectedType, DataType *bodyType)
@@ -2895,6 +3200,10 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
     return error;
 }
 
+// AI-assisted code
+// Prompt: "Pridej odvozovani typu lambda funkci podle jejich parametru
+// a toho co vraci, vcetne lambd uvnitr dalsich lambd"
+
 // infers a complete type, including lambdas returned by another lambda
 static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, AstNode **fullType)
 {
@@ -3021,6 +3330,10 @@ static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, Ast
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej kontrolu, aby if mohl vracet funkci
+// a aby vysledek odpovidal ocekavanemu typu"
+
 // checks a function value returned by one if branch
 static int check_function_value_if_branch(SemanticContext *context, AstNode *branch, AstNode *expectedType)
 {
@@ -3056,6 +3369,10 @@ static int check_function_value_if_branch(SemanticContext *context, AstNode *bra
 
     return error;
 }
+
+// AI-assisted code
+// Prompt: "Pridej kontrolu pri predavani funkci jako argumentu,
+// aby sedely typy jejich parametru a navratova hodnota"
 
 // checks a function value against its complete declared type
 static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType)
@@ -3107,6 +3424,10 @@ static int check_function_value(SemanticContext *context, AstNode *expression, A
 
         return check_function_value_if_branch(context, expression->ifStmt.elseBranch, expectedType);
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav zjistovani typu vyrazu tak, aby se spravne urcil
+    // navratovy typ i pri volani funkce ulozene v promenne"
 
     if (expression->kind == AST_CALL)
     {
@@ -3234,6 +3555,10 @@ static int check_function_value(SemanticContext *context, AstNode *expression, A
     return 0;
 }
 
+// AI-assisted code
+// Prompt: "Pridej kontrolu pri predavani funkci jako argumentu,
+// aby sedely typy jejich parametru a navratova hodnota"
+
 // distinguishes a wrong function argument from an invalid lambda body
 static int check_function_argument_value(SemanticContext *context, AstNode *argument, AstNode *expectedType)
 {
@@ -3254,6 +3579,10 @@ static int check_function_argument_value(SemanticContext *context, AstNode *argu
 
     return 5;
 }
+
+// AI-assisted code
+// Prompt: "Uprav semantiku tak, aby se funkce kontrolovaly ve spravnem
+// poradi a slo zjistit jejich navratove typy i pri volani jinych funkci"
 
 // finds a function whose called functions already have return types
 static int find_ready_function(SemanticContext *context, bool *processed, size_t *index)
@@ -3325,6 +3654,11 @@ static int find_ready_function(SemanticContext *context, bool *processed, size_t
     free(visited);
     return 6;
 }
+
+
+// AI-assisted code
+// Prompt: "Pridej do semantiky pro kazdou funkci vlastni tabulku promennych
+// a uloz do ni jeji parametry tak, aby se nedaly menit"
 
 // creates local scopes for functions
 static int prepare_function_scopes(SemanticContext *context, AstNode *program)
@@ -3446,6 +3780,10 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
                 return error;
             }
 
+            // AI-assisted code
+            // Prompt: "pridej kontrolu navratoveho typu u typovane
+            // jednorradkove funkce"
+
             // check explicit return type of one-line body
             error = check_function_body_result(context, function);
 
@@ -3472,6 +3810,10 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
     return 0;
 }
+
+// AI-assisted code
+// Prompt: "Pridej hlavni funkci semanticke analyzy, ktera postupne
+// spusti vsechny kontroly programu a vrati pripadnou chybu"
 
 // starts semantic analysis of the whole program
 int semantic_analyze(AstNode *program)
@@ -3527,6 +3869,10 @@ int semantic_analyze(AstNode *program)
         error = resolve_pending_return_types(&context);
     }
 
+    // AI-assisted code
+    // Prompt: "Pridej kontrolu, aby funkce main mela vzdy navratovy
+    // typ Unit a jinak se vratila semanticka chyba"
+
     // main must have unit as its final return type
     if (error == 0)
     {
@@ -3551,6 +3897,10 @@ int semantic_analyze(AstNode *program)
             }
         }
     }
+
+    // AI-assisted code
+    // Prompt: "Uprav semantic.c tak, aby se po dokonceni semanticke
+    // analyzy uvolnily vsechny ulozene typy funkci"
 
     // free saved function types
     FunctionTypeBinding *binding = context.functionTypes;
