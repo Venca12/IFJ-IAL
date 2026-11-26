@@ -1478,7 +1478,7 @@ int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_
         {
             return 0;
         }
-        indentCounter--;
+        (*indentCounter)--;
         entry = entry->next;
     }
     // If not found
