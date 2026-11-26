@@ -475,19 +475,47 @@ int gen_if(AstNode* ifNode, LinkedList* tableList, size_t* continueCounter)
     }
 
     int error = 0;
-    bool condResult = false;
-    error = gen_condition(condition, tableList, continueCounter, &condResult);
+    error = gen_condition(condition, tableList, continueCounter);
 
     return error;
 }
 
-int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter, bool* condResult)
+int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter)
 {
-    if (condition->kind == AST_BOOL_LIT)
+    int error = 0;
+    /* TODO: Check if this works on stuff like "if true ..." with bool literals, or if the bool literal is passed
+     *
+     */
+    switch (condition->kind)
     {
-
+    case AST_UNARY:
+    case AST_BINARY:
+        error = gen_eval_expr(condition, tableList, continueCounter);
+        break;
+    case AST_BOOL_LIT:
+        printf("PUSHS %s\n", condition->boolLit.value ? "true" : "false");
+        break;
+    case AST_ID:
+        size_t indent;
+        error = gen_find_variable_indentation(condition->id.name, tableList, &indent);
+        if (error)
+        {
+            return error;
+        }
+        printf("CREATEFRAME\n");
+        printf("DEFVAR TF@type\n");
+        printf("TYPE TF@type LF@%s_%zu\n", condition->id.name, indent);
+        printf("JUMPIFEQ CONTINUE%zu TF@type string@bool\n", *continueCounter);
+        // Only variables of type bool are supported, error 40 is only a guess here, what should be returned, if variable is of a different type
+        printf("EXIT int@40\n");
+        printf("LABEL CONTINUE%zu", *continueCounter);
+        (*continueCounter)++;
+        printf("PUSHS LF@%s_%zu\n", condition->id.name, indent);
+    default:
+        fprintf(stderr, "ERROR: gen_condition(): unexpected node type passed as a parameter: %d \n", condition->kind);
+        return INTERNAL_ERR;
     }
-    return 0;
+    return error;
 }
 
 int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
