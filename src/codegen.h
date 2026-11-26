@@ -90,7 +90,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
 int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* tableList);
 
 /**
- * Checks whether a node is of type int or returns int.
+ * @brief Checks whether a node is of type int or returns int.
  * @param node Node to check type of
  * @param tableList List of active symbol tables to search in
  * @param isInt Effective return value
@@ -99,9 +99,9 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
 int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt);
 
 /**
- * Generates concatenate instruction, stack variant.
+ * @brief Generates concatenate instruction, expects its operands on stack, returns value on stack.
  */
-void gen_concatenate_instruction();
+void gen_concatenate_instruction(void);
 
 /**
  * @brief Tries to find return type of a function.
