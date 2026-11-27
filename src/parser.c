@@ -48,6 +48,7 @@ AstNode *parse_func_type(Parser *p);
 AstNode *parse_lambda(Parser *p);
 AstNode *parser_parse_lambda(Parser *p);
 
+/** Prints a token for error messages: identifier name, literal value or token kind. */
 void token_fprint(FILE *out, const Token *tok)
 {
     switch (tok->type)
@@ -71,11 +72,13 @@ void token_fprint(FILE *out, const Token *tok)
 }
 
 
+/** tok is an ID with the given text (ifj26, to, until, by are IDs, not keywords). */
 bool at_word(Parser *p, char *word)
 {
     return p->tok.type == TOKEN_IDENTIFIER && strcmp(p->tok.value.text, word) == 0;
 }
 
+/** Records a syntax error: only the first error code is kept, message goes to stderr. */
 void parser_error(Parser *p, const int code, const char *msg)
 {
     if (p->error == 0)
@@ -88,6 +91,7 @@ void parser_error(Parser *p, const int code, const char *msg)
 }
 
 
+/** Next token from the lexer; keeps its text for later, TOKEN_ERROR -> error 1. */
 Token fetch(Parser *p)
 {
     Token t = lexer_next_token(p->lexer);
@@ -100,6 +104,7 @@ Token fetch(Parser *p)
     return t;
 }
 
+/** Stores ID and string tokens so their texts live until parsing ends. */
 void keep_token(Parser *p, Token t)
 {
     if (t.type != TOKEN_IDENTIFIER && t.type != TOKEN_STRING)
@@ -122,6 +127,7 @@ void keep_token(Parser *p, Token t)
     p->ownedCount++;
 }
 
+/** Frees the texts of all stored tokens. */
 void release_tokens(Parser *p)
 {
     for (size_t i = 0; i < p->ownedCount; i++)
@@ -134,6 +140,7 @@ void release_tokens(Parser *p)
     p->ownedCap = 0;
 }
 
+/** Shifts the token window: tok <- nextTok <- peek2 <- lexer. */
 void parser_next(Parser *p)
 {
     p->tok = p->nextTok;
@@ -141,6 +148,7 @@ void parser_next(Parser *p)
     p->peek2 = fetch(p);
 }
 
+/** Optional token: if tok has this type, consume it and return true. */
 bool accept(Parser *p, TokenType type)
 {
     if (p->tok.type == type)
@@ -151,6 +159,7 @@ bool accept(Parser *p, TokenType type)
     return false;
 }
 
+/** Required token: consume it, otherwise error 2. */
 bool expect(Parser *p, TokenType type)
 {
     if (p->tok.type != type)
@@ -164,11 +173,13 @@ bool expect(Parser *p, TokenType type)
     return true;
 }
 
+/** tok is EOL, DEDENT or EOF. */
 bool at_line_end(Parser *p)
 {
     return p->tok.type == TOKEN_EOL || p->tok.type == TOKEN_DEDENT || p->tok.type == TOKEN_EOF;
 }
 
+/** End of line: EOL is consumed, DEDENT and EOF are only checked. */
 bool expect_line_end(Parser *p)
 {
     if (p->tok.type == TOKEN_DEDENT || p->tok.type == TOKEN_EOF)
@@ -178,6 +189,7 @@ bool expect_line_end(Parser *p)
     return expect(p, TOKEN_EOL);
 }
 
+/** Entry point: parses the whole program into *out, returns 0 or the error code. */
 int parser_parse(Lexer *lexer, AstNode **out)
 {
     Parser p = {0};
@@ -201,6 +213,7 @@ int parser_parse(Lexer *lexer, AstNode **out)
     return 0;
 }
 
+/** Token type -> text for error messages. */
 char *token_type_name(TokenType type)
 {
     switch (type)
@@ -305,10 +318,13 @@ char *token_type_name(TokenType type)
         return "<-";
     case TOKEN_ARROW:
         return "=>";
+    case TOKEN_UNDERSCORE:
+        return "_";
     }
     return "?";
 }
 
+/** Rules 1-5: import ifj26 . * EOL {fn_def} EOF */
 AstNode *parse_program(Parser *p)
 {
     const unsigned int line = p->tok.line;
@@ -339,6 +355,7 @@ AstNode *parse_program(Parser *p)
     return program;
 }
 
+/** Rules 6-16: [@main [EOL]] def ID (params) [: type] = (EOL block | value [EOL]) */
 AstNode *parse_fn_def(Parser *p)
 {
     unsigned int line = p->tok.line;
@@ -397,6 +414,7 @@ AstNode *parse_fn_def(Parser *p)
     return fn;
 }
 
+/** Rule 17: ID : type */
 AstNode *parse_param(Parser *p)
 {
     Token name = p->tok;
@@ -412,6 +430,7 @@ AstNode *parse_param(Parser *p)
     return ast_param(name.value.text, type, name.line);
 }
 
+/** Rules 18-23: Int | Double | String | Unit | Boolean | func_type */
 AstNode *parse_type(Parser *p)
 {
     int line = p->tok.line;
@@ -445,6 +464,7 @@ AstNode *parse_type(Parser *p)
     return ast_type(typ, line);
 }
 
+/** Rules 24-33, 100-104: ( [item {, item} [,]] ), trailing comma only before ) on a new line. */
 bool parse_paren_list(Parser *p, AstNode *(*parseItem)(Parser *p), AstList *out)
 {
     if (!expect(p, TOKEN_LEFT_PAREN))
@@ -473,6 +493,7 @@ bool parse_paren_list(Parser *p, AstNode *(*parseItem)(Parser *p), AstList *out)
     return expect(p, TOKEN_RIGHT_PAREN);
 }
 
+/** Rules 34-36: INDENT stmt {stmt} DEDENT */
 AstNode *parse_block(Parser *p)
 {
     int line = p->tok.line;
@@ -497,6 +518,7 @@ AstNode *parse_block(Parser *p)
     return block;
 }
 
+/** Rules 37-42: line (EOL | ; [EOL] | nothing after a block); a line must not start with an operator. */
 AstNode *parse_stmt(Parser *p)
 {
     if (p->tok.type == TOKEN_MINUS || p->tok.type == TOKEN_PLUS || p->tok.type == TOKEN_STAR ||
@@ -527,6 +549,7 @@ AstNode *parse_stmt(Parser *p)
     return stmt;
 }
 
+/** Rules 43-44: EOL block | value */
 AstNode *parse_rhs(Parser *p)
 {
     if (accept(p, TOKEN_EOL))
@@ -536,6 +559,7 @@ AstNode *parse_rhs(Parser *p)
     return parse_value(p);
 }
 
+/** Rules 45-49: (val | var) ID [: type] = rhs */
 AstNode *parse_var_def(Parser *p)
 {
     int line = p->tok.line;
@@ -567,6 +591,7 @@ AstNode *parse_var_def(Parser *p)
     return ast_var_def(name.value.text, isVar, type, init, line);
 }
 
+/** Rule 50: ID = rhs */
 AstNode *parse_assign(Parser *p)
 {
     Token name = p->tok;
@@ -582,6 +607,7 @@ AstNode *parse_assign(Parser *p)
     return ast_assign(name.value.text, value, name.line);
 }
 
+/** tok can start a value (FIRST(value)). */
 bool at_value_start(const Parser *p)
 {
     switch (p->tok.type)
@@ -602,6 +628,7 @@ bool at_value_start(const Parser *p)
     }
 }
 
+/** Rules 51-53: return [value] */
 AstNode *parse_return(Parser *p)
 {
     int line = p->tok.line;
@@ -621,6 +648,7 @@ AstNode *parse_return(Parser *p)
     return ast_return(value, line);
 }
 
+/** Rules 99-104: ID ( [value {, value}] ) */
 AstNode *parse_call(Parser *p)
 {
     Token name = p->tok;
@@ -636,6 +664,7 @@ AstNode *parse_call(Parser *p)
     return call;
 }
 
+/** Rules 54-63: if expr then body [[EOL] else (if | body)], asValue = else is required. */
 AstNode *parse_if(Parser *p, bool asValue)
 {
     int line = p->tok.line;
@@ -681,6 +710,7 @@ AstNode *parse_if(Parser *p, bool asValue)
     return ast_if(cond, thenBranch, elseBranch, line);
 }
 
+/** Rule 64: while expr do EOL block */
 AstNode *parse_while(Parser *p)
 {
     int line = p->tok.line;
@@ -705,6 +735,7 @@ AstNode *parse_while(Parser *p)
     return ast_while(cond, body, line);
 }
 
+/** Rules 65-68, 98: if | lambda | ( ) | expr */
 AstNode* parse_value(Parser *p)
 {
     if (p->tok.type == TOKEN_KW_IF)
@@ -725,11 +756,13 @@ AstNode* parse_value(Parser *p)
     return expr_parse(p);
 }
 
+/** For expr_parse: function call as an operand (FUNEXP). */
 AstNode *parser_parse_call(Parser *p)
 {
     return parse_call(p);
 }
 
+/** Rules 69-79: ID = -> assign, keyword -> its statement, otherwise value. */
 AstNode *parse_line(Parser *p)
 {
     Token t = p->tok;
@@ -755,6 +788,7 @@ AstNode *parse_line(Parser *p)
     }
 }
 
+/** Rules 80-81: EOL block | one-line statement (not val/var). */
 AstNode *parse_body(Parser *p)
 {
     if (accept(p, TOKEN_EOL))
@@ -769,11 +803,14 @@ AstNode *parse_body(Parser *p)
     return parse_line(p);
 }
 
+/** For expr_parse: if as an operand (CONTROL). */
 AstNode *parser_parse_if(Parser *p)
 {
     return parse_if(p, true);
 }
 
+/** Rules 82-93: for (gen {if expr} | EOL INDENT gen EOL {if expr EOL} DEDENT) do body,
+ *        gen = ID <- expr (to | until) expr [by expr] */
 AstNode *parse_for(Parser *p)
 {
     unsigned int line = p->tok.line;
@@ -874,6 +911,7 @@ AstNode *parse_for(Parser *p)
     return loop;
 }
 
+/** Rule 94: ( [type {, type}] ) => type */
 AstNode *parse_func_type(Parser *p)
 {
     AstNode *type = ast_type(TYPE_FUNC, p->tok.line);
@@ -893,12 +931,14 @@ AstNode *parse_func_type(Parser *p)
     return type;
 }
 
+/** tok starts a lambda: ( ID : or ( ) => (needs peek2). */
 bool parser_at_lambda(const Parser *p)
 {
     return p->tok.type == TOKEN_LEFT_PAREN && ((p->nextTok.type == TOKEN_IDENTIFIER && p->peek2.type == TOKEN_COLON) ||
                                                (p->nextTok.type == TOKEN_RIGHT_PAREN && p->peek2.type == TOKEN_ARROW));
 }
 
+/** Rules 95-97: ( params ) => (EOL block | value) */
 AstNode *parse_lambda(Parser *p)
 {
     AstNode *lambda = ast_lambda(p->tok.line);
@@ -926,6 +966,7 @@ AstNode *parse_lambda(Parser *p)
     return lambda;
 }
 
+/** For expr_parse: lambda as an operand (LAMBDAS). */
 AstNode *parser_parse_lambda(Parser *p)
 {
     return parse_lambda(p);
