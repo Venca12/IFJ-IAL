@@ -158,6 +158,143 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
     return 0;
 }
 
+int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars)
+{
+    if (body == NULL || tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_define_all_variables(): NULL body or tableList\n");
+        return INTERNAL_ERR;
+    }
+    int error = 0;
+    size_t stmtCount;
+    if (body->kind != AST_BLOCK)
+    {
+        stmtCount = 1;
+    }
+    else
+    {
+        stmtCount = body->block.stmts.count;
+    }
+
+    const AstNode* stmt;
+
+    for (size_t i = 0; i < stmtCount; i++)
+    {
+        if (body->kind != AST_BLOCK)
+        {
+            stmt = body;
+        }
+        else
+        {
+            stmt = body->block.stmts.items[i];
+        }
+
+        if (stmt == NULL)
+        {
+            fprintf(stderr, "ERROR: gen_define_all_variables(): NULL stmt in body\n");
+        }
+
+        switch (stmt->kind)
+        {
+        case AST_VAR_DEF:
+            {}
+            size_t indent;
+            // Get variable indentation to name mangle
+            error = gen_find_variable_indentation(stmt->varDef.name, tableList, &indent);
+            if (error)
+            {
+                break;
+            }
+
+            // AI Assisted code - same prompt: Heres a code that should generate assembly-like instructions. Those and input language are specified in the second file. Now, with test input, that contains multiple definitions of a variable of the same name, with the same indentation - i.e. in an if - else statement, both paths define their own variable. Since i hoist these definitions to the top of the function, i end up redefining these variables. How can i control this, so that they define only once
+            // Build mangled key "name_indent"
+            int needed = snprintf(NULL, 0, "%s_%zu", stmt->varDef.name, indent);
+            char* mangled = malloc((size_t)needed + 1);
+            if (!mangled)
+            {
+                return INTERNAL_ERR;
+            }
+            snprintf(mangled, (size_t)needed + 1, "%s_%zu", stmt->varDef.name, indent);
+            // Check whether this var was already defined before
+            if (symtable_get_member(*definedVars, mangled) == NULL)
+            {
+                SymtableMember member;
+                member.id = mangled;
+
+                symtable_add_member(definedVars, member);
+                // Define the variable
+                printf("DEFVAR LF@%s\n", mangled);
+            }
+            free(mangled);
+            // END AI Assisted code - continued in gen_function_body
+            break;
+        case AST_ASSIGN:
+            // This can contain variable definition only if it has a multiline block
+            if (stmt->assign.value->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->assign.value->block.localSymtable);
+                gen_define_all_variables(stmt->assign.value, tableList, definedVars);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_FOR:
+            //TODO: After generating for loop
+            break;
+        case AST_WHILE:
+            if (stmt->whileStmt.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->whileStmt.body->block.localSymtable);
+                gen_define_all_variables(stmt->whileStmt.body, tableList, definedVars);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_IF:
+            // This can contain variable definition only if it has a multiline block
+            if (stmt->ifStmt.thenBranch->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->ifStmt.thenBranch->block.localSymtable);
+                gen_define_all_variables(stmt->ifStmt.thenBranch, tableList, definedVars);
+                gen_free_first_list(&tableList);
+            }
+            // Else branch the same, but can be NULL
+            if (stmt->ifStmt.elseBranch == NULL)
+            {
+                break;
+            }
+            if (stmt->ifStmt.elseBranch->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->ifStmt.elseBranch->block.localSymtable);
+                gen_define_all_variables(stmt->ifStmt.elseBranch, tableList, definedVars);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_LAMBDA:
+            if (stmt->lambda.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->lambda.body->block.localSymtable);
+                gen_define_all_variables(stmt->lambda.body, tableList, definedVars);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_RETURN:
+            fprintf(stderr, "DEBUG: gen_define_all_variables(): Called on return node kind\n");
+            break;
+        default:
+            fprintf(stderr, "DEBUG: gen_define_all_variables(): Called on unknown node kind %d\n", stmt->kind);
+            break;
+        }
+    }
+
+    return error;
+}
+
+void gen_free_first_list(LinkedList** tableList)
+{
+    ListEntry* deletedEntry;
+    list_delete_first(tableList, &deletedEntry);
+    free(deletedEntry);
+}
+
 void gen_free_table_from_list(LinkedList *tableList)
 {
     if (tableList->length > 1)
@@ -329,6 +466,17 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     {
         fprintf(stderr, "DEBUG: gen_function_body(): block fn body\n");
         list_prepend(&tableList, body->block.localSymtable);
+    }
+
+    // AI Assisted code: Model: Gemini Neon; Prompt: Heres a code that should generate assembly-like instructions. Those and input language are specified in the second file. Now, with test input, that contains multiple definitions of a variable of the same name, with the same indentation - i.e. in an if - else statement, both paths define their own variable. Since i hoist these definitions to the top of the function, i end up redefining these variables. How can i control this, so that they define only once
+    Symtable* definedVars = symtable_new();
+    error = gen_define_all_variables(body, tableList, &definedVars);
+    symtable_free(definedVars);
+
+    // All variables defined later in this function will be defined here, later just assigned to
+    if (error)
+    {
+        return error;
     }
 
     // Loop over statements in block, each could be a different node kind
@@ -811,7 +959,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, DataType retType, s
     // Variable definition should always be inside a function, and every function body generates CREATEFRAME first. So its ok to use LF.
     if (!isInLoop)
     {
-        printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
+        // printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
     }
 
     int error = 0;

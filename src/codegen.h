@@ -40,6 +40,10 @@ int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t*
  */
 int gen_function_header(const AstNode* func, bool tempFrameActive);
 
+int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars);
+
+void gen_free_first_list(LinkedList** tableList);
+
 void gen_free_table_from_list(LinkedList *tableList);
 
 int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType, bool isInLoop);
