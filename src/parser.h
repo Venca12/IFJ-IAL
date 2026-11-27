@@ -16,6 +16,12 @@
 #include <stddef.h>
 #include <stdio.h>
 
+// AI-assisted code: Claude Opus 5.5 (Anthropic), 2026-09 (tok, nextTok) (peek2);
+// later modified by hand
+// Prompt (reconstructed, exact wording not recovered): struktura parseru pro rekurzivni sestup
+// nad tokeny z lexeru (aktualni token a jeden token dopredu), pozdeji rozsirena o treti token
+// kvuli rozpoznani lambd
+
 typedef struct Parser
 {
     Token tok;     //current token

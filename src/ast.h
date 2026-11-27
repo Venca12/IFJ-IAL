@@ -15,6 +15,12 @@
 #include "precedence_operator.h"
 #include "symtable.h"
 
+
+// AI-assisted code: Claude Opus 5.5 (Anthropic), 2026-09 (first version) (extensions);
+// later modified by hand
+// Prompt (reconstructed, exact wording not recovered): navrh datovych struktur AST, ktere parser
+// preda semantice a generatoru, vcetne rozsireni FUNEXP, BOOLTHEN, CONTROL a LAMBDAS
+
 /** Kind of a node. Expression nodes (binary and unary operations) are to be added by precedence analysis. */
 typedef enum AstKind
 {
