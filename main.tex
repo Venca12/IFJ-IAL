@@ -1,0 +1,797 @@
+% DOKUMENTACE
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech]{babel}
+\usepackage{mathptmx}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{pdflscape}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{eso-pic}
+
+
+\geometry{
+    left=28mm,
+    right=28mm,
+    top=25mm,
+    bottom=25mm
+}
+
+\linespread{1.15}
+
+\begin{document}
+
+
+
+% TITULNI STRANA
+
+
+\begin{titlepage}
+
+\begin{center}
+
+\includegraphics[width=0.38\textwidth]{fit_logo.png}
+
+\vspace{1.2cm}
+
+{\Large\textbf{Fakulta informačních technologií VUT v Brně}}\\[0.4cm]
+
+{\large Formální jazyky a překladače}\\[1.8cm]
+
+{\LARGE\textbf{Projekt IFJ26}}\\[0.4cm]
+
+{\large Dokumentace překladače jazyka IFJ26}
+
+\end{center}
+
+\vspace{1.5cm}
+
+\noindent
+\textbf{Autoři:}
+
+\vspace{0.4cm}
+
+\begin{tabular}{lll}
+
+\textbf{David Vencálek}
+    & xvencad00
+    & 282660 \\
+
+Klára Venhodová
+    & xvenho04
+    & 240226 \\
+
+Bartoloměj Pecháček
+    &xpecha16
+    & 240191 \\
+
+Zbyněk Dohnálek
+    & x256465
+    & 256465 \\
+
+\end{tabular}
+
+\vspace{1cm}
+
+\noindent
+\textbf{Varianta projektu:} TRP-izp
+
+\vspace{0.5cm}
+
+\noindent
+\textbf{Rozdělení bodů:}
+
+\begin{itemize}[noitemsep]
+    \item David Vencálek -- 25 \%
+    \item Klára Venhodová -- 25 \%
+    \item Bartoloměj Pecháček -- 25 \%
+    \item Zbyněk Dohnálek -- 25 \%
+\end{itemize}
+
+\vspace{0.5cm}
+
+\noindent
+\textbf{Implementovaná rozšíření:}
+
+\begin{itemize}[noitemsep]
+    \item FUNEXP
+    \item BOOLTHEN
+    \item CONTROL
+    \item LAMBDAS
+\end{itemize}
+
+\vspace{0.5cm}
+
+\noindent
+\textbf{Git repozitář:}
+
+\url{https://github.com/Venca12/IFJ-IAL}
+
+\end{titlepage}
+
+
+
+% ROZDELENI PRACE
+
+
+\section{Rozdělení práce}
+
+\begin{itemize}
+    \item David Vencálek: parser, ast
+    \item Klára Venhodová: výrazy, tabulka symbolů
+    \item Bartoloměj Pecháček: codegen
+    \item Zbyněk Dohnálek: lexer, semantická analýza
+\end{itemize}
+
+
+
+% SPOLUPRACE A VYVOJ
+
+
+\section{Spolupráce a vývoj}
+
+\subsection{Spolupráce v týmu}
+Každý člen týmu pracoval převážně samostatně na jemu přidělené části. V případě na sobě závislých částí a nejasností ohledně kódu se členové týmu domlouvali přes týmový discord.
+
+Ve finální fázi projektu probíhalo společné testování, projednávání výsledků testů a oprava chyb v rámci celého projektu.
+
+\subsection{Git/GitHub}
+Každý člen týmu měl svoje branche, dedikované na 1 velký, nebo pár menších problémů. Po jejich vyřešení či dokončení uzavřené části projektu se podal pull request na main branch, který vždy zkontroloval minimálně 1 další člen týmu a buď jej potvrdil, nebo jej vrátil k opravě.
+
+\subsection{Testování}
+
+Testování probíhalo nejprve v rámci jednotlivých částí projektu, kdy si testy vytvářel každý člen týmu samostatně dle potřeby. V těto fázi byla většina testů formou unit testů a manuální kontroly vypsaných výstupů.
+
+Po spojení všech částí byly vygenerovány kompletní testy zkoumající správné fungování překladače jako celku.
+
+\subsection{Formátování kódu}
+
+clang-format se stylem Microsoft
+
+
+
+% ARCHITEKTURA
+
+\newpage
+\section{Architektura překladače}
+
+\vspace{-0.5cm}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.9\textheight,
+        keepaspectratio
+    ]{prekladac_blokove_schema.pdf}
+    \caption{Blokové schéma architektury překladače}
+    \label{fig:architektura-prekladace}
+\end{figure}
+
+
+% LEXIKALNI ANALYZATOR
+
+\newpage
+
+\section{Lexikální analyzátor}
+
+Konečný automat lexikálního analyzátoru je znázorněn
+na obrázku~\ref{fig:lexer-automat}. Číselné odkazy
+v diagramu jsou stručně popsány v tabulce~\ref{tab:lexer-poznamky}.
+
+
+
+% POZNAMKY KE KONECNEMU AUTOMATU
+
+
+\subsection{Poznámky ke konečnému automatu}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+
+    \begin{tabularx}{\textwidth}{
+        @{}
+        >{\raggedright\arraybackslash}p{12mm}
+        >{\raggedright\arraybackslash}X
+        @{}
+    }
+
+        \textbf{Ozn.} & \textbf{Pseudokód / zkrácený popis} \\
+        \hline
+
+        [1] &
+        \texttt{ID -> identifier\_type(); samotne \_ -> ERROR}
+        \\
+
+        [2] &
+        \texttt{neplatne Int/Double: \_, prefix, suffix, exponent, chybejici cislice -> ERROR}
+        \\
+
+        [3] &
+        String: escape
+        \texttt{\{\textbackslash\textbackslash, \textbackslash", \textbackslash n,
+        \textbackslash r, \textbackslash t\}};
+        \texttt{LF, CR, EOF, spatny escape -> ERROR}
+        \\
+
+        [4] &
+        \texttt{Multiline: konec = """; obsah = raw; EOF pred koncem -> ERROR}
+        \\
+
+        [5] &
+        \texttt{//: cti do LF, EOF; konec radku -> specialni lexerova logika}
+        \\
+
+        [6] &
+        \texttt{/* */: vnoreny komentar -> depth; EOF pred depth = 0 -> ERROR;}
+        \newline
+        \texttt{pokud komentar obsahoval LF, token na stejnem radku po */ -> ERROR}
+        \\
+
+        [7] &
+        \texttt{@main: presne @main; dalsi znak ID -> ERROR}
+        \\
+
+        [8] &
+        \texttt{\& bez druheho \& -> ERROR;
+        \textbar{} bez druheho \textbar{} -> ERROR}
+        \\
+
+        [9] &
+        \texttt{parenDepth, whitespace, logical lines, TOKEN\_EOL, INDENT/DEDENT,}
+        \newline
+        \texttt{continuation, pendingDivide, EOF -> viz tabulka specialni logiky}
+        \\
+
+    \end{tabularx}
+
+    \caption{Poznámky ke konečnému automatu lexikálního analyzátoru}
+    \label{tab:lexer-poznamky}
+\end{table}
+
+\vspace{0.4cm}
+
+\subsubsection*{Odchylky od standardního modelu}
+
+Lexikální analyzátor kromě stavů konečného automatu používá také
+pomocnou logiku pro zpracování logických řádků, odsazení, závorek
+a konce vstupu. Pomocí proměnných jako \texttt{parenDepth},
+\texttt{indentStack}, \texttt{pendingDedents} a
+\texttt{pendingDivide} jsou řešeny případy, které nelze jednoduše
+vyjádřit pouze přechody konečného automatu. Tato logika je
+podrobněji popsána v tabulce~\ref{tab:lexer-special}.
+
+
+
+% HLAVNI KONECNY AUTOMAT - CELA STRANKA
+
+
+\clearpage
+
+\newgeometry{
+    left=5mm,
+    right=5mm,
+    top=5mm,
+    bottom=5mm
+}
+
+\begin{landscape}
+
+\begin{figure}[p]
+    \centering
+
+    \includegraphics[
+        width=\linewidth,
+        height=0.88\textheight,
+        keepaspectratio
+    ]{konecny_automat.pdf}
+
+    \caption{Konečný automat lexikálního analyzátoru}
+    \label{fig:lexer-automat}
+\end{figure}
+
+\end{landscape}
+
+\restoregeometry
+
+\clearpage
+
+
+% SPECIALNI LEXEROVA LOGIKA
+
+
+\subsection{Speciální logika lexikálního analyzátoru}
+
+Některé části lexikální analýzy jsou řešeny mimo hlavní
+konečný automat. Jejich chování je stručně shrnuto v tabulce.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+
+    \begin{tabularx}{\textwidth}{
+        @{}
+        >{\raggedright\arraybackslash}p{36mm}
+        >{\raggedright\arraybackslash}X
+        @{}
+    }
+
+        \textbf{Část} & \textbf{Chování} \\
+        \hline
+
+        \texttt{parenDepth} &
+        \texttt{( -> parenDepth++; ) -> parenDepth{-}{-}, pokud je > 0}
+        \\
+
+        Whitespace &
+        Mezery, TAB a CR se přeskočí. Na začátku logického řádku
+        mezery určují odsazení; TAB v odsazení způsobí
+        \texttt{TOKEN\_ERROR}.
+        \\
+
+        Konec řádku &
+        Běžný token nastaví \texttt{lineHasToken = true}.
+        Pokud \texttt{parenDepth == 0} a řádek obsahoval token,
+        vrací se \texttt{TOKEN\_EOL}. Prázdný řádek se ignoruje.
+        Uvnitř závorek se \texttt{TOKEN\_EOL} nevytváří.
+        \\
+
+        INDENT / DEDENT &
+        \texttt{lineIndent} se porovná s aktuální úrovní v
+        \texttt{indentStack}. Větší odsazení vytvoří
+        \texttt{TOKEN\_INDENT}, menší jedno nebo více
+        \texttt{TOKEN\_DEDENT}. Neplatná úroveň nebo překročení
+        \texttt{LEXER\_MAX\_INDENT\_DEPTH} způsobí
+        \texttt{TOKEN\_ERROR}.
+        \\
+
+        Continuation &
+        Po zalomení uvnitř závorek se kontroluje odsazení dalšího
+        řádku. Musí být větší než \texttt{logicalLineIndent};
+        TAB nebo nedostatečné odsazení způsobí
+        \texttt{TOKEN\_ERROR}.
+        \\
+
+        \texttt{/} a \texttt{pendingDivide} &
+        Nejprve se rozliší \texttt{//}, \texttt{/*} a dělení.
+        Pokud je před \texttt{TOKEN\_DIVIDE} potřeba vrátit
+        \texttt{INDENT/DEDENT}, dělení se odloží pomocí
+        \texttt{pendingDivide}.
+        \\
+
+        EOF &
+        Při otevřených úrovních odsazení se nejprve vrací
+        \texttt{TOKEN\_DEDENT}. Po jejich uzavření se nastaví
+        \texttt{reachedEOF} a vrátí se \texttt{TOKEN\_EOF}.
+        \\
+
+    \end{tabularx}
+
+    \caption{Speciální logika lexikálního analyzátoru}
+    \label{tab:lexer-special}
+\end{table}
+
+% SYNTAKTICKA ANALYZA
+
+\section{Syntaktická analýza}
+
+\subsection{LL gramatika}
+
+\begin{center}
+\footnotesize\itshape\linespread{1}\selectfont
+\footnotesize\itshape
+\begin{minipage}[t]{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}r@{\;\,}l@{\,$\Rightarrow$\,}X@{}}
+1  & program       & import ifj26 . * prolog\_end \\
+2  & prolog\_end   & EOL fn\_defs EOF \\
+3  & prolog\_end   & EOF \\
+4  & fn\_defs      & fn\_def fn\_defs \\
+5  & fn\_defs      & $\varepsilon$ \\
+6  & fn\_def       & main\_opt def ID param\_list ret\_type = fn\_body \\
+7  & fn\_body      & EOL block \\
+8  & fn\_body      & value fn\_end \\
+9  & fn\_end       & EOL \\
+10 & fn\_end       & $\varepsilon$ \\
+11 & main\_opt     & @main main\_eol \\
+12 & main\_opt     & $\varepsilon$ \\
+13 & main\_eol     & EOL \\
+14 & main\_eol     & $\varepsilon$ \\
+15 & ret\_type     & : type \\
+16 & ret\_type     & $\varepsilon$ \\
+17 & param         & ID : type \\
+18 & type          & Int \\
+19 & type          & Double \\
+20 & type          & String \\
+21 & type          & Unit \\
+22 & type          & Boolean \\
+23 & type          & func\_type \\
+24 & param\_list   & ( params ) \\
+25 & params        & param params\_next \\
+26 & params        & $\varepsilon$ \\
+27 & params\_next  & , params \\
+28 & params\_next  & $\varepsilon$ \\
+29 & type\_list    & ( types ) \\
+30 & types         & type types\_next \\
+31 & types         & $\varepsilon$ \\
+32 & types\_next   & , types \\
+33 & types\_next   & $\varepsilon$ \\
+34 & block         & INDENT stmt stmts DEDENT \\
+35 & stmts         & stmt stmts \\
+36 & stmts         & $\varepsilon$ \\
+37 & stmt          & line stmt\_end \\
+38 & stmt\_end     & EOL \\
+39 & stmt\_end     & ; semi \\
+40 & stmt\_end     & $\varepsilon$ \\
+41 & semi          & EOL \\
+42 & semi          & $\varepsilon$ \\
+43 & rhs           & EOL block \\
+44 & rhs           & value \\
+45 & var\_def      & var\_kw ID var\_type = rhs \\
+46 & var\_kw       & val \\
+47 & var\_kw       & var \\
+48 & var\_type     & : type \\
+49 & var\_type     & $\varepsilon$ \\
+50 & assign        & ID = rhs \\
+51 & return\_stmt  & return return\_val \\
+52 & return\_val   & value \\
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}r@{\;\,}l@{\,$\Rightarrow$\,}X@{}}
+53  & return\_val     & $\varepsilon$ \\
+54  & if\_stmt        & if expr then body else\_stmt \\
+55  & else\_stmt      & else body \\
+56  & else\_stmt      & EOL else body \\
+57  & else\_stmt      & $\varepsilon$ \\
+58  & if\_val         & if expr then body else\_val \\
+59  & else\_val       & else else\_val\_body \\
+60  & else\_val       & EOL else else\_val\_body \\
+61  & else\_val\_body & if\_val \\
+62  & else\_val\_body & EOL block \\
+63  & else\_val\_body & cmd \\
+64  & while\_stmt     & while expr do EOL block \\
+65  & value           & if\_val \\
+66  & value           & lambda \\
+67  & value           & expr \\
+68  & value           & unit\_lit \\
+69  & line            & var\_def \\
+70  & line            & simple\_line \\
+71  & simple\_line    & if\_stmt \\
+72  & simple\_line    & cmd \\
+73  & cmd             & while\_stmt \\
+74  & cmd             & for\_stmt \\
+75  & cmd             & return\_stmt \\
+76  & cmd             & assign \\
+77  & cmd             & lambda \\
+78  & cmd             & expr \\
+79  & cmd             & unit\_lit \\
+80  & body            & EOL block \\
+81  & body            & simple\_line \\
+82  & for\_stmt       & for for\_head do body \\
+83  & for\_head       & generator guards \\
+84  & for\_head       & EOL INDENT generator EOL guards\_ml DEDENT \\
+85  & generator       & ID \texttt{<-} expr range expr step \\
+86  & range           & to \\
+87  & range           & until \\
+88  & step            & by expr \\
+89  & step            & $\varepsilon$ \\
+90  & guards          & if expr guards \\
+91  & guards          & $\varepsilon$ \\
+92  & guards\_ml      & if expr EOL guards\_ml \\
+93  & guards\_ml      & $\varepsilon$ \\
+94  & func\_type      & type\_list \texttt{=>} type \\
+95  & lambda          & param\_list \texttt{=>} lambda\_body \\
+96  & lambda\_body    & EOL block \\
+97  & lambda\_body    & value \\
+98  & unit\_lit       & ( ) \\
+99  & call            & ID arg\_list \\
+100 & arg\_list       & ( args ) \\
+101 & args            & value args\_next \\
+102 & args            & $\varepsilon$ \\
+103 & args\_next      & , args \\
+104 & args\_next      & $\varepsilon$ \\
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+
+
+\newcommand{\llnt}[1]{\textit{#1}}
+\newcommand{\llhd}[1]{\rotatebox{90}{\makebox[2.1cm][l]{\texttt{#1}}}}
+\newcommand{\dva}[2]{\begin{tabular}[t]{@{}c@{}}#1\\#2\end{tabular}}
+\newcommand{\tri}[3]{\begin{tabular}[t]{@{}c@{}}#1\\#2\\#3\end{tabular}}
+\newcommand{\pz}[1]{#1\textsuperscript{*}}
+\newlength{\llcw} 
+\newcolumntype{Q}{>{\centering\arraybackslash}p{\llcw}}
+
+\begin{landscape}
+
+\pagestyle{empty}
+\AddToShipoutPictureFG{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[rotate=90] at
+        ([xshift=-12mm]current page.east) {\thepage};
+    \end{tikzpicture}%
+}
+
+\subsection{LL tabulka}
+\footnotesize
+\setlength{\tabcolsep}{1.5pt}
+\setlength{\llcw}{\dimexpr(\linewidth-3.1cm-76\tabcolsep)/37\relax}
+\begin{longtable}{|l||*{14}{Q|}|*{5}{Q|}|*{8}{Q|}|*{10}{Q|}}
+\hline
+ & \llhd{import} & \llhd{def} & \llhd{@main} & \llhd{val} & \llhd{var} & \llhd{return} & \llhd{if} & \llhd{else} & \llhd{while} & \llhd{for} & \llhd{do} & \llhd{to} & \llhd{until} & \llhd{by}
+ & \llhd{Int} & \llhd{Double} & \llhd{String} & \llhd{Unit} & \llhd{Boolean}
+ & \llhd{(} & \llhd{)} & \llhd{,} & \llhd{:} & \llhd{;} & \llhd{=} & \llhd{!} & \llhd{-}
+ & \llhd{ID} & \llhd{INT\_LIT} & \llhd{DOUBLE\_LIT} & \llhd{STRING\_LIT} & \llhd{true} & \llhd{false} & \llhd{EOL} & \llhd{INDENT} & \llhd{DEDENT} & \llhd{EOF} \\
+\hline
+\endfirsthead
+\hline
+ & \llhd{import} & \llhd{def} & \llhd{@main} & \llhd{val} & \llhd{var} & \llhd{return} & \llhd{if} & \llhd{else} & \llhd{while} & \llhd{for} & \llhd{do} & \llhd{to} & \llhd{until} & \llhd{by}
+ & \llhd{Int} & \llhd{Double} & \llhd{String} & \llhd{Unit} & \llhd{Boolean}
+ & \llhd{(} & \llhd{)} & \llhd{,} & \llhd{:} & \llhd{;} & \llhd{=} & \llhd{!} & \llhd{-}
+ & \llhd{ID} & \llhd{INT\_LIT} & \llhd{DOUBLE\_LIT} & \llhd{STRING\_LIT} & \llhd{true} & \llhd{false} & \llhd{EOL} & \llhd{INDENT} & \llhd{DEDENT} & \llhd{EOF} \\
+\hline
+\endhead
+
+\llnt{program}        &1& & & & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{prolog\_end}    & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & &2& & &3\\ \hline
+\llnt{fn\_defs}       & &4&4& & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & &5\\ \hline
+\llnt{fn\_def}        & &6&6& & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{fn\_body}       & & & & & & &8& & & & & & &  & & & & &  &8& & & & & &8&8 &8&8&8&8&8&8&7& & & \\ \hline
+\llnt{fn\_end}        & &\pz{10}&\pz{10}& & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & &9& & &10\\ \hline
+\llnt{main\_opt}      & &12&11& & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{main\_eol}      & &14& & & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & &13& & & \\ \hline
+\llnt{ret\_type}      & & & & & & & & & & & & & &  & & & & &  & & & &15& &16& &  & & & & & & & & & & \\ \hline
+\llnt{param}          & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  &17& & & & & & & & & \\ \hline
+\llnt{type}           & & & & & & & & & & & & & &  &18&19&20&21&22&23& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{param\_list}    & & & & & & & & & & & & & &  & & & & &  &24& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{params}         & & & & & & & & & & & & & &  & & & & &  & &26& & & & & &  &25& & & & & & & & & \\ \hline
+\llnt{params\_next}   & & & & & & & & & & & & & &  & & & & &  & &28&27& & & & &  & & & & & & & & & & \\ \hline
+\llnt{type\_list}     & & & & & & & & & & & & & &  & & & & &  &29& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{types}          & & & & & & & & & & & & & &  &30&30&30&30&30&30&31& & & & & &  & & & & & & & & & & \\ \hline
+\llnt{types\_next}    & & & & & & & & & & & & & &  & & & & &  & &33&32& & & & &  & & & & & & & & & & \\ \hline
+\llnt{block}          & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & &34& & \\ \hline
+\llnt{stmts}          & & & &35&35&35&35& &35&35& & & &  & & & & &  &35& & & & & &35&\pz{35}&35&35&35&35&35&35& & &36& \\ \hline
+\llnt{stmt}           & & & &37&37&37&37& &37&37& & & &  & & & & &  &37& & & & & &37&\pz{37}&37&37&37&37&37&37& & & & \\ \hline
+\llnt{stmt\_end}      & & & &\pz{40}&\pz{40}&\pz{40}&\pz{40}& &\pz{40}&\pz{40}& & & &  & & & & &  &\pz{40}& & & &39& &\pz{40}&\pz{40}&\pz{40}&\pz{40}&\pz{40}&\pz{40}&\pz{40}&\pz{40}&38& &40& \\ \hline
+\llnt{semi}           & & & &42&42&42&42& &42&42& & & &  & & & & &  &42& & & & & &42&42&42&42&42&42&42&42&41& &42& \\ \hline
+\llnt{rhs}            & & & & & & &44& & & & & & &  & & & & &  &44& & & & & &44&44&44&44&44&44&44&44&43& & & \\ \hline
+\llnt{var\_def}       & & & &45&45& & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{var\_kw}        & & & &46&47& & & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{var\_type}      & & & & & & & & & & & & & &  & & & & &  & & & &48& &49& &  & & & & & & & & & & \\ \hline
+\llnt{assign}         & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  &50& & & & & & & & & \\ \hline
+\llnt{return\_stmt}   & & & & & &51& & & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{return\_val}    & &53&53&53&53&53&\dva{52}{53}&53&53&53& & & &  & & & & &  &\dva{52}{53}&53&53& &53& &\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&\dva{52}{53}&53& &53&53\\ \hline
+\llnt{if\_stmt}       & & & & & & &54& & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{else\_stmt}     & &57&57&57&57&57&57&\dva{55}{57}&57&57& & & &  & & & & &  &57&57&57& &57& &57&57&57&57&57&57&57&57&\dva{56}{57}& &57&57\\ \hline
+\llnt{if\_val}        & & & & & & &58& & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{else\_val}      & & & & & & & &59& & & & & &  & & & & &  & & & & & & & &  & & & & & & &60& & & \\ \hline
+\llnt{else\_val\_body} & & & & & &63&61& &63&63& & & &  & & & & &  &63& & & & & &63&63&63&63&63&63&63&63&62& & & \\ \hline
+\llnt{while\_stmt}    & & & & & & & & &64& & & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{value}          & & & & & & &65& & & & & & &  & & & & &  &\tri{66}{67}{68}& & & & & &67&67&67&67&67&67&67&67& & & & \\ \hline
+\llnt{line}           & & & &69&69&70&70& &70&70& & & &  & & & & &  &70& & & & & &70&70&70&70&70&70&70&70& & & & \\ \hline
+\llnt{simple\_line}   & & & & & &72&71& &72&72& & & &  & & & & &  &72& & & & & &72&72&72&72&72&72&72&72& & & & \\ \hline
+\llnt{cmd}            & & & & & &75& & &73&74& & & &  & & & & &  &\tri{77}{78}{79}& & & & & &78&78&\dva{76}{78}&78&78&78&78&78& & & & \\ \hline
+\llnt{body}           & & & & & &81&81& &81&81& & & &  & & & & &  &81& & & & & &81&81&81&81&81&81&81&81&80& & & \\ \hline
+\llnt{for\_stmt}      & & & & & & & & & &82& & & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{for\_head}      & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  &83& & & & & &84& & & \\ \hline
+\llnt{generator}      & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  &85& & & & & & & & & \\ \hline
+\llnt{range}          & & & & & & & & & & & &86&87&  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{step}           & & & & & & &89& & & &89& & &88& & & & &  & & & & & & & &  & & & & & & &89& & & \\ \hline
+\llnt{guards}         & & & & & & &90& & & &91& & &  & & & & &  & & & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{guards\_ml}     & & & & & & &92& & & & & & &  & & & & &  & & & & & & & &  & & & & & & & & &93& \\ \hline
+\llnt{func\_type}     & & & & & & & & & & & & & &  & & & & &  &94& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{lambda}         & & & & & & & & & & & & & &  & & & & &  &95& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{lambda\_body}   & & & & & & &97& & & & & & &  & & & & &  &97& & & & & &97&97&97&97&97&97&97&97&96& & & \\ \hline
+\llnt{unit\_lit}      & & & & & & & & & & & & & &  & & & & &  &98& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{call}           & & & & & & & & & & & & & &  & & & & &  & & & & & & & &  &99& & & & & & & & & \\ \hline
+\llnt{arg\_list}      & & & & & & & & & & & & & &  & & & & &  &100& & & & & & &  & & & & & & & & & & \\ \hline
+\llnt{args}           & & & & & & &101& & & & & & &  & & & & &  &101&102& & & & &101&101&101&101&101&101&101&101& & & & \\ \hline
+\llnt{args\_next}     & & & & & & & & & & & & & &  & & & & &  & &104&103& & & & &  & & & & & & & & & & \\ \hline
+\caption{LL tabulka}
+\end{longtable}
+
+\begin{itemize}
+  \item \textbf{[\llnt{cmd}, \texttt{ID}] 76/78:} Rozhoduje se podle nasledujiciho tokenu, když je = použije se přiřazení(76), jinak výraz(78).
+  \item \textbf{[\llnt{value}, \texttt{(}] 66/67/68 a [\llnt{cmd}, \texttt{(}] 77/78/79:} Když je pořadí tokenů \texttt{( ID :} nebo \texttt{( ) =>} tak se jedna o lambdu. Když jsou jen tokeny \texttt{( )} tak se jedná o unit\_lit, všechno ostatní jsou výrazy.
+  \item \textbf{[\llnt{else\_stmt}, \texttt{EOL}] 56/57:} Pokud je následující token \texttt{else} použije se 56, jinak 57.
+  \item \textbf{[\llnt{else\_stmt}, \texttt{else}] 55/57:} Vždy 55.
+  \item \textbf{[\llnt{return\_val}, \texttt{token First(value)}] 52/53:}  Vždy 52.
+  \item \textbf{\pz{40}, \pz{10}:} $\varepsilon$ se použije jen za řádkem který končí blokem, jinak musí přijít \texttt{EOL}, \texttt{;} nebo konec bloku či souboru.
+  \item \textbf{\pz{35}, \pz{37}:} řádek nesmí začínat operátorem, parser tu vrátí chybu 2.
+\end{itemize}
+
+\end{landscape}
+\ClearShipoutPictureFG
+\pagestyle{plain}
+
+\footnotesize\itshape\linespread{1.15}\selectfont
+
+\subsection{Precedenční tabulka}
+\begin{table}[h!]
+\begin{center}
+\begin{tabular}{ |c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c| } 
+ \hline
+  & + & - & unary - & * & / & < & > & <= & >= & == & != & \&\& & || & ! & i & ( & ) & \$ \\
+\hline
++       & > & > & > & < & < & > & > & > & > & > & > & > & > & < & < & < & > & > \\
+\hline
+-       & > & > & > & < & < & > & > & > & > & > & > & > & > & < & < & < & > & > \\
+\hline
+unary - & > & > & > & > & > & > & > & > & > & > & > & > & > & > & < & < & > & > \\
+\hline
+*       & > & > & > & > & > & > & > & > & > & > & > & > & > & < & < & < & > & > \\
+\hline
+/       & > & > & > & > & > & > & > & > & > & > & > & > & > & < & < & < & > & > \\
+\hline
+<       & < & < & < & < & < &   &   &   &   & > & > & > & > & < & < & < & > & > \\
+\hline
+>       & < & < & < & < & < &   &   &   &   & > & > & > & > & < & < & < & > & > \\
+\hline
+<=      & < & < & < & < & < &   &   &   &   & > & > & > & > & < & < & < & > & > \\
+\hline
+>=      & < & < & < & < & < &   &   &   &   & > & > & > & > & < & < & < & > & > \\
+\hline
+==      & < & < & < & < & < & < & < & < & < &   &   & > & > & < & < & < & > & > \\
+\hline
+!=      & < & < & < & < & < & < & < & < & < &   &   & > & > & < & < & < & > & > \\
+\hline
+\&\&    & < & < & < & < & < & < & < & < & < & < & < & > & > & < & < & < & > & > \\
+\hline
+||      & < & < & < & < & < & < & < & < & < & < & < & < & > & < & < & < & > & > \\
+\hline
+!       & > & > & > & > & > & > & > & > & > & > & > & > & > & > & < & < & > & > \\
+\hline
+i       & > & > & > & > & > & > & > & > & > & > & > & > & > & > &   &   & > & > \\
+\hline
+(       & < & < & < & < & < & < & < & < & < & < & < & < & < & < & < & < & = &   \\
+\hline
+)       & > & > & > & > & > & > & > & > & > & > & > & > & > & > &   &   & > & > \\
+\hline
+\$      & < & < & < & < & < & < & < & < & < & < & < & < & < & < & < & < &   &   \\
+ \hline
+\end{tabular}
+\caption{Precedenční tabulka}
+\end{center}
+\end{table}
+
+
+% MODULY
+
+\newpage
+
+\section{Moduly překladače}
+
+\subsection{lexer.c / lexer.h}
+
+Soubor \texttt{lexer.c} postupně načítá zdrojový kód a pomocí
+konečného automatu z něj vytváří tokeny, které předává parseru.
+Soubor \texttt{lexer.h} obsahuje definice tokenů, potřebné struktury
+a funkce pro práci s lexerem.
+
+\subsection{parser.c / parser.h}
+Provádí syntaktická analýza rekurzivním sestupem podle LL gramatiky, kde má každá skupina neterminálů (popřípadě jednotlivé neterminály) vlastní funkci a jednotlivé výrazy se předávají do \texttt{expr\_parse()}. Syntaktická analýza uchovává 2 další tokeny dopředu kvůli přiřazení, výrazům a rozšíření LAMBDAS. Skládá AST, ale neplní tabulku symbolů (chybějící návratový typ, volání před definicí).
+
+
+\subsection{ast.c / ast.h}
+AST je rozhraní mezi parserem, sémantikou a generátorem. Všechny uzly jsou jeden AstNode s unionem, který je vybraný podle druhu uzlu. Postupně je plněný: parser.c, expr.c, semantic.c a nakonec ho využívá codegen.c. Správa paměti je řešená globálním seznamem, díky kterému nemusí parser uklízet rozpracované podstromy při chybě. Navíc není třeba uvolňovat ho během běhu jednotlivých částí, protože strom žije od parseru až po codegen.
+
+\subsection{expr.c / expr.h}
+
+Provádí syntaktickou precedenční analýzu výrazů řízenou precedenční tabulkou. Z tokenů tvoří AST podstrom, který se následně vrátí parseru. 
+
+Je nutno specifikovat chování unárního minus, které, pokud se nenachází na úplném začátku výrazu, musí být uzavřeno závorkami.
+
+\begin{table}[h!]
+\begin{center}
+    \begin{tabular}{c|c}
+       x * -y &  ERROR\\
+       \hline
+       x * (-y) & CORRECT
+    \end{tabular}
+\end{center}
+\end{table}
+
+\subsection{expr\_stack.c / expr\_stack.h}
+
+Modul zásobníku využívaného pro syntaktickou precedenční analýzu.
+
+Na zásobník se ukládají elementy obsahující uzel AST, typ, operátor a ukazatel na příští element.
+\begin{itemize}
+    \item \texttt{TERMINAL} typ pro operátory, identifikátory, ukončovací znaky apod.
+    \item \texttt{NON\_TERMINAL} zpracované výrazy a podvýrazy
+    \item \texttt{SIGN} pro odlišení znaků uzavírajících podvýrazy '<' a '>' od relačních operátorů
+    \item \texttt{BRACE} pro mazání závorek během skládání stromu
+\end{itemize}
+
+\subsection{symtable.c / symtable.h}
+
+Tabulka symbolů je implementována jako dynamické pole obsahující unikátní ID proměnné, konstanty nebo funkce, které je v rámci své deklarace unikátní. Dále jsou u každého člena tabulky pomocné informace pro semantickou analýzu a generátor kódu, jako počet a typy parametrů funkce či očekávaný a reálný typ.
+
+Její počáteční velikost, byla zvolena na základě omezení konfliktů a zároveň bere ohled na místo v paměti. Po zaplnění ze $70\%$ se kapacita zdvojnásobí. Hashovací funkce byla vybrána na základě stress testů několika různých funkcí, především kvůli své rychlosti a přijatelným kolizím.
+
+\subsection{semantic.c / semantic.h}
+
+Soubor \texttt{semantic.c} prochází AST vytvořené parserem
+a kontroluje správnost proměnných, funkcí, datových typů,
+návratových hodnot a rozsahů platnosti. Při kontrole využívá
+tabulky symbolů a při nalezení chyby vrací odpovídající
+chybový kód. Soubor \texttt{semantic.h} obsahuje rozhraní
+pro spuštění sémantické analýzy.
+
+\subsection{codegen.c / codegen.h}
+Mezikód pro interpret se generuje procházením AST vytvořeného parserem, v jehož uzlech jsou v nutných případech uloženy globální (obsahující pouze názvy funkcí) či lokální (obsahující pouze názvy proměnných v daném bloku) tabulky symbolů. Generátor tyto tabulky používá pro zjištění typů proměnných a funkcí. Hodnoty, které jsou přiřazovány proměnným, jsou uchovány v uzlech AST. Pro zajištění unikátních jmen proměnných ve vygenerovaném kódu, jsou tabulky uloženy v jednosměrně vázaném seznamu — za jméno proměnné je přidána hloubka zanoření.
+
+\subsection{linked\_list.c / linked\_list.h}
+Minimální potřebná implementace ADT jednosměrně vázaného seznamu, obsahující metody pro vytváření prázdného, či seznamu s první položkou, pro vložení na začátek, smazání první položky a smazání celého seznamu. Smazání položky pouze odstraní záznam v seznamu, data položky zůstanou zachována.
+% ZDROJE
+
+\newpage
+
+\section{Použité zdroje}
+
+exebook, ClaudioDaffra. github.com: hashdict.c [online].[cit. 2026-27-11].\\
+Dostupné z: https://github.com/exebook/hashdict.c 
+
+
+% AI
+
+\section{Využití AI nástrojů}
+
+\subsection{Lexikální analyzátor (Zbyněk Dohnálek)}
+
+ChatGPT jsem využíval už od začátku práce na lexeru. Nejprve jsem si
+nechal připravit test identifikátorů, který jsem následně rozšířil
+o okrajové případy. Podobně jsem potom postupoval i u dalších částí lexeru.
+
+ChatGPT mi pomáhal především s vysvětlováním postupů
+pomocí pseudokódů a hledáním chyb podle výsledků testů.
+
+
+\subsection{Sémantická analýza (Zbyněk Dohnálek)}
+
+U sémantické analýzy jsem začal podobně. Nejprve testem globální tabulky symbolů a vestavěných funkcí (print, readInt, readLine apod.). Následně jsem postupně přidával další testy.
+
+Postupně jsem vytvářel menší části, testoval je a následně propojoval do většího celku. Často jsem přitom opakovaně využíval a upravoval již existující části kódu.
+
+ChatGPT jsem využíval nejen ke konzultaci postupů a hledání chyb, ale také k přímému generování konkrétních částí kódu. Ty jsem následně procházel, testoval a podle potřeby upravoval, aby správně fungovaly se zbytkem projektu. Někdy bylo nutné vygenerovaný kód několikrát opravit nebo přizpůsobit již existující implementaci. U částí, se kterými mi ChatGPT pomáhal, jsem také doplnil komentáře s příslušnými prompty, aby bylo zřejmé, kde a jak jsem AI využil.
+
+Občas jsem narážel na odmítnutí některých požadavků kvůli pravidlům projektu IFJ. ChatGPT mi ale většinou alespoň poradil, co zkontrolovat nebo změnit. S rostoucí velikostí projektu mi také pomáhal udržet přehled o tom, co už funguje, co je potřeba opravit a co ještě zbývá dokončit.
+
+\subsection{Testování výsledků precedenční analýzy (Klára Venhodová)}
+Při testování správného fungování precedenční analýzy bylo AI využito pro generování testů a hledání možných chyb v kódu. Dále pro doporučení oprav nalezených problémů, které byly v některých případech implementovány.
+
+Testování probíhalo téměř bez problému, vyjma práce s unárním mínus a stavbě podstromu výrazu.
+
+\subsection{Hledání chyb v generátoru kódu (Bartoloměj Pecháček)}
+AI bylo použito pro asistenci v hledání problémů v konečné fázi implementace generátoru kódu. Převážně byl využit model DeepSeek, částečně Gemini Neon, kterým byly předány jako kontext soubor Specifikace jazyka a zdrojový kód \texttt{codegen.c}.
+
+Jazykové modely měly problémy například se správou jmen proměnných. Z tohoto důvodu byla umělá inteligence využita především k nalezení problému, po které následovala vlastní implementace oprav. Výjimkou byla funkce generující instrukce for loopu, která byla z větší části navržena AI, části kódu byly přímo vygenerovány bez úpravy.
+
+\subsection{Syntaktický analyzátor a AST (David Vencálek)}
+
+Používal jsem Claude Opus 5.5 (Anthropic) ve webové verzi claude.ai, v projektu s nahraným zadáním,
+specifikací a prezentacemi. K repozitáři ani do konzole jsem ho nepřipojil, aby nemohl sahat přímo ani zbytečně koukat do kódu.
+
+Claude mi pomáhal s pochopením zadání a s rychlým dohledáváním ve všech dokumentech a prezentacích,
+které jsme měli k dispozici. Návrh parseru jsem s ním na začátku konzultoval nad pseudokódem
+rekurzivního sestupu. Datové struktury AST v \texttt{ast.h} a v \texttt{parser.h} vygeneroval Claude a já je pak upravoval podle potřeby.
+
+Všechny testy, které jsem používal, vytvořil Claude. Na konci podle výsledků obou pokusných
+odevzdání odhadoval, co obsahovaly testy, na kterých náš překladač selhal, a podle toho vytvořil
+podobné. Když selhaly testy celých programů, pomáhal mi odhadnout, která část kódu chybu způsobuje.
+
+\end{document}
+
