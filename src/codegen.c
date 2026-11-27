@@ -400,7 +400,7 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
             printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
             break;
         case AST_DOUBLE_LIT:
-            printf("PUSHS double@%a\n", statement->doubleLit.value);
+            printf("PUSHS float@%a\n", statement->doubleLit.value);
             break;
         case AST_INT_LIT:
             printf("PUSHS int@%lld\n", statement->intLit.value);
@@ -1191,41 +1191,41 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         fprintf(stderr, "DEBUG: gen_eval_expr(): Binary node, operator type %d\n", node->binaryOp.operator);
         // Evaluate left side - this should always have a left side, since if it doesnt -> its a literal or func call
         error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter/*, targetType*/);
-        size_t localContinueCounter = *continueCounter;
-
-        if (node->binaryOp.operator == PREC_AND)
-        {
-            printf("PUSHS bool@false\n"); // if left side of || is false, skip right side
-            printf("JUMPIFEQS CANEND%zu\n", *continueCounter); // cannot be true
-
-            printf("JUMP CONTINUE%zu\n", *continueCounter); // can still be true
-
-            printf("LABEL CANEND%zu\n", *continueCounter);
-            (*continueCounter)++;
-            printf("PUSHS bool@false\n");
-            return 0;
-        }
-        if (node->binaryOp.operator == PREC_OR)
-        {
-            printf("PUSHS bool@true\n"); // if left side of || is false, skip right side
-            printf("JUMPIFEQS CANEND%zu\n", *continueCounter); // cannot be false
-
-            printf("JUMP CONTINUE%zu\n", *continueCounter); // can still be false
-
-            printf("LABEL CANEND%zu\n", *continueCounter);
-            (*continueCounter)++;
-            printf("PUSHS bool@true\n");
-            return 0;
-        }
         if (error)
         {
             return error;
         }
-        // Right
-        if (node->binaryOp.operator == PREC_AND || node->binaryOp.operator == PREC_OR)
+        size_t localContinueCounter = *continueCounter;
+
+        if (node->binaryOp.operator == PREC_AND)
         {
-            printf("LABEL CONTINUE%zu\n", localContinueCounter);
+            printf("PUSHS bool@false\n"); // if left side of && is false, skip right side
+            printf("JUMPIFNEQS CONTINUE%zu\n", *continueCounter); // cannot be true
+            printf("PUSHS bool@false\n");
+            printf("JUMP CANEND%zu\n", localContinueCounter); // can still be true
         }
+        if (node->binaryOp.operator == PREC_OR)
+        {
+            printf("PUSHS bool@true\n"); // if left side of || is true, skip right side
+            printf("JUMPIFNEQS CONTINUE%zu\n", *continueCounter);
+            printf("PUSHS bool@true\n");
+            printf("JUMP CANEND%zu\n", localContinueCounter); // can still be true
+        }
+        if (node->binaryOp.operator == PREC_AND)
+        {
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@true\n");
+        }
+        if (node->binaryOp.operator == PREC_OR)
+        {
+            fprintf(stderr, "DEBUG: gen_eval_expr(): localContinueCounter = %zu, continueCounter = %zu\n", localContinueCounter, *continueCounter);
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@false\n");
+        }
+        // Right
+        (*continueCounter)++;
         error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter/*, targetType*/);
         if (error)
         {
@@ -1236,6 +1236,8 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         {
             return error;
         }
+        printf("LABEL CANEND%zu\n", localContinueCounter);
+        fprintf(stderr, "DEBUG: gen_eval_expr(): localContinueCounter = %zu, continueCounter = %zu\n", localContinueCounter, *continueCounter);
         break;
     case AST_UNARY:
         fprintf(stderr, "DEBUG: gen_eval_expr(): Unary node, operator type %d\n", node->unaryOp.operator);
