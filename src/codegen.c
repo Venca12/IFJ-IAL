@@ -170,7 +170,7 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
     return 0;
 }
 
-int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars)
+int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars, size_t* continueCounter)
 {
     if (body == NULL || tableList == NULL || tableList->head == NULL)
     {
@@ -245,18 +245,53 @@ int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtabl
             if (stmt->assign.value->kind == AST_BLOCK)
             {
                 list_prepend(&tableList, stmt->assign.value->block.localSymtable);
-                gen_define_all_variables(stmt->assign.value, tableList, definedVars);
+                gen_define_all_variables(stmt->assign.value, tableList, definedVars, continueCounter);
                 gen_free_first_list(&tableList);
             }
             break;
         case AST_FOR:
-            //TODO: After generating for loop
+            // AI Assisted code: Model: Gemini Neon; Prompt: I added a basic check for 0 step in for loop. How should I go about implementing the generator and guards? (together with context - this file and part of language specification)
+            // Hoist hidden end & step vars (unique per AST_FOR node)
+            {}
+            uintptr_t id = (uintptr_t)stmt;
+            printf("DEFVAR LF@__for_to_%zx\n", id);
+            printf("DEFVAR LF@__for_step_%zx\n", id);
+            printf("DEFVAR LF@__for_from_%zx\n", id);
+
+
+            // Push the for loop's local symtable (containing the control var)
+            if (stmt->forStmt.body->kind != AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->forStmt.localSymtable);
+            }
+
+            // Hoist control variable
+            printf("DEFVAR LF@__for_i_%zx\n", id);
+
+            if (symtable_get_member(*definedVars, stmt->forStmt.var) == NULL)
+            {
+                SymtableMember member;
+                member.id = stmt->forStmt.var;
+
+                symtable_add_member(definedVars, member);
+                // Define the variable
+                printf("DEFVAR LF@%s\n", stmt->forStmt.var);
+            }
+            // free(stmt->forStmt.var);
+
+            // Recurse into body
+            if (stmt->forStmt.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->forStmt.body->block.localSymtable);
+                gen_define_all_variables(stmt->forStmt.body, tableList, definedVars, continueCounter);
+            }
+            gen_free_first_list(&tableList);
             break;
         case AST_WHILE:
             if (stmt->whileStmt.body->kind == AST_BLOCK)
             {
                 list_prepend(&tableList, stmt->whileStmt.body->block.localSymtable);
-                gen_define_all_variables(stmt->whileStmt.body, tableList, definedVars);
+                gen_define_all_variables(stmt->whileStmt.body, tableList, definedVars, continueCounter);
                 gen_free_first_list(&tableList);
             }
             break;
@@ -265,7 +300,7 @@ int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtabl
             if (stmt->ifStmt.thenBranch->kind == AST_BLOCK)
             {
                 list_prepend(&tableList, stmt->ifStmt.thenBranch->block.localSymtable);
-                gen_define_all_variables(stmt->ifStmt.thenBranch, tableList, definedVars);
+                gen_define_all_variables(stmt->ifStmt.thenBranch, tableList, definedVars, continueCounter);
                 gen_free_first_list(&tableList);
             }
             // Else branch the same, but can be NULL
@@ -276,7 +311,7 @@ int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtabl
             if (stmt->ifStmt.elseBranch->kind == AST_BLOCK)
             {
                 list_prepend(&tableList, stmt->ifStmt.elseBranch->block.localSymtable);
-                gen_define_all_variables(stmt->ifStmt.elseBranch, tableList, definedVars);
+                gen_define_all_variables(stmt->ifStmt.elseBranch, tableList, definedVars, continueCounter);
                 gen_free_first_list(&tableList);
             }
             break;
@@ -284,7 +319,7 @@ int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtabl
             if (stmt->lambda.body->kind == AST_BLOCK)
             {
                 list_prepend(&tableList, stmt->lambda.body->block.localSymtable);
-                gen_define_all_variables(stmt->lambda.body, tableList, definedVars);
+                gen_define_all_variables(stmt->lambda.body, tableList, definedVars, continueCounter);
                 gen_free_first_list(&tableList);
             }
             break;
@@ -497,7 +532,7 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
 
     // AI Assisted code: Model: Gemini Neon; Prompt: Heres a code that should generate assembly-like instructions. Those and input language are specified in the second file. Now, with test input, that contains multiple definitions of a variable of the same name, with the same indentation - i.e. in an if - else statement, both paths define their own variable. Since i hoist these definitions to the top of the function, i end up redefining these variables. How can i control this, so that they define only once
     Symtable* definedVars = symtable_new();
-    error = gen_define_all_variables(body, tableList, &definedVars);
+    error = gen_define_all_variables(body, tableList, &definedVars, continueCounter);
     symtable_free(definedVars);
 
     // All variables defined later in this function will be defined here, later just assigned to
@@ -851,79 +886,114 @@ int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, si
         return INTERNAL_ERR;
     }
 
+    error = gen_eval_expr(forNode->forStmt.to, tableList, continueCounter);
+    if (error)
+    {
+        return INTERNAL_ERR;
+    }
+    printf("POPS LF@__for_to_%zx\n", (uintptr_t)forNode);
+
+    if (forNode->forStmt.step != NULL)
+    {
+        error = gen_eval_expr(forNode->forStmt.step, tableList, continueCounter);
+        if (error)
+        {
+            return INTERNAL_ERR;
+        }
+    }
+    else
+    {
+        printf("PUSHS int@1\n");
+    }
+    printf("POPS LF@__for_step_%zx\n", (uintptr_t)forNode);
+
+    error = gen_eval_expr(forNode->forStmt.from, tableList, continueCounter);
+    if (error)
+    {
+        return INTERNAL_ERR;
+    }
+    printf("POPS LF@__for_from_%zx\n", (uintptr_t)forNode);
+
+    printf("CREATEFRAME\n");
+    printf("JUMPIFNEQ CONTINUE%zu LF@__for_step_%zx int@0\n", *continueCounter, (uintptr_t)forNode); // Its 0
+    printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
+
     size_t loopBackNum = *whileCounter;
     (*whileCounter)++;
     size_t endLoopNum = *whileCounter;
     (*whileCounter)++;
+    size_t secondCheck = *whileCounter;
+    (*whileCounter)++;
+    size_t afterChecks = *whileCounter;
+    (*whileCounter)++;
 
-    // Check if step is 0 -> EXIT int@40
-    if (forNode->forStmt.step != NULL)
+
+    printf("MOVE LF@__for_i_%zx LF@__for_from_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    printf("LABEL FOR%zu\n", loopBackNum);
+    // If step > 0, check if i > to, i >= until - bool inclusive
+    printf("CREATEFRAME\n");
+    printf("DEFVAR TF@result\n");
+    // step < 0 ?
+    printf("LT TF@result LF@__for_step_%zx int@0\n", (uintptr_t)forNode);
+    printf("JUMPIFEQ FOR%zu TF@result bool@true\n", secondCheck);
+    // step is positive -> check if i > to or >= to end the loop
+    printf("GT TF@result LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    // Inclusive is true if upper bound is included -> i has to be greater than bound
+    if (!forNode->forStmt.inclusive)
     {
-        if (forNode->forStmt.step->kind == AST_DOUBLE_LIT)
-        {
-            if (forNode->forStmt.step->doubleLit.value == 0.0)
-            {
-                printf("EXIT int@40\n");
-            }
-        }
-        else if (forNode->forStmt.step->kind == AST_INT_LIT)
-        {
-            if (forNode->forStmt.step->intLit.value == 0)
-            {
-                printf("EXIT int@40\n");
-            }
-        }
-        else if (forNode->forStmt.step->kind == AST_ID)
-        {
-            DataType varType;
-            error = gen_find_variable_type(forNode->forStmt.step->id.name, tableList, &varType);
-            if (error)
-            {
-                return error;
-            }
-            size_t indent;
-            error = gen_find_variable_indentation(forNode->forStmt.step->id.name, tableList, &indent);
-            if (error)
-            {
-                return error;
-            }
-            if (varType == TYPE_INT)
-            {
-                printf("JUMPIFNEQ CONTINUE%zu LF@%s_%zu int@0\n", *continueCounter, forNode->forStmt.step->id.name, indent);
-            }
-            else if (varType == TYPE_DOUBLE)
-            {
-                printf("JUMPIFNEQ CONTINUE%zu LF@%s_%zu float@0x0p+0\n", *continueCounter, forNode->forStmt.step->id.name, indent);
-            }
-            printf("EXIT int@40\n");
-            printf("LABEL CONTINUE%zu\n", *continueCounter);
-            (*continueCounter)++;
-        }
-        else if (forNode->forStmt.step->kind == AST_BINARY || forNode->forStmt.step->kind == AST_UNARY)
-        {
-            error = gen_eval_expr(forNode->forStmt.step, tableList, continueCounter);
-            if (error)
-            {
-                return error;
-            }
-            printf("CREATEFRAME\n");
-            printf("DEFVAR TF@result\n");
-            printf("POPS TF@result\n");
-            printf("PUSHS TF@result\n");
-            printf("DEFVAR TF@type\n");
-            printf("TYPE TF@type TF@result\n");
-            printf("JUMPIFNEQ CONTINUE%zu TF@type string@float\n", *continueCounter); // Its float
-            printf("JUMPIFNEQ CONTINUE%zu TF@result float@0x0p+0\n", *continueCounter); // Its 0
-            printf("EXIT int@40\n"); // So exit 40
-            printf("LABEL CONTINUE%zu\n", *continueCounter);
-            (*continueCounter)++;
-            printf("JUMPIFNEQ CONTINUE%zu TF@type string@int\n", *continueCounter); // Its int
-            printf("JUMPIFNEQ CONTINUE%zu TF@result int@0\n", *continueCounter); // Its 0
-            printf("EXIT int@40\n");
-            printf("LABEL CONTINUE%zu\n", *continueCounter);
-            (*continueCounter)++;
-        }
+        printf("DEFVAR TF@result2\n");
+        printf("EQ TF@result2 LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+        printf("PUSHS TF@result\n");
+        printf("PUSHS TF@result2\n");
+        printf("ANDS TF@result\n");
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
     }
+    else
+    {
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+    printf("JUMP FOR%zu\n", afterChecks);
+    // If step < 0, check if i < to, i <= until
+    printf("LABEL FOR%zu\n", secondCheck);
+    printf("LT TF@result LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    // Inclusive is true if upper bound is included -> i has to be greater than bound
+    if (!forNode->forStmt.inclusive)
+    {
+        printf("DEFVAR TF@result2\n");
+        printf("EQ TF@result2 LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+        printf("PUSHS TF@result\n");
+        printf("PUSHS TF@result2\n");
+        printf("ANDS TF@result\n");
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+    else
+    {
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+
+    printf("LABEL FOR%zu\n", afterChecks);
+    if (forNode->forStmt.body->kind != AST_BLOCK)
+    {
+        list_prepend(&tableList, forNode->forStmt.localSymtable);
+    }
+    else
+    {
+        list_prepend(&tableList, forNode->forStmt.body->block.localSymtable);
+    }
+    error = gen_statement_or_block(forNode->forStmt.body, tableList, continueCounter, ifCounter, whileCounter, retType, true);
+    if (error)
+    {
+        return error;
+    }
+    gen_free_table_from_list(tableList);
+
+    printf("POPS GF@discard\n");
+    printf("ADD LF@__for_i_%zx LF@__for_i_%zx LF@__for_step_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode, (uintptr_t)forNode);
+
+    printf("JUMP FOR%zu\n", loopBackNum);
+    printf("LABEL FOR%zu\n", endLoopNum);
     return error;
 }
 
