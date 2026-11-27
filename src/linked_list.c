@@ -1,23 +1,23 @@
 /**
-* @file linked_list.c
+ * @file linked_list.c
  * @brief Linked list ADT, for use with symbol tables
  * Project: Compiler IFJ26
  *
  * @author Bartolomej Pechacek <240191>
  */
 #include "linked_list.h"
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 
-static void out_of_memory(char* fnName)
+static void out_of_memory(char *fnName)
 {
     fprintf(stderr, "ERROR: %s: Out of memory.\n", fnName);
     exit(99);
 }
 
-LinkedList* list_create_empty()
+LinkedList *list_create_empty()
 {
-    LinkedList* list = (LinkedList*)malloc(sizeof(LinkedList));
+    LinkedList *list = (LinkedList *)malloc(sizeof(LinkedList));
     if (list == NULL)
     {
         out_of_memory("list_create_empty");
@@ -29,19 +29,19 @@ LinkedList* list_create_empty()
     return list;
 }
 
-LinkedList* list_create_first(void* data)
+LinkedList *list_create_first(void *data)
 {
     if (data == NULL)
     {
         fprintf(stderr, "ERROR: list_create_first(): Invalid data passed to function.\n");
         exit(99);
     }
-    LinkedList* list = (LinkedList*)malloc(sizeof(LinkedList));
+    LinkedList *list = (LinkedList *)malloc(sizeof(LinkedList));
     if (list == NULL)
     {
         out_of_memory("list_create_first");
     }
-    ListEntry* entry = (ListEntry*)malloc(sizeof(ListEntry));
+    ListEntry *entry = (ListEntry *)malloc(sizeof(ListEntry));
     if (entry == NULL)
     {
         out_of_memory("list_create_first");
@@ -57,14 +57,14 @@ LinkedList* list_create_first(void* data)
     return list;
 }
 
-ListEntry* list_prepend(LinkedList** list, void* data)
+ListEntry *list_prepend(LinkedList **list, void *data)
 {
     if (data == NULL || list == NULL || *list == NULL)
     {
         fprintf(stderr, "ERROR: list_prepend(): Invalid parameters passed to function.\n");
         exit(99);
     }
-    ListEntry* entry = malloc(sizeof(ListEntry));
+    ListEntry *entry = malloc(sizeof(ListEntry));
     if (entry == NULL)
     {
         out_of_memory("list_prepend");
@@ -80,14 +80,14 @@ ListEntry* list_prepend(LinkedList** list, void* data)
     return entry;
 }
 
-int list_delete_first(LinkedList** list, ListEntry** deletedEntry)
+int list_delete_first(LinkedList **list, ListEntry **deletedEntry)
 {
     if (list == NULL || *list == NULL)
     {
         fprintf(stderr, "ERROR: list_delete_first(): Invalid parameters passed to function.\n");
         return 99;
     }
-    ListEntry* entry = (*list)->head;
+    ListEntry *entry = (*list)->head;
     if (entry == NULL)
     {
         (*list)->length = 0; // just to be sure
@@ -99,8 +99,9 @@ int list_delete_first(LinkedList** list, ListEntry** deletedEntry)
     return 0;
 }
 
-// TODO: commented this out for the time, check whether list is used for anything else other than tables, then it would be problematic to free the data
-int list_delete_all(LinkedList** list)
+// TODO: commented this out for the time, check whether list is used for anything else other than tables, then it would
+// be problematic to free the data
+int list_delete_all(LinkedList **list)
 {
     if (list == NULL || *list == NULL)
     {
@@ -109,7 +110,7 @@ int list_delete_all(LinkedList** list)
     }
     while ((*list)->head != NULL)
     {
-        ListEntry* entry;
+        ListEntry *entry;
         list_delete_first(list, &entry);
     }
     free(*list);

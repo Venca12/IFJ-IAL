@@ -10,9 +10,9 @@
 #define IFJ_IAL_CODEGEN_H
 
 #include "ast.h"
-#include "symtable.h"
 #include "linked_list.h"
 #include "stdint.h"
+#include "symtable.h"
 
 /**
  * @brief Entry point to code generator.
@@ -20,7 +20,7 @@
  * @param table Global symbol table (containing function names)
  * @return Error value or 0
  */
-int gen_start(const AstNode* tree, Symtable* table);
+int gen_start(const AstNode *tree, Symtable *table);
 
 /**
  * @brief Iterates over all functions definitions in program node, calls functions to generate code
@@ -31,7 +31,8 @@ int gen_start(const AstNode* tree, Symtable* table);
  * @param tempFrameActive Whether or not to save temporary frame that has been used prior to function call
  * @return Error value or 0
  */
-int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, bool* tempFrameActive);
+int gen_loop_over_program(const AstNode *program, LinkedList *tableList, size_t *continueCounter, size_t *ifCounter,
+                          size_t *whileCounter, bool *tempFrameActive);
 
 /**
  * @brief Generates function label and prepares local variables (parameters).
@@ -39,15 +40,17 @@ int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t*
  * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
  * @return Error value or 0
  */
-int gen_function_header(const AstNode* func, bool tempFrameActive);
+int gen_function_header(const AstNode *func, bool tempFrameActive);
 
-int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars, size_t* continueCounter);
+int gen_define_all_variables(const AstNode *body, LinkedList *tableList, Symtable **definedVars,
+                             size_t *continueCounter);
 
-void gen_free_first_list(LinkedList** tableList);
+void gen_free_first_list(LinkedList **tableList);
 
 void gen_free_table_from_list(LinkedList *tableList);
 
-int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType, bool isInLoop);
+int gen_statement_or_block(AstNode *node, LinkedList *tableList, size_t *continueCounter, size_t *ifCounter,
+                           size_t *whileCounter, DataType retType, bool isInLoop);
 
 /**
  * @brief Generates code for full body of a single function.
@@ -59,18 +62,19 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
  * @param whileCounter Global counter of WHILE labels generated
  * @return Error value or 0
  */
-int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrameActive, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter);
+int gen_function_body(const AstNode *func, LinkedList *tableList, bool tempFrameActive, size_t *continueCounter,
+                      size_t *ifCounter, size_t *whileCounter);
 
 /**
- * @brief Generates function call code. Evaluates possible expressions in parameters, before passing them on stack. Expects
- * functions return values on stack. Checks whether function is built-in or user defined.
+ * @brief Generates function call code. Evaluates possible expressions in parameters, before passing them on stack.
+ * Expects functions return values on stack. Checks whether function is built-in or user defined.
  * @param call Function call node
  * @param tableList Linked list of all active symbol tables - contains global table at the end
  * @param continueCounter Global counter of how many CONTINUE labels have been generated
  * @param tempFrameActive Whether a temporary frame has been used before function call and should be saved
  * @return Error value or 0
  */
-int gen_function_call(const AstNode* call, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+int gen_function_call(const AstNode *call, LinkedList *tableList, size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for returning from function, cleans local frame, possibly restores previous temporary frame.
@@ -87,7 +91,8 @@ void gen_function_end(bool tempFrameActive);
  * @param retType Return type of function this if is in, used to convert int->double if needed
  * @return Error value or 0
  */
-int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+int gen_if(const AstNode *ifNode, LinkedList *tableList, size_t *continueCounter, size_t *ifCounter,
+           size_t *whileCounter, DataType retType);
 
 /**
  * @brief Generates code for condition evaluation, leaves bool result on stack
@@ -96,13 +101,15 @@ int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter
  * @param continueCounter Global counter of how many CONTINUE labels have been generated
  * @return Error value or 0
  */
-int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter);
+int gen_condition(AstNode *condition, LinkedList *tableList, size_t *continueCounter);
 
-int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+int gen_while(AstNode *whileNode, LinkedList *tableList, size_t *continueCounter, size_t *ifCounter,
+              size_t *whileCounter, DataType retType);
 
-int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+int gen_for(AstNode *forNode, LinkedList *tableList, size_t *continueCounter, size_t *ifCounter, size_t *whileCounter,
+            DataType retType);
 
-int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
+int gen_return(AstNode *ret, DataType retType, LinkedList *tableList, size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code to define a local variable, or, if called from a loop, prevents redefinition
@@ -115,13 +122,16 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
  * @param isInLoop Whether this function was called from inside a loop
  * @return Error value or 0
  */
-int gen_defvar(const AstNode* varDef, LinkedList* tableList, DataType retType, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, bool isInLoop);
+int gen_defvar(const AstNode *varDef, LinkedList *tableList, DataType retType, size_t *continueCounter,
+               size_t *ifCounter, size_t *whileCounter, bool isInLoop);
 
-int gen_assign(const AstNode* assign, LinkedList* tableList, DataType retType, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter);
+int gen_assign(const AstNode *assign, LinkedList *tableList, DataType retType, size_t *continueCounter,
+               size_t *ifCounter, size_t *whileCounter);
 
-int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, DataType funcRetType, char* name, size_t indentCounter, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter);
+int gen_var_rhs(const AstNode *rhs, LinkedList *tableList, DataType defType, DataType funcRetType, char *name,
+                size_t indentCounter, size_t *continueCounter, size_t *ifCounter, size_t *whileCounter);
 
-int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCounter/*, DataType targetType*/);
+int gen_eval_expr(const AstNode *node, LinkedList *tableList, size_t *continueCounter /*, DataType targetType*/);
 
 /**
  * Generates code for performing single operation on values saved on stack
@@ -130,7 +140,7 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
  * @param tableList List of active symbol tables
  * @return Error value or 0
  */
-int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* tableList);
+int gen_stack_operation(const AstNode *operator, DataType retType, LinkedList *tableList);
 
 /**
  * @brief Checks whether a node is of type int or returns int.
@@ -139,7 +149,7 @@ int gen_stack_operation(const AstNode* operator, DataType retType, LinkedList* t
  * @param isInt Effective return value
  * @return Error value or 0
  */
-int gen_is_node_type_int(const AstNode* node, LinkedList* tableList, bool* isInt);
+int gen_is_node_type_int(const AstNode *node, LinkedList *tableList, bool *isInt);
 
 /**
  * @brief Generates concatenate instruction, expects its operands on stack, returns value on stack.
@@ -153,7 +163,7 @@ void gen_concatenate_instruction(void);
  * @param retType Effective return value
  * @return Error value or 0
  */
-int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType* retType);
+int gen_find_function_ret_type(const char *name, LinkedList *tableList, DataType *retType);
 
 /**
  * @brief Tries to find type of a variable.
@@ -162,7 +172,7 @@ int gen_find_function_ret_type(const char* name, LinkedList* tableList, DataType
  * @param type Effective return value
  * @return Error value or 0
  */
-int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* type);
+int gen_find_variable_type(const char *name, LinkedList *tableList, DataType *type);
 
 /**
  * @brief Tries to find in which indentation was a variable defined
@@ -171,8 +181,7 @@ int gen_find_variable_type(const char* name, LinkedList* tableList, DataType* ty
  * @param indentCounter Effective return value if variable was found - most inner indentation level in case of shadowing
  * @return Error value or 0
  */
-int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_t* indentCounter);
-
+int gen_find_variable_indentation(const char *name, LinkedList *tableList, size_t *indentCounter);
 
 /**
  * @brief Changes certain characters to IFJcode compatible escape sequences.
@@ -180,30 +189,33 @@ int gen_find_variable_indentation(const char* name, LinkedList* tableList, size_
  * @param error Stores possible error return code here
  * @return New dynamic string with modified characters, NULL if passed string was empty. Up to caller to free it.
  */
-char* gen_string_lit(const char* lit, int* error);
+char *gen_string_lit(const char *lit, int *error);
 
 /**
  * @brief Calls for generation of built-in functions.
  * @param continueCounter Counter to secure "continue" labels never overlap
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_builtin_funcs(size_t* continueCounter, bool tempFrameActive);
+void gen_builtin_funcs(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for ord(value, index) built-in function. Exits with error 5 if ord() has been called with
  * incorrect number of arguments.
  * @param continueCounter Counter to secure "continue" labels never overlap
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_ord(size_t* continueCounter, bool tempFrameActive);
+void gen_ord(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for chr(code) built-in function. Exits with error 5 if chr() has been called with
  * incorrect number of arguments.
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
 void gen_chr(bool tempFrameActive);
 
@@ -212,36 +224,40 @@ void gen_chr(bool tempFrameActive);
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_print(size_t* continueCounter, bool tempFrameActive);
+void gen_print(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for toStr(value) built-in function. Exits with error 5 if toStr() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_tostr(size_t* continueCounter, bool tempFrameActive);
+void gen_tostr(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for toInt(value) built-in function. Exits with error 5 if toInt() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_toint(size_t* continueCounter, bool tempFrameActive);
+void gen_toint(size_t *continueCounter, bool tempFrameActive);
 
 /**
- * @brief Generates code for subStr(value, start, end) built-in function. Exits with error 5 if subStr() has been called with
- * incorrect number of arguments. Runtime exit 40 when incorrect values for start and/or end are passed.
+ * @brief Generates code for subStr(value, start, end) built-in function. Exits with error 5 if subStr() has been called
+ * with incorrect number of arguments. Runtime exit 40 when incorrect values for start and/or end are passed.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_substr(size_t* continueCounter, bool tempFrameActive);
+void gen_substr(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code shared between all gen_readtype functions.
@@ -251,30 +267,34 @@ void gen_substr(size_t* continueCounter, bool tempFrameActive);
  * @param defaultValue Value to return if read fails. Has to correspond to selected type.
  * @param name Function label name to jump to on call
  */
-void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char* type, const char* defaultValue, const char* name);
+void gen_readvalue(size_t *continueCounter, bool tempFrameActive, const char *type, const char *defaultValue,
+                   const char *name);
 
 /**
  * @brief Generates code for readInt() built-in function. Exits with error 5 if readInt() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_readint(size_t* continueCounter, bool tempFrameActive);
+void gen_readint(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for readLine() built-in function. Exits with error 5 if readLine() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_readline(size_t* continueCounter, bool tempFrameActive);
+void gen_readline(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * Generates code for strLength() built-in function.
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
 void gen_strlength(bool tempFrameActive);
 
@@ -283,17 +303,19 @@ void gen_strlength(bool tempFrameActive);
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_readdouble(size_t* continueCounter, bool tempFrameActive);
+void gen_readdouble(size_t *continueCounter, bool tempFrameActive);
 
 /**
  * @brief Generates code for readBoolean() built-in function. Exits with error 5 if readBoolean() has been called with
  * incorrect number of arguments.
  * @param continueCounter Global counter of CONTINUE labels generated
  * @param tempFrameActive Bool whether temporary frame has been in use prior to calling this function.
- * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be saved.
+ * When set to false, new TF will be created (overwriting old one). Set to true, if the old temporary frame should be
+ * saved.
  */
-void gen_readboolean(size_t* continueCounter, bool tempFrameActive);
+void gen_readboolean(size_t *continueCounter, bool tempFrameActive);
 
 #endif // IFJ_IAL_CODEGEN_H

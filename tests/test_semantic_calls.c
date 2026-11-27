@@ -29,7 +29,8 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;

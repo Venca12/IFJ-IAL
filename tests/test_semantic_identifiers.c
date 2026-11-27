@@ -29,8 +29,7 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL &&
-            function->fnDef.body->kind == AST_BLOCK &&
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
             function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
@@ -54,13 +53,11 @@ static int test_defined_variable(void)
 
     // define x first
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("x", false, ast_type(TYPE_INT, 1),
-                              ast_int_lit(10, 1), 1));
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
     // use x after its definition
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 2),
-                              ast_id("x", 2), 2));
+                  ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -79,12 +76,10 @@ static int test_variable_before_definition(void)
 
     // use x before it is defined
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 1),
-                              ast_id("x", 1), 1));
+                  ast_var_def("y", false, ast_type(TYPE_INT, 1), ast_id("x", 1), 1));
 
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("x", false, ast_type(TYPE_INT, 2),
-                              ast_int_lit(10, 2), 2));
+                  ast_var_def("x", false, ast_type(TYPE_INT, 2), ast_int_lit(10, 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -102,8 +97,7 @@ static int test_unknown_variable(void)
     AstNode *mainFunction = create_function("main", true);
 
     // variable does not exist
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_id("unknown", 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_id("unknown", 1));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -121,12 +115,9 @@ static int test_parameter_is_visible(void)
     AstNode *foo = create_function("foo", false);
 
     // parameter is already available in function scope
-    ast_list_push(&foo->fnDef.params,
-                  ast_param("x", ast_type(TYPE_INT, 1), 1));
+    ast_list_push(&foo->fnDef.params, ast_param("x", ast_type(TYPE_INT, 1), 1));
 
-    ast_list_push(&foo->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 2),
-                              ast_id("x", 2), 2));
+    ast_list_push(&foo->fnDef.body->block.stmts, ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
 
     ast_list_push(&program->program.fns, foo);
     ast_list_push(&program->program.fns, create_function("main", true));
@@ -149,18 +140,13 @@ static int test_defined_variable_in_binary_expression(void)
 
     // define x first
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("x", false, ast_type(TYPE_INT, 1),
-                              ast_int_lit(10, 1), 1));
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
     // use x inside binary expression
-    AstNode *expression = ast_binary(PREC_PLUS,
-                                     ast_id("x", 2),
-                                     ast_int_lit(5, 2),
-                                     2);
+    AstNode *expression = ast_binary(PREC_PLUS, ast_id("x", 2), ast_int_lit(5, 2), 2);
 
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 2),
-                              expression, 2));
+                  ast_var_def("y", false, ast_type(TYPE_INT, 2), expression, 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -178,14 +164,10 @@ static int test_unknown_variable_in_binary_expression(void)
     AstNode *mainFunction = create_function("main", true);
 
     // unknown variable is used inside expression
-    AstNode *expression = ast_binary(PREC_PLUS,
-                                     ast_id("unknown", 1),
-                                     ast_int_lit(5, 1),
-                                     1);
+    AstNode *expression = ast_binary(PREC_PLUS, ast_id("unknown", 1), ast_int_lit(5, 1), 1);
 
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 1),
-                              expression, 1));
+                  ast_var_def("y", false, ast_type(TYPE_INT, 1), expression, 1));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -203,13 +185,10 @@ static int test_unknown_variable_in_unary_expression(void)
     AstNode *mainFunction = create_function("main", true);
 
     // unknown variable is used inside unary expression
-    AstNode *expression = ast_unary(PREC_MINUS,
-                                    ast_id("unknown", 1),
-                                    1);
+    AstNode *expression = ast_unary(PREC_MINUS, ast_id("unknown", 1), 1);
 
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("y", false, ast_type(TYPE_INT, 1),
-                              expression, 1));
+                  ast_var_def("y", false, ast_type(TYPE_INT, 1), expression, 1));
 
     ast_list_push(&program->program.fns, mainFunction);
 

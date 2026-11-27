@@ -6,15 +6,15 @@
  */
 
 #include "symtable.h"
-#include <stdlib.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
-Symtable* symtable_new(void)
+Symtable *symtable_new(void)
 {
-    Symtable* newSymtable = malloc(sizeof(Symtable));
+    Symtable *newSymtable = malloc(sizeof(Symtable));
     if (newSymtable == NULL)
     {
         fprintf(stderr, "Error allocating symtable\n");
@@ -32,7 +32,7 @@ Symtable* symtable_new(void)
     return newSymtable;
 }
 
-void symtable_free(Symtable* symtable)
+void symtable_free(Symtable *symtable)
 {
     symtable->count = 0;
     for (size_t i = 0; i < symtable->capacity; i++)
@@ -47,24 +47,36 @@ void symtable_free(Symtable* symtable)
 }
 
 // Algorithm adapted from: https://github.com/exebook/hashdict.c
-static unsigned meiyan_hash( const char* key, int len )
+static unsigned meiyan_hash(const char *key, int len)
 {
-    typedef uint32_t* P;
+    typedef uint32_t *P;
     uint32_t h = 2166136261;
-    while (len >= 8) {
+    while (len >= 8)
+    {
         h = (h ^ ((((*(P)key) << 5) | ((*(P)key) >> 27)) ^ *(P)(key + 4))) * 709607;
         len -= 8;
         key += 8;
     }
-#define tmp h = (h ^ *(uint16_t*)key) * 709607; key += 2;
-    if (len & 4) { tmp tmp }
-    if (len & 2) { tmp }
-    if (len & 1) { h = (h ^ *key) * 709607; }
+#define tmp                                                                                                            \
+    h = (h ^ *(uint16_t *)key) * 709607;                                                                               \
+    key += 2;
+    if (len & 4)
+    {
+        tmp tmp
+    }
+    if (len & 2)
+    {
+        tmp
+    }
+    if (len & 1)
+    {
+        h = (h ^ *key) * 709607;
+    }
 #undef tmp
     return h ^ (h >> 16);
 }
 
-static int symtable_copy_members(const Symtable* src, Symtable* dst)
+static int symtable_copy_members(const Symtable *src, Symtable *dst)
 {
     if (src == NULL || dst == NULL)
     {
@@ -78,7 +90,8 @@ static int symtable_copy_members(const Symtable* src, Symtable* dst)
         {
             // rehash members to fit new table capacity
             unsigned tablePos = meiyan_hash(src->members[i].id, strlen(src->members[i].id));
-            while (dst->members[tablePos % dst->capacity].id != NULL) // if there is a collision, move to next free index
+            while (dst->members[tablePos % dst->capacity].id !=
+                   NULL) // if there is a collision, move to next free index
             {
                 tablePos++;
             }
@@ -89,10 +102,12 @@ static int symtable_copy_members(const Symtable* src, Symtable* dst)
     return 0;
 }
 
-static Symtable* symtable_grow(Symtable *symtable)
+static Symtable *symtable_grow(Symtable *symtable)
 {
-    Symtable* newSymtable = symtable_new_custom(symtable->capacity * 2); // create new symtable with double the previous capacity
-    int error = symtable_copy_members(symtable, newSymtable); // copy all members to the new symbol table, so that the member distribution matches the new table capacity
+    Symtable *newSymtable =
+        symtable_new_custom(symtable->capacity * 2);          // create new symtable with double the previous capacity
+    int error = symtable_copy_members(symtable, newSymtable); // copy all members to the new symbol table, so that the
+                                                              // member distribution matches the new table capacity
 
     if (error != 0)
     {
@@ -105,9 +120,9 @@ static Symtable* symtable_grow(Symtable *symtable)
     return newSymtable;
 }
 
-int symtable_add_member(Symtable** symtable, SymtableMember newMember)
+int symtable_add_member(Symtable **symtable, SymtableMember newMember)
 {
-    SymtableMember* redefinition_check = symtable_get_member(*symtable, newMember.id);
+    SymtableMember *redefinition_check = symtable_get_member(*symtable, newMember.id);
 
     if (redefinition_check != NULL)
     {
@@ -127,7 +142,8 @@ int symtable_add_member(Symtable** symtable, SymtableMember newMember)
 
     unsigned tablePos = meiyan_hash(newMember.id, strlen(newMember.id));
 
-    while ((*symtable)->members[tablePos % (*symtable)->capacity].id != NULL) // if there is a collision, move to next free index
+    while ((*symtable)->members[tablePos % (*symtable)->capacity].id !=
+           NULL) // if there is a collision, move to next free index
     {
         tablePos++;
     }
@@ -144,13 +160,13 @@ int symtable_add_member(Symtable** symtable, SymtableMember newMember)
     return 0;
 }
 
-SymtableMember* symtable_get_member(const Symtable* symtable, const char *id)
+SymtableMember *symtable_get_member(const Symtable *symtable, const char *id)
 {
     unsigned tablePos = meiyan_hash(id, strlen(id));
-    SymtableMember* p = &symtable->members[tablePos % symtable->capacity];
+    SymtableMember *p = &symtable->members[tablePos % symtable->capacity];
 
-
-    for (size_t i = 0; i < symtable->capacity; i++) // if the index does not contain member with matching key, search rest of the table
+    for (size_t i = 0; i < symtable->capacity;
+         i++) // if the index does not contain member with matching key, search rest of the table
     {
         if (p->id == NULL)
         {
@@ -167,7 +183,7 @@ SymtableMember* symtable_get_member(const Symtable* symtable, const char *id)
     return NULL;
 }
 
-Symtable* symtable_new_custom(const int capacity)
+Symtable *symtable_new_custom(const int capacity)
 {
     Symtable *newSymtable = malloc(sizeof(Symtable));
     if (newSymtable == NULL)

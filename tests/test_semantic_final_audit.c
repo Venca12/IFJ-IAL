@@ -33,8 +33,7 @@ static AstNode *lambda_value(DataType argument, int body)
     else if (body == 2)
     {
         lambda->lambda.body = ast_block(1);
-        ast_list_push(&lambda->lambda.body->block.stmts,
-                      ast_return(ast_int_lit(1, 1), 1));
+        ast_list_push(&lambda->lambda.body->block.stmts, ast_return(ast_int_lit(1, 1), 1));
     }
     else if (body == 3)
     {
@@ -78,16 +77,13 @@ static AstNode *if_value(int kind)
 
     if (kind == 9)
     {
-        right = ast_if(ast_bool_lit(false, 1),
-                       lambda_value(TYPE_INT, 0),
-                       lambda_value(TYPE_INT, 0), 1);
+        right = ast_if(ast_bool_lit(false, 1), lambda_value(TYPE_INT, 0), lambda_value(TYPE_INT, 0), 1);
     }
 
     if (kind == 8)
     {
         AstNode *block = ast_block(1);
-        ast_list_push(&block->block.stmts,
-                      ast_var_def("callback", false, NULL, lambda_value(TYPE_INT, 0), 1));
+        ast_list_push(&block->block.stmts, ast_var_def("callback", false, NULL, lambda_value(TYPE_INT, 0), 1));
         ast_list_push(&block->block.stmts, ast_id("callback", 1));
         right = block;
     }
@@ -113,8 +109,7 @@ static int run_case(const char *label, int kind, int expected)
         if (kind == 0)
         {
             foo->fnDef.body = ast_block(1);
-            AstNode *branches = ast_if(ast_bool_lit(true, 1),
-                                       ast_return(lambda_value(TYPE_INT, 0), 1),
+            AstNode *branches = ast_if(ast_bool_lit(true, 1), ast_return(lambda_value(TYPE_INT, 0), 1),
                                        ast_return(lambda_value(TYPE_INT, 0), 1), 1);
             ast_list_push(&foo->fnDef.body->block.stmts, branches);
         }
@@ -133,8 +128,10 @@ static int run_case(const char *label, int kind, int expected)
     else
     {
         int body = 0;
-        if (kind == 5) body = 1;
-        if (kind == 6) body = 2;
+        if (kind == 5)
+            body = 1;
+        if (kind == 6)
+            body = 2;
         ast_list_push(&mainFunction->fnDef.body->block.stmts, lambda_value(TYPE_INT, body));
     }
 

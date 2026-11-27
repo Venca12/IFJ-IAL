@@ -1,5 +1,5 @@
 /**
-* @file parser.h
+ * @file parser.h
  * @brief Syntactic analysis of statements (recursive descent)
  * Project: Compiler IFJ26
  *
@@ -24,9 +24,9 @@
 
 typedef struct Parser
 {
-    Token tok;     //current token
-    Token nextTok; //token after current token
-    Token peek2;   //token after nextTok for lambdas
+    Token tok;     // current token
+    Token nextTok; // token after current token
+    Token peek2;   // token after nextTok for lambdas
     int error;
 
     Lexer *lexer;

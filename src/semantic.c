@@ -13,7 +13,6 @@
 
 #include "linked_list.h"
 
-
 // AI-assisted code
 // Prompt: "Projdi nase predchozi chaty o semantic.c a najdi casti,
 // se kterymi jsi mi pomahal. Vzdy mi posli konkretni misto v kodu
@@ -114,7 +113,6 @@ static int add_builtins(Symtable **table)
 
     return 0;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej prvni pruchod semantiky pres uzivatelske funkce, kontrolu
@@ -288,7 +286,6 @@ typedef struct
 
 } SemanticContext;
 
-
 // AI-assisted code
 // Prompt: "Pridej funkci, ktera bude hledat promennou ve vsech aktivnich
 // tabulkach a pokud ji nenajde, tak vrati NULL"
@@ -350,7 +347,8 @@ static int save_local_function_type(SemanticContext *context, char *name, AstNod
 {
     SymtableMember *member = find_variable(context, name);
 
-    if (member == NULL || member->dataType != TYPE_FUNC || type == NULL || type->kind != AST_TYPE || type->type.base != TYPE_FUNC)
+    if (member == NULL || member->dataType != TYPE_FUNC || type == NULL || type->kind != AST_TYPE ||
+        type->type.base != TYPE_FUNC)
     {
         return 99;
     }
@@ -513,7 +511,8 @@ static bool has_shadowed_name(const ShadowedName *names, const char *name)
     return false;
 }
 
-static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names);
+static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited,
+                                    const ShadowedName *names);
 
 // AI-assisted code
 // Prompt: "Uprav kontrolu rekurze tak, aby se braly v uvahu
@@ -556,7 +555,8 @@ static bool reaches_function_body(SemanticContext *context, AstNode *function, c
 // Prompt: "Pridej kontrolu prime a neprime rekurze a vyzaduj navratovy typ funkce"
 
 // follows function calls while respecting local variables
-static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited, const ShadowedName *names)
+static bool reaches_function_scoped(SemanticContext *context, AstNode *node, char *targetName, bool *visited,
+                                    const ShadowedName *names)
 {
     if (node == NULL || context->dependencyOOM)
     {
@@ -831,7 +831,6 @@ static int check_recursive_return_types(SemanticContext *context)
     return 0;
 }
 
-
 // AI-assisted code
 // Prompt: "Pridej kontrolu, jestli promenna existuje, a pokud ne,
 // tak vrat chybu 3. Hledej ji i v ostatnich aktivnich tabulkach"
@@ -857,7 +856,8 @@ static bool types_compatible(DataType expected, DataType actual);
 static int get_expression_type(SemanticContext *context, AstNode *expression, DataType *type);
 static int check_function_call(SemanticContext *context, AstNode *call);
 static int get_if_expression_type(SemanticContext *context, AstNode *statement, DataType *type);
-static int check_lambda_expression(SemanticContext *context, AstNode *lambda, AstNode *expectedType, DataType *bodyType);
+static int check_lambda_expression(SemanticContext *context, AstNode *lambda, AstNode *expectedType,
+                                   DataType *bodyType);
 static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType);
 static int check_function_argument_value(SemanticContext *context, AstNode *argument, AstNode *expectedType);
 static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, AstNode **fullType);
@@ -1028,7 +1028,8 @@ static int check_function_call(SemanticContext *context, AstNode *call)
         {
             AstNode *parameter = userFunction->fnDef.params.items[i];
 
-            if (parameter != NULL && parameter->kind == AST_PARAM && parameter->param.type != NULL && parameter->param.type->type.base == TYPE_FUNC)
+            if (parameter != NULL && parameter->kind == AST_PARAM && parameter->param.type != NULL &&
+                parameter->param.type->type.base == TYPE_FUNC)
             {
                 int error = check_function_argument_value(context, argument, parameter->param.type);
 
@@ -1068,7 +1069,8 @@ static int check_function_call(SemanticContext *context, AstNode *call)
         {
             AstNode *parameter = userFunction->fnDef.params.items[i];
 
-            if (parameter == NULL || parameter->kind != AST_PARAM || parameter->param.type == NULL || parameter->param.type->kind != AST_TYPE)
+            if (parameter == NULL || parameter->kind != AST_PARAM || parameter->param.type == NULL ||
+                parameter->param.type->kind != AST_TYPE)
             {
                 return 99;
             }
@@ -1096,7 +1098,6 @@ static int check_function_call(SemanticContext *context, AstNode *call)
     return 0;
 }
 
-
 // AI-assisted code
 // Prompt: "Rozsir kontrolu typu i na matematicke, porovnavaci a logicke
 // operatory, aby spatne kombinace typu vracely chybu 6"
@@ -1106,7 +1107,6 @@ static bool is_numeric_type(DataType type)
 {
     return type == TYPE_INT || type == TYPE_DOUBLE;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej kontrolu typu pri vytvareni val a var, aby se overilo,
@@ -1235,7 +1235,6 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
         return get_if_expression_type(context, expression, type);
     }
 
-
     // AI-assisted code
     // Prompt: "Rozsir kontrolu typu i na matematicke, porovnavaci a logicke
     // operatory, aby spatne kombinace typu vracely chybu 6"
@@ -1357,7 +1356,8 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
         }
 
         // ordered comparison works with numbers or two strings
-        if (operator == PREC_LESS || operator == PREC_LESS_EQUAL || operator == PREC_GREATER || operator == PREC_GREATER_EQUAL)
+        if (operator == PREC_LESS || operator == PREC_LESS_EQUAL || operator == PREC_GREATER ||
+            operator == PREC_GREATER_EQUAL)
         {
             bool numeric = is_numeric_type(leftType) && is_numeric_type(rightType);
             bool strings = leftType == TYPE_STRING && rightType == TYPE_STRING;
@@ -1377,7 +1377,8 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
         {
             const bool sameType = leftType == rightType;
             const bool numeric = is_numeric_type(leftType) && is_numeric_type(rightType);
-            const bool onlyOneNull = (leftType == TYPE_UNIT && rightType != TYPE_UNIT) || (rightType == TYPE_UNIT && leftType != TYPE_UNIT); // a == NULL
+            const bool onlyOneNull = (leftType == TYPE_UNIT && rightType != TYPE_UNIT) ||
+                                     (rightType == TYPE_UNIT && leftType != TYPE_UNIT); // a == NULL
 
             if (!sameType && !numeric && !onlyOneNull)
             {
@@ -1413,7 +1414,6 @@ static int get_expression_type(SemanticContext *context, AstNode *expression, Da
 
     return 0;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej kontrolu prirazeni do promenne, aby se overilo,
@@ -1501,7 +1501,6 @@ static int check_assignment(SemanticContext *context, AstNode *assignment)
 
     return 0;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej kontrolu return podle navratoveho typu funkce"
@@ -1693,7 +1692,6 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
 
     DataType expectedType = function->fnDef.retType->type.base;
 
-
     // AI-assisted code
     // Prompt: "Pridej kontrolu navratoveho typu u typovane
     // jednorradkove funkce"
@@ -1826,7 +1824,8 @@ static int check_function_body_result(SemanticContext *context, AstNode *functio
     DataType resultType = TYPE_NONE;
 
     // these statements produce unit
-    if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE || lastStatement->kind == AST_FOR)
+    if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE ||
+        lastStatement->kind == AST_FOR)
     {
         resultType = TYPE_UNIT;
     }
@@ -1877,7 +1876,7 @@ static int get_if_branch_type(SemanticContext *context, AstNode *statement, Data
         AstNode *lastStatement = statement->block.stmts.items[statement->block.stmts.count - 1];
         int error = get_if_branch_type(context, lastStatement, type);
 
-        ListEntry* entry;
+        ListEntry *entry;
         list_delete_first(&context->scopes, &entry);
         return error;
     }
@@ -1921,7 +1920,8 @@ static int get_if_branch_type(SemanticContext *context, AstNode *statement, Data
         return 0;
     }
 
-    if (statement->kind == AST_VAR_DEF || statement->kind == AST_ASSIGN || statement->kind == AST_WHILE || statement->kind == AST_FOR)
+    if (statement->kind == AST_VAR_DEF || statement->kind == AST_ASSIGN || statement->kind == AST_WHILE ||
+        statement->kind == AST_FOR)
     {
         *type = TYPE_UNIT;
         return 0;
@@ -1968,7 +1968,8 @@ static int infer_function_return_type(SemanticContext *context, AstNode *functio
             AstNode *lastStatement = body->block.stmts.items[body->block.stmts.count - 1];
 
             // these statements produce unit
-            if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN || lastStatement->kind == AST_WHILE || lastStatement->kind == AST_FOR)
+            if (lastStatement->kind == AST_VAR_DEF || lastStatement->kind == AST_ASSIGN ||
+                lastStatement->kind == AST_WHILE || lastStatement->kind == AST_FOR)
             {
                 resultType = TYPE_UNIT;
             }
@@ -2052,7 +2053,8 @@ static int infer_function_return_type(SemanticContext *context, AstNode *functio
 static int add_parameter(Symtable **table, AstNode *parameter)
 {
     // check if parameter node is valid
-    if (parameter == NULL || parameter->kind != AST_PARAM || parameter->param.type == NULL || parameter->param.type->kind != AST_TYPE)
+    if (parameter == NULL || parameter->kind != AST_PARAM || parameter->param.type == NULL ||
+        parameter->param.type->kind != AST_TYPE)
     {
         return 99;
     }
@@ -2119,7 +2121,6 @@ static int add_variable_definition(Symtable **table, AstNode *varDef)
     {
         return 99;
     }
-
 
     // unknown type is used when type was not specified
     DataType type = TYPE_NONE;
@@ -2203,7 +2204,7 @@ static int resolve_pending_return_types(SemanticContext *context)
 
                 error = infer_function_return_type(context, function);
 
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
             }
             else
@@ -2230,7 +2231,7 @@ static int resolve_pending_return_types(SemanticContext *context)
                     error = infer_function_return_type(context, function);
                 }
 
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
             }
@@ -2255,7 +2256,6 @@ static int resolve_pending_return_types(SemanticContext *context)
 static int process_nested_block(SemanticContext *context, AstNode *block);
 static int check_for_statement(SemanticContext *context, AstNode *statement);
 static int process_if_branch(SemanticContext *context, AstNode *body);
-
 
 // AI-assisted code
 // Prompt: "Pridej do semantiky podporu pro vnorene bloky v if a while,
@@ -2323,14 +2323,17 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 int error = 0;
 
                 // compare a lambda with its declared function type
-                if (statement->varDef.init->kind == AST_ID && statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
+                if (statement->varDef.init->kind == AST_ID && statement->varDef.type != NULL &&
+                    statement->varDef.type->type.base == TYPE_FUNC)
                 {
                     initType = TYPE_FUNC;
                 }
-                else if (statement->varDef.init->kind == AST_LAMBDA && statement->varDef.type != NULL && statement->varDef.type->type.base == TYPE_FUNC)
+                else if (statement->varDef.init->kind == AST_LAMBDA && statement->varDef.type != NULL &&
+                         statement->varDef.type->type.base == TYPE_FUNC)
                 {
                     DataType lambdaResult = TYPE_NONE;
-                    error = check_lambda_expression(context, statement->varDef.init, statement->varDef.type, &lambdaResult);
+                    error =
+                        check_lambda_expression(context, statement->varDef.init, statement->varDef.type, &lambdaResult);
                     initType = TYPE_FUNC;
                 }
                 else
@@ -2345,7 +2348,8 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             }
 
             // check explicitly specified type
-            if (statement->varDef.type != NULL && initType != TYPE_NONE && !types_compatible(statement->varDef.type->type.base, initType))
+            if (statement->varDef.type != NULL && initType != TYPE_NONE &&
+                !types_compatible(statement->varDef.type->type.base, initType))
             {
                 return 6;
             }
@@ -2374,7 +2378,6 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 member->var.expectedDataType = initType;
             }
 
-
             // AI-assisted code
             // Prompt: "Uprav semantiku tak, aby se pri ulozeni lambda funkce
             // do promenne zjistil a ulozil jeji typ"
@@ -2384,7 +2387,8 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
             {
                 AstNode *functionType = statement->varDef.type;
 
-                if (functionType == NULL && statement->varDef.init != NULL && statement->varDef.init->kind == AST_LAMBDA)
+                if (functionType == NULL && statement->varDef.init != NULL &&
+                    statement->varDef.init->kind == AST_LAMBDA)
                 {
                     int error = infer_lambda_full_type(context, statement->varDef.init, &functionType);
 
@@ -2440,7 +2444,8 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
         // vyrazy, i kdyz se jejich vysledek nikam neuklada"
 
         // standalone expression
-        else if (statement->kind == AST_ID || statement->kind == AST_BINARY || statement->kind == AST_UNARY || statement->kind == AST_CALL || statement->kind == AST_LAMBDA)
+        else if (statement->kind == AST_ID || statement->kind == AST_BINARY || statement->kind == AST_UNARY ||
+                 statement->kind == AST_CALL || statement->kind == AST_LAMBDA)
         {
             int error = check_expression_identifiers(context, statement);
 
@@ -2471,7 +2476,6 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return error;
             }
 
-
             // AI-assisted code
             // Prompt: "Pridej kontrolu, aby podminka if musela byt boolean,
             // jinak vrat chybu 6"
@@ -2501,7 +2505,6 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                     return error;
                 }
             }
-
 
             // AI-assisted code
             // Prompt: "Uprav semantiku tak, aby kontrolovala i vice vetvi else if
@@ -2580,7 +2583,6 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return error;
             }
 
-
             // AI-assisted code
             // Prompt: "Pridej kontrolu, aby podminka if musela byt boolean,
             // jinak vrat chybu 6"
@@ -2617,12 +2619,10 @@ static int process_block_statements(SemanticContext *context, AstNode *block, Sy
                 return error;
             }
         }
-
     }
 
     return 0;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej do semantiky podporu pro vnorene bloky v if a while,
@@ -2647,7 +2647,7 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
 
     if (error != 0)
     {
-        ListEntry* entry;
+        ListEntry *entry;
         list_delete_first(&context->scopes, &entry);
         free_temporary_scope(context, localTable);
         return error;
@@ -2657,12 +2657,11 @@ static int process_nested_block(SemanticContext *context, AstNode *block)
     block->block.localSymtable = localTable;
 
     // leave the scope
-    ListEntry* entry;
+    ListEntry *entry;
     list_delete_first(&context->scopes, &entry);
 
     return 0;
 }
-
 
 // AI-assisted code
 // Prompt: "Pridej do semantiky kontrolu cyklu for, aby se overily
@@ -2717,7 +2716,8 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
     // nulovy krok a vratila se semanticka chyba"
 
     // zero literal step is not allowed
-    if (statement->forStmt.step != NULL && statement->forStmt.step->kind == AST_INT_LIT && statement->forStmt.step->intLit.value == 0)
+    if (statement->forStmt.step != NULL && statement->forStmt.step->kind == AST_INT_LIT &&
+        statement->forStmt.step->intLit.value == 0)
     {
         return 10;
     }
@@ -2739,7 +2739,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
         return error;
     }
 
-    //int error = 0;
+    // int error = 0;
 
     for (size_t i = 0; i < statement->forStmt.guards.count; i++)
     {
@@ -2791,7 +2791,7 @@ static int check_for_statement(SemanticContext *context, AstNode *statement)
         body->block.localSymtable = localTable;
     }
 
-    ListEntry* entry;
+    ListEntry *entry;
     list_delete_first(&context->scopes, &entry);
 
     if (error != 0)
@@ -2837,7 +2837,7 @@ static int process_if_branch(SemanticContext *context, AstNode *body)
 
     int error = process_block_statements(context, checkBlock, &localTable);
 
-    ListEntry* entry;
+    ListEntry *entry;
     list_delete_first(&context->scopes, &entry);
     free_temporary_scope(context, localTable);
     return error;
@@ -2882,7 +2882,7 @@ static int get_if_value_branch_type(SemanticContext *context, AstNode *branch, D
             error = get_if_value_branch_type(context, last, type);
         }
 
-        ListEntry* entry;
+        ListEntry *entry;
         list_delete_first(&context->scopes, &entry);
         return error;
     }
@@ -2989,7 +2989,6 @@ static int get_if_expression_type(SemanticContext *context, AstNode *statement, 
     return 6;
 }
 
-
 // AI-assisted code
 // Prompt: "Pridej funkci pro porovnani dvou typu, aby se kontrolovaly
 // i typy parametru a navratove hodnoty u funkci"
@@ -3056,7 +3055,8 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
         {
             AstNode *param = lambda->lambda.params.items[i];
 
-            if (param == NULL || param->kind != AST_PARAM || !same_ast_type(param->param.type, expectedType->type.params.items[i]))
+            if (param == NULL || param->kind != AST_PARAM ||
+                !same_ast_type(param->param.type, expectedType->type.params.items[i]))
             {
                 return 6;
             }
@@ -3116,7 +3116,8 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
             {
                 AstNode *last = body->block.stmts.items[body->block.stmts.count - 1];
 
-                if (last->kind == AST_VAR_DEF || last->kind == AST_ASSIGN || last->kind == AST_WHILE || last->kind == AST_FOR)
+                if (last->kind == AST_VAR_DEF || last->kind == AST_ASSIGN || last->kind == AST_WHILE ||
+                    last->kind == AST_FOR)
                 {
                     *bodyType = TYPE_UNIT;
                 }
@@ -3178,7 +3179,7 @@ static int check_lambda_expression(SemanticContext *context, AstNode *lambda, As
         }
     }
 
-    ListEntry* entry;
+    ListEntry *entry;
     list_delete_first(&context->scopes, &entry);
     list_delete_all(&context->scopes);
     context->scopes = outerScopes;
@@ -3296,7 +3297,8 @@ static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, Ast
 
         bool pushedScope = false;
 
-        if (resultType == NULL && lambda->lambda.body->kind == AST_BLOCK && lambda->lambda.body->block.localSymtable != NULL)
+        if (resultType == NULL && lambda->lambda.body->kind == AST_BLOCK &&
+            lambda->lambda.body->block.localSymtable != NULL)
         {
             list_prepend(&context->scopes, lambda->lambda.body->block.localSymtable);
             pushedScope = true;
@@ -3309,11 +3311,12 @@ static int infer_lambda_full_type(SemanticContext *context, AstNode *lambda, Ast
 
         if (pushedScope)
         {
-            ListEntry* entry;
+            ListEntry *entry;
             list_delete_first(&context->scopes, &entry);
         }
 
-        if (resultType == NULL || resultType->kind != AST_TYPE || resultType->type.base != TYPE_FUNC || resultType->type.ret == NULL)
+        if (resultType == NULL || resultType->kind != AST_TYPE || resultType->type.base != TYPE_FUNC ||
+            resultType->type.ret == NULL)
         {
             return 6;
         }
@@ -3363,7 +3366,7 @@ static int check_function_value_if_branch(SemanticContext *context, AstNode *bra
     AstNode *last = branch->block.stmts.items[branch->block.stmts.count - 1];
     error = check_function_value(context, last, expectedType);
 
-    ListEntry* entry;
+    ListEntry *entry;
     list_delete_first(&context->scopes, &entry);
 
     return error;
@@ -3376,7 +3379,8 @@ static int check_function_value_if_branch(SemanticContext *context, AstNode *bra
 // checks a function value against its complete declared type
 static int check_function_value(SemanticContext *context, AstNode *expression, AstNode *expectedType)
 {
-    if (expression == NULL || expectedType == NULL || expectedType->kind != AST_TYPE || expectedType->type.base != TYPE_FUNC || expectedType->type.ret == NULL)
+    if (expression == NULL || expectedType == NULL || expectedType->kind != AST_TYPE ||
+        expectedType->type.base != TYPE_FUNC || expectedType->type.ret == NULL)
     {
         return 99;
     }
@@ -3511,7 +3515,8 @@ static int check_function_value(SemanticContext *context, AstNode *expression, A
         {
             AstNode *param = function->fnDef.params.items[i];
 
-            if (param == NULL || param->kind != AST_PARAM || !same_ast_type(param->param.type, expectedType->type.params.items[i]))
+            if (param == NULL || param->kind != AST_PARAM ||
+                !same_ast_type(param->param.type, expectedType->type.params.items[i]))
             {
                 return 5;
             }
@@ -3654,7 +3659,6 @@ static int find_ready_function(SemanticContext *context, bool *processed, size_t
     return 6;
 }
 
-
 // AI-assisted code
 // Prompt: "Pridej do semantiky pro kazdou funkci vlastni tabulku promennych
 // a uloz do ni jeji parametry tak, aby se nedaly menit"
@@ -3711,7 +3715,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3727,7 +3731,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3739,7 +3743,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3751,7 +3755,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3762,7 +3766,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             function->fnDef.body->block.localSymtable = localTable;
 
             // remove scope from active scopes
-            ListEntry* entry;
+            ListEntry *entry;
             list_delete_first(&context->scopes, &entry);
         }
         else
@@ -3772,7 +3776,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3788,7 +3792,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
 
             if (error != 0)
             {
-                ListEntry* entry;
+                ListEntry *entry;
                 list_delete_first(&context->scopes, &entry);
                 free_temporary_scope(context, localTable);
                 free(processed);
@@ -3796,7 +3800,7 @@ static int prepare_function_scopes(SemanticContext *context, AstNode *program)
             }
 
             // body is not a block so the temporary table is not needed
-            ListEntry* entry;
+            ListEntry *entry;
             list_delete_first(&context->scopes, &entry);
             function->fnDef.localSymtable = localTable;
         }

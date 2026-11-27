@@ -53,8 +53,7 @@ static int run_case(const char *name, int kind, int expected)
     AstNode *mainBody = mainFn->fnDef.body;
 
     ast_list_push(&program->program.fns, mainFn);
-    ast_list_push(&mainBody->block.stmts,
-                  ast_var_def("fn", false, NULL, make_lambda(), 1));
+    ast_list_push(&mainBody->block.stmts, ast_var_def("fn", false, NULL, make_lambda(), 1));
 
     AstNode *whileBody = NULL;
     AstNode *nestedBlock = NULL;
@@ -94,9 +93,7 @@ static int run_case(const char *name, int kind, int expected)
     }
     else if (kind == 6)
     {
-        whileBody = ast_binary(PREC_PLUS,
-                               ast_string_lit("bad", 1),
-                               ast_int_lit(1, 1), 1);
+        whileBody = ast_binary(PREC_PLUS, ast_string_lit("bad", 1), ast_int_lit(1, 1), 1);
 
         statement = ast_while(ast_bool_lit(true, 1), whileBody, 1);
     }
@@ -104,10 +101,7 @@ static int run_case(const char *name, int kind, int expected)
     {
         whileBody = call("fn", 1);
 
-        statement = ast_if(
-            ast_bool_lit(true, 1),
-            ast_while(ast_bool_lit(true, 1), whileBody, 1),
-            NULL, 1);
+        statement = ast_if(ast_bool_lit(true, 1), ast_while(ast_bool_lit(true, 1), whileBody, 1), NULL, 1);
     }
     else if (kind == 8)
     {
@@ -136,8 +130,7 @@ static int run_case(const char *name, int kind, int expected)
             whileBody = ast_return(ast_int_lit(1, 1), 1);
         }
 
-        ast_list_push(&lambdaBlock->block.stmts,
-                      ast_while(ast_bool_lit(true, 1), whileBody, 1));
+        ast_list_push(&lambdaBlock->block.stmts, ast_while(ast_bool_lit(true, 1), whileBody, 1));
 
         ast_list_push(&lambdaBlock->block.stmts, ast_int_lit(4, 1));
 
@@ -165,9 +158,7 @@ static int run_case(const char *name, int kind, int expected)
     {
         whileBody = call("fn", 1);
 
-        statement = ast_while(
-            ast_bool_lit(true, 1),
-            ast_while(ast_bool_lit(true, 1), whileBody, 1), 1);
+        statement = ast_while(ast_bool_lit(true, 1), ast_while(ast_bool_lit(true, 1), whileBody, 1), 1);
     }
 
     ast_list_push(&mainBody->block.stmts, statement);

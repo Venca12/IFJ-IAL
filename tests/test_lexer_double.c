@@ -87,8 +87,7 @@ static int test_double_exact(const char *input, const char *name)
 
     fclose(file);
 
-    if (token.type == TOKEN_NUMBER_DOUBLE &&
-        token.value.doubleValue == expectedValue)
+    if (token.type == TOKEN_NUMBER_DOUBLE && token.value.doubleValue == expectedValue)
     {
         return 0;
     }

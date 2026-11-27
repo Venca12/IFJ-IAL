@@ -7,7 +7,8 @@
  */
 
 // AI-assisted code
-// Prompt: "Otestuj navratove typy funkci, jejichz blok konci if jako vyraz, vcetne typove kompatibility a return ve vetvich."
+// Prompt: "Otestuj navratove typy funkci, jejichz blok konci if jako vyraz, vcetne typove kompatibility a return ve
+// vetvich."
 
 #include "ast.h"
 #include "semantic.h"
@@ -15,25 +16,35 @@
 
 static AstNode *make_branch(int kind)
 {
-    if (kind == 0) return ast_int_lit(10, 1);
-    if (kind == 1) return ast_double_lit(2.5, 1);
-    if (kind == 2) return ast_string_lit("abc", 1);
-    if (kind == 3) return ast_bool_lit(true, 1);
-    if (kind == 4) return ast_unit_lit(1);
-    if (kind == 5) return ast_return(ast_int_lit(10, 1), 1);
-    if (kind == 6) return ast_return(ast_string_lit("bad", 1), 1);
-    if (kind == 7) return ast_return(NULL, 1);
+    if (kind == 0)
+        return ast_int_lit(10, 1);
+    if (kind == 1)
+        return ast_double_lit(2.5, 1);
+    if (kind == 2)
+        return ast_string_lit("abc", 1);
+    if (kind == 3)
+        return ast_bool_lit(true, 1);
+    if (kind == 4)
+        return ast_unit_lit(1);
+    if (kind == 5)
+        return ast_return(ast_int_lit(10, 1), 1);
+    if (kind == 6)
+        return ast_return(ast_string_lit("bad", 1), 1);
+    if (kind == 7)
+        return ast_return(NULL, 1);
     return NULL;
 }
 
-static int run_case(const char *name, bool inferred, DataType explicitType, int thenKind, int elseKind, int expectedError, DataType expectedType)
+static int run_case(const char *name, bool inferred, DataType explicitType, int thenKind, int elseKind,
+                    int expectedError, DataType expectedType)
 {
     AstNode *program = ast_program(1);
     AstNode *function = ast_fn_def("foo", false, 1);
     AstNode *mainFunction = ast_fn_def("main", true, 1);
     AstNode *body = ast_block(1);
 
-    if (!inferred) function->fnDef.retType = ast_type(explicitType, 1);
+    if (!inferred)
+        function->fnDef.retType = ast_type(explicitType, 1);
     function->fnDef.body = body;
 
     ast_list_push(&body->block.stmts, ast_if(ast_bool_lit(true, 1), make_branch(thenKind), make_branch(elseKind), 1));
@@ -53,8 +64,10 @@ static int run_case(const char *name, bool inferred, DataType explicitType, int 
         failed = member == NULL || member->func.returnType != expectedType;
     }
 
-    if (failed) printf("FAIL %s: got %d, expected %d\n", name, result, expectedError);
-    else printf("PASS %s\n", name);
+    if (failed)
+        printf("FAIL %s: got %d, expected %d\n", name, result, expectedError);
+    else
+        printf("PASS %s\n", name);
 
     if (body->block.localSymtable != NULL)
     {

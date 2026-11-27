@@ -1,6 +1,6 @@
 /**
-* @file test_symtable.c
-* @brief test for symtable functions
+ * @file test_symtable.c
+ * @brief test for symtable functions
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
@@ -9,9 +9,9 @@
 #include "../src/symtable.h"
 #include "assert.h"
 #include <stddef.h>
-#include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #define TESTING_CAPACITY 1
 

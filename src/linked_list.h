@@ -1,5 +1,5 @@
 /**
-* @file linked_list.h
+ * @file linked_list.h
  * @brief Linked list ADT, for use with symbol tables
  * Project: Compiler IFJ26
  *
@@ -15,8 +15,8 @@ typedef struct ListEntry ListEntry;
  */
 struct ListEntry
 {
-    void* data;
-    ListEntry* next;
+    void *data;
+    ListEntry *next;
     int position; ///< Incremented with each addition to list, serves to track indentation level
 };
 /**
@@ -24,7 +24,7 @@ struct ListEntry
  */
 typedef struct LinkedList
 {
-    ListEntry* head;
+    ListEntry *head;
     int length;
 } LinkedList;
 
@@ -32,14 +32,14 @@ typedef struct LinkedList
  * @brief Creates empty linked list. Exits on allocation fail.
  * @return Pointer to the new list
  */
-LinkedList * list_create_empty();
+LinkedList *list_create_empty();
 
 /**
  * @brief Creates linked list, filling first entry with data. Exits on allocation fail or incorrect parameter passed.
  * @param data
  * @return Pointer to modified list
  */
-LinkedList * list_create_first(void* data);
+LinkedList *list_create_first(void *data);
 
 /**
  * @brief Adds new entry to the beginning of the list. Exits on incorrect parameters passed.
@@ -47,7 +47,7 @@ LinkedList * list_create_first(void* data);
  * @param data
  * @return Pointer to entry added
  */
-ListEntry * list_prepend(LinkedList** list, void* data);
+ListEntry *list_prepend(LinkedList **list, void *data);
 
 /**
  * @brief Deletes first entry from list. Exits on incorrect parameter passed. Does nothing when empty list is passed.
@@ -55,13 +55,13 @@ ListEntry * list_prepend(LinkedList** list, void* data);
  * @param deletedEntry Returns deleted entry here, to be freed by caller
  * @return 0 or error code
  */
-int list_delete_first(LinkedList** list, ListEntry** deletedEntry);
+int list_delete_first(LinkedList **list, ListEntry **deletedEntry);
 
 /**
  * @brief Deletes entire list. Exits on incorrect parameter passed.
  * @param list Existing list to delete
  * @return 0 if successful
  */
-int list_delete_all(LinkedList** list);
+int list_delete_all(LinkedList **list);
 
 #endif // IFJ_IAL_LINKED_LIST_H

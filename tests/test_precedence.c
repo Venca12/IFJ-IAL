@@ -1,15 +1,15 @@
 /**
-* @file test_precedence.c
-* @brief test for parsing of expressions
+ * @file test_precedence.c
+ * @brief test for parsing of expressions
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
  */
 
-#include <stdio.h>
 #include "../src/ast.h"
 #include "../src/lexer.h"
 #include "../src/parser.h"
+#include <stdio.h>
 
 int main(void)
 {

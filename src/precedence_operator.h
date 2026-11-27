@@ -1,5 +1,5 @@
 /**
-* @file precedence_table.h
+ * @file precedence_table.h
  * @brief precedence operators for parsing precedence table
  * Project: Compiler IFJ26
  *
@@ -31,6 +31,6 @@ typedef enum
     PREC_LEFT_PAREN,
     PREC_RIGHT_PAREN,
     PREC_EOL
-}PrecOp;//
+} PrecOp; //
 
-#endif //IFJ26_PRECEDENCE_OPERATOR_H
+#endif // IFJ26_PRECEDENCE_OPERATOR_H

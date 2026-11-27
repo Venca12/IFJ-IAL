@@ -7,7 +7,8 @@
  */
 
 // AI-assisted code
-// Prompt: "Vygeneruj testy pro kontrolu navratoveho typu main a samostatnych vyrazu v semanticke analyze IFJ26, vcetne platnych a neplatnych pripadu."
+// Prompt: "Vygeneruj testy pro kontrolu navratoveho typu main a samostatnych vyrazu v semanticke analyze IFJ26, vcetne
+// platnych a neplatnych pripadu."
 
 #include "ast.h"
 #include "semantic.h"
@@ -27,7 +28,8 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;

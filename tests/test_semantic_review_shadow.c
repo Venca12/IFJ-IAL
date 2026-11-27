@@ -17,8 +17,7 @@ static AstNode *new_lambda(DataType input, DataType output)
 {
     AstNode *lambda = ast_lambda(1);
 
-    ast_list_push(&lambda->lambda.params,
-                  ast_param("x", ast_type(input, 1), 1));
+    ast_list_push(&lambda->lambda.params, ast_param("x", ast_type(input, 1), 1));
 
     if (output == TYPE_INT)
     {
@@ -63,13 +62,11 @@ static int run_case(const char *name, int kind, int expected)
 
     if (kind == 0 || kind == 1)
     {
-        ast_list_push(&body->block.stmts,
-                      ast_var_def("f", false, NULL, new_lambda(TYPE_INT, TYPE_INT), 1));
+        ast_list_push(&body->block.stmts, ast_var_def("f", false, NULL, new_lambda(TYPE_INT, TYPE_INT), 1));
 
         nested = ast_block(1);
 
-        ast_list_push(&nested->block.stmts,
-                      ast_var_def("f", false, NULL, new_lambda(TYPE_STRING, TYPE_STRING), 1));
+        ast_list_push(&nested->block.stmts, ast_var_def("f", false, NULL, new_lambda(TYPE_STRING, TYPE_STRING), 1));
 
         DataType argumentType = TYPE_STRING;
 
@@ -80,8 +77,7 @@ static int run_case(const char *name, int kind, int expected)
 
         ast_list_push(&nested->block.stmts, call("f", argumentType));
 
-        ast_list_push(&body->block.stmts,
-                      ast_if(ast_bool_lit(true, 1), nested, NULL, 1));
+        ast_list_push(&body->block.stmts, ast_if(ast_bool_lit(true, 1), nested, NULL, 1));
 
         ast_list_push(&body->block.stmts, call("f", TYPE_INT));
     }
@@ -108,14 +104,12 @@ static int run_case(const char *name, int kind, int expected)
         AstNode *foo = ast_fn_def("foo", false, 1);
 
         foo->fnDef.retType = ast_type(TYPE_INT, 1);
-        ast_list_push(&foo->fnDef.params,
-                      ast_param("x", ast_type(TYPE_INT, 1), 1));
+        ast_list_push(&foo->fnDef.params, ast_param("x", ast_type(TYPE_INT, 1), 1));
 
         foo->fnDef.body = ast_int_lit(9, 1);
         ast_list_push(&program->program.fns, foo);
 
-        ast_list_push(&body->block.stmts,
-                      ast_var_def("foo", false, NULL, new_lambda(TYPE_STRING, TYPE_STRING), 1));
+        ast_list_push(&body->block.stmts, ast_var_def("foo", false, NULL, new_lambda(TYPE_STRING, TYPE_STRING), 1));
 
         ast_list_push(&body->block.stmts, call("foo", TYPE_STRING));
     }
@@ -139,13 +133,11 @@ static int run_case(const char *name, int kind, int expected)
                 ast_list_push(&functionType->type.params, ast_type(TYPE_INT, 1));
                 functionType->type.ret = ast_type(TYPE_INT, 1);
 
-                ast_list_push(&lambda->lambda.params,
-                              ast_param("foo", functionType, 1));
+                ast_list_push(&lambda->lambda.params, ast_param("foo", functionType, 1));
 
                 lambda->lambda.body = call("foo", TYPE_INT);
 
-                ast_list_push(&foo->fnDef.body->block.stmts,
-                              ast_var_def("fn", false, NULL, lambda, 1));
+                ast_list_push(&foo->fnDef.body->block.stmts, ast_var_def("fn", false, NULL, lambda, 1));
 
                 ast_list_push(&foo->fnDef.body->block.stmts, ast_int_lit(4, 1));
             }
@@ -153,13 +145,11 @@ static int run_case(const char *name, int kind, int expected)
             {
                 nested = ast_block(1);
 
-                ast_list_push(&nested->block.stmts,
-                              ast_var_def("foo", false, NULL, new_lambda(TYPE_INT, TYPE_INT), 1));
+                ast_list_push(&nested->block.stmts, ast_var_def("foo", false, NULL, new_lambda(TYPE_INT, TYPE_INT), 1));
 
                 ast_list_push(&nested->block.stmts, call("foo", TYPE_INT));
 
-                ast_list_push(&foo->fnDef.body->block.stmts,
-                              ast_if(ast_bool_lit(true, 1), nested, NULL, 1));
+                ast_list_push(&foo->fnDef.body->block.stmts, ast_if(ast_bool_lit(true, 1), nested, NULL, 1));
 
                 ast_list_push(&foo->fnDef.body->block.stmts, ast_call("foo", 1));
             }
@@ -192,8 +182,7 @@ static int run_case(const char *name, int kind, int expected)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL &&
-            function->fnDef.body->kind == AST_BLOCK &&
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
             function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);

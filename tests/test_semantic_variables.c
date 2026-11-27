@@ -29,8 +29,7 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL &&
-            function->fnDef.body->kind == AST_BLOCK &&
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
             function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
@@ -67,13 +66,8 @@ static int test_val_and_var(void)
     SymtableMember *x = table != NULL ? symtable_get_member(table, "x") : NULL;
     SymtableMember *name = table != NULL ? symtable_get_member(table, "name") : NULL;
 
-    int failed = result != 0 ||
-                 x == NULL ||
-                 name == NULL ||
-                 x->dataType != TYPE_INT ||
-                 x->var.isModifiable ||
-                 name->dataType != TYPE_STRING ||
-                 !name->var.isModifiable;
+    int failed = result != 0 || x == NULL || name == NULL || x->dataType != TYPE_INT || x->var.isModifiable ||
+                 name->dataType != TYPE_STRING || !name->var.isModifiable;
 
     cleanup_program(program);
 
@@ -85,8 +79,7 @@ static int test_variable_without_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_var_def("x", false, NULL, ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, NULL, ast_int_lit(10, 1), 1));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -95,9 +88,7 @@ static int test_variable_without_type(void)
     Symtable *table = mainFunction->fnDef.body->block.localSymtable;
     SymtableMember *x = table != NULL ? symtable_get_member(table, "x") : NULL;
 
-    int failed = result != 0 ||
-                 x == NULL ||
-                 x->dataType != TYPE_INT;
+    int failed = result != 0 || x == NULL || x->dataType != TYPE_INT;
 
     cleanup_program(program);
 
@@ -130,11 +121,9 @@ static int test_parameter_redefinition(void)
     AstNode *program = ast_program(1);
     AstNode *foo = create_function("foo", false);
 
-    ast_list_push(&foo->fnDef.params,
-                  ast_param("x", ast_type(TYPE_INT, 1), 1));
+    ast_list_push(&foo->fnDef.params, ast_param("x", ast_type(TYPE_INT, 1), 1));
 
-    ast_list_push(&foo->fnDef.body->block.stmts,
-                  ast_var_def("x", false, ast_type(TYPE_INT, 2), ast_int_lit(1, 2), 2));
+    ast_list_push(&foo->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 2), ast_int_lit(1, 2), 2));
 
     ast_list_push(&program->program.fns, foo);
     ast_list_push(&program->program.fns, create_function("main", true));

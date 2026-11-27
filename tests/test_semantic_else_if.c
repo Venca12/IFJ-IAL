@@ -7,7 +7,8 @@
  */
 
 // AI-assisted code
-// Prompt: "Vygeneruj testy pro semantickou kontrolu else if, vcetne podminek, typu, volani funkci, rozsahu platnosti a vnoreni."
+// Prompt: "Vygeneruj testy pro semantickou kontrolu else if, vcetne podminek, typu, volani funkci, rozsahu platnosti a
+// vnoreni."
 
 #include "ast.h"
 #include "semantic.h"
@@ -169,26 +170,33 @@ int main(void)
     failed += run_case("valid second else if", ast_bool_lit(true, 1), ast_unit_lit(1), 2, false, 0);
     failed += run_case("inferred else if unit", ast_bool_lit(true, 1), ast_unit_lit(1), 1, true, 0);
     failed += run_case("inferred second else if unit", ast_bool_lit(true, 1), ast_unit_lit(1), 2, true, 0);
-    failed += run_case("numeric comparison condition", ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1), ast_unit_lit(1), 1, false, 0);
+    failed += run_case("numeric comparison condition", ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1),
+                       ast_unit_lit(1), 1, false, 0);
     failed += run_case("bad int condition", ast_int_lit(1, 1), ast_unit_lit(1), 1, false, 6);
     failed += run_case("bad string condition", ast_string_lit("x", 1), ast_unit_lit(1), 1, false, 6);
     failed += run_case("bad double condition", ast_double_lit(1.5, 1), ast_unit_lit(1), 1, false, 6);
     failed += run_case("unknown variable condition", ast_id("unknown", 1), ast_unit_lit(1), 1, false, 3);
-    failed += run_case("bad binary condition", ast_binary(PREC_PLUS, ast_int_lit(1, 1), ast_string_lit("x", 1), 1), ast_unit_lit(1), 1, false, 6);
+    failed += run_case("bad binary condition", ast_binary(PREC_PLUS, ast_int_lit(1, 1), ast_string_lit("x", 1), 1),
+                       ast_unit_lit(1), 1, false, 6);
     failed += run_case("bad function condition", make_call("readInt", NULL), ast_unit_lit(1), 1, false, 6);
     failed += run_case("unknown function condition", make_call("unknown", NULL), ast_unit_lit(1), 1, false, 3);
     failed += run_case("bad second condition", ast_int_lit(1, 1), ast_unit_lit(1), 2, false, 6);
     failed += run_case("unknown second condition", ast_id("missing", 1), ast_unit_lit(1), 2, false, 3);
-    failed += run_case("invalid plus in else if", ast_bool_lit(true, 1), ast_binary(PREC_PLUS, ast_int_lit(1, 1), ast_string_lit("x", 1), 1), 1, false, 6);
+    failed += run_case("invalid plus in else if", ast_bool_lit(true, 1),
+                       ast_binary(PREC_PLUS, ast_int_lit(1, 1), ast_string_lit("x", 1), 1), 1, false, 6);
     failed += run_case("unknown id in else if", ast_bool_lit(true, 1), ast_id("missing", 1), 1, false, 3);
     failed += run_case("unknown function in else if", ast_bool_lit(true, 1), make_call("missing", NULL), 1, false, 3);
     failed += run_case("bad builtin count in else if", ast_bool_lit(true, 1), make_call("chr", NULL), 1, false, 5);
-    failed += run_case("bad builtin type in else if", ast_bool_lit(true, 1), make_call("chr", ast_string_lit("x", 1)), 1, false, 5);
-    failed += run_case("unknown assignment in else if", ast_bool_lit(true, 1), ast_assign("unknown", ast_int_lit(1, 1), 1), 1, false, 7);
+    failed += run_case("bad builtin type in else if", ast_bool_lit(true, 1), make_call("chr", ast_string_lit("x", 1)),
+                       1, false, 5);
+    failed += run_case("unknown assignment in else if", ast_bool_lit(true, 1),
+                       ast_assign("unknown", ast_int_lit(1, 1), 1), 1, false, 7);
     failed += run_case("duplicate variable in else if", ast_bool_lit(true, 1), make_two_values(), 1, false, 4);
-    failed += run_case("valid variable in else if", ast_bool_lit(true, 1), ast_var_def("x", false, NULL, ast_int_lit(1, 1), 1), 1, false, 0);
+    failed += run_case("valid variable in else if", ast_bool_lit(true, 1),
+                       ast_var_def("x", false, NULL, ast_int_lit(1, 1), 1), 1, false, 0);
     failed += run_case("valid local identifier in else if", ast_bool_lit(true, 1), make_valid_local(), 1, false, 0);
-    failed += run_case("valid print in else if", ast_bool_lit(true, 1), make_call("print", ast_int_lit(1, 1)), 1, false, 0);
+    failed +=
+        run_case("valid print in else if", ast_bool_lit(true, 1), make_call("print", ast_int_lit(1, 1)), 1, false, 0);
     failed += run_case("invalid second else if body", ast_bool_lit(true, 1), ast_id("missing", 1), 2, false, 3);
     failed += run_case("bad inferred else if result", ast_bool_lit(true, 1), ast_int_lit(1, 1), 1, true, 6);
     failed += run_case("bad inferred second else if result", ast_bool_lit(true, 1), ast_int_lit(1, 1), 2, true, 6);

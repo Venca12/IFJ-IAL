@@ -29,7 +29,8 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;
@@ -50,7 +51,8 @@ static int test_correct_int_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -66,7 +68,8 @@ static int test_wrong_int_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_double_lit(2.5, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_double_lit(2.5, 1), 1));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -82,7 +85,8 @@ static int test_wrong_string_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_STRING, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_STRING, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -98,7 +102,8 @@ static int test_int_to_double(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_DOUBLE, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_DOUBLE, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);

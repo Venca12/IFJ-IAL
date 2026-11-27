@@ -64,8 +64,7 @@ static int test_two_tokens(const char *input, TokenType expectedFirst, TokenType
 
     fclose(file);
 
-    bool passed = first.type == expectedFirst &&
-                second.type == expectedSecond;
+    bool passed = first.type == expectedFirst && second.type == expectedSecond;
 
     // AI-assisted code
     // Prompt: "Oprav memory leak v test_two_tokens tak, aby se oba tokeny

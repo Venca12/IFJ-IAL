@@ -22,14 +22,12 @@ static AstNode *bad_lambda_body(int kind)
 
     if (kind == 1)
     {
-        return ast_if(ast_bool_lit(true, 1),
-                      ast_return(ast_int_lit(1, 1), 1), NULL, 1);
+        return ast_if(ast_bool_lit(true, 1), ast_return(ast_int_lit(1, 1), 1), NULL, 1);
     }
 
     if (kind == 2)
     {
-        return ast_while(ast_bool_lit(true, 1),
-                         ast_return(ast_int_lit(1, 1), 1), 1);
+        return ast_while(ast_bool_lit(true, 1), ast_return(ast_int_lit(1, 1), 1), 1);
     }
 
     if (kind == 3 || kind == 10)
@@ -66,9 +64,7 @@ static AstNode *bad_lambda_body(int kind)
 
     if (kind == 9)
     {
-        return ast_binary(PREC_PLUS,
-                          ast_string_lit("x", 1),
-                          ast_int_lit(1, 1), 1);
+        return ast_binary(PREC_PLUS, ast_string_lit("x", 1), ast_int_lit(1, 1), 1);
     }
 
     if (kind == 11)
@@ -108,8 +104,7 @@ static int run_case(const char *name, int kind, int expected)
             returnedValue = ast_string_lit("bad", 1);
         }
 
-        ast_list_push(&fooBlock->block.stmts,
-                      ast_return(returnedValue, 1));
+        ast_list_push(&fooBlock->block.stmts, ast_return(returnedValue, 1));
     }
     else
     {
@@ -121,22 +116,16 @@ static int run_case(const char *name, int kind, int expected)
 
         if (kind == 11)
         {
-            ast_list_push(&lambdaBlock->block.stmts,
-                          ast_var_def("fixed", false, NULL,
-                                      ast_int_lit(3, 1), 1));
+            ast_list_push(&lambdaBlock->block.stmts, ast_var_def("fixed", false, NULL, ast_int_lit(3, 1), 1));
         }
 
-        ast_list_push(&lambdaBlock->block.stmts,
-                      bad_lambda_body(kind));
+        ast_list_push(&lambdaBlock->block.stmts, bad_lambda_body(kind));
 
-        ast_list_push(&lambdaBlock->block.stmts,
-                      ast_unit_lit(1));
+        ast_list_push(&lambdaBlock->block.stmts, ast_unit_lit(1));
 
-        ast_list_push(&fooBlock->block.stmts,
-                      ast_var_def("f", false, NULL, lambda, 1));
+        ast_list_push(&fooBlock->block.stmts, ast_var_def("f", false, NULL, lambda, 1));
 
-        ast_list_push(&fooBlock->block.stmts,
-                      ast_unit_lit(1));
+        ast_list_push(&fooBlock->block.stmts, ast_unit_lit(1));
     }
 
     ast_list_push(&program->program.fns, foo);
@@ -146,16 +135,14 @@ static int run_case(const char *name, int kind, int expected)
 
     if (failed)
     {
-        printf("FAIL %s: expected %d, got %d\n",
-               name, expected, actual);
+        printf("FAIL %s: expected %d, got %d\n", name, expected, actual);
     }
     else
     {
         printf("PASS %s\n", name);
     }
 
-    if (lambdaBlock != NULL &&
-        lambdaBlock->block.localSymtable != NULL)
+    if (lambdaBlock != NULL && lambdaBlock->block.localSymtable != NULL)
     {
         symtable_free(lambdaBlock->block.localSymtable);
         lambdaBlock->block.localSymtable = NULL;

@@ -1,5 +1,5 @@
 /**
-* @file ast.h
+ * @file ast.h
  * @brief Abstract syntax tree – what the parser passes on (semantic analysis, code generation)
  * Project: Compiler IFJ26
  *
@@ -9,12 +9,11 @@
 #ifndef AST_H
 #define AST_H
 
+#include "precedence_operator.h"
+#include "symtable.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include "precedence_operator.h"
-#include "symtable.h"
-
 
 // AI-assisted code: Claude Opus 5.5 (Anthropic), 2026-09 (first version) (extensions);
 // later modified by hand
@@ -73,23 +72,23 @@ typedef struct AstList
  */
 struct AstNode
 {
-    AstKind kind; ///< kind of the node – selects the valid union member
-    unsigned line;     ///< line in the source (for semantic error messages)
+    AstKind kind;  ///< kind of the node – selects the valid union member
+    unsigned line; ///< line in the source (for semantic error messages)
     union {
         struct
         {
-            AstList fns;                ///< AST_FN_DEF nodes
-            Symtable* globalSymtable;   ///< global symtable, contains all function names
-        } program;       ///< AST_PROGRAM
+            AstList fns;              ///< AST_FN_DEF nodes
+            Symtable *globalSymtable; ///< global symtable, contains all function names
+        } program;                    ///< AST_PROGRAM
         struct
         {
-            char *name;       ///< function name
-            AstList params;   ///< AST_PARAM nodes
-            AstNode *retType; ///< AST_TYPE, NULL = return type omitted (inferred by semantic analysis)
-            AstNode *body;    ///< AST_BLOCK, or the value of a one-line body (expression, call, [CONTROL] if …)
-            bool isMain;      ///< annotated with \@main
-            Symtable* localSymtable; ///< table for one-line body
-        } fnDef;              ///< AST_FN_DEF
+            char *name;              ///< function name
+            AstList params;          ///< AST_PARAM nodes
+            AstNode *retType;        ///< AST_TYPE, NULL = return type omitted (inferred by semantic analysis)
+            AstNode *body;           ///< AST_BLOCK, or the value of a one-line body (expression, call, [CONTROL] if …)
+            bool isMain;             ///< annotated with \@main
+            Symtable *localSymtable; ///< table for one-line body
+        } fnDef;                     ///< AST_FN_DEF
         struct
         {
             char *name;    ///< parameter name
@@ -103,9 +102,9 @@ struct AstNode
         } type;             ///< AST_TYPE
         struct
         {
-            AstList stmts;              ///< statements in source order
-            Symtable* localSymtable;    ///< local symbol table
-        } block;           ///< AST_BLOCK
+            AstList stmts;           ///< statements in source order
+            Symtable *localSymtable; ///< local symbol table
+        } block;                     ///< AST_BLOCK
         struct
         {
             char *name;    ///< variable name
@@ -135,15 +134,15 @@ struct AstNode
         } whileStmt;       ///< AST_WHILE
         struct
         {
-            char *var;      ///< control variable (new, immutable, of type Int)
-            AstNode *from;  ///< lower bound
-            AstNode *to;    ///< upper bound
-            bool inclusive; ///< true = to (the upper bound is included), false = until
-            AstNode *step;  ///< by step, NULL = no step (1)
-            AstList guards; ///< guard conditions (if …) in source order, may be empty
-            AstNode *body;  ///< AST_BLOCK or a one-line body
-            Symtable* localSymtable;  ///< table for one-line body
-        } forStmt;          ///< [CONTROL] AST_FOR
+            char *var;               ///< control variable (new, immutable, of type Int)
+            AstNode *from;           ///< lower bound
+            AstNode *to;             ///< upper bound
+            bool inclusive;          ///< true = to (the upper bound is included), false = until
+            AstNode *step;           ///< by step, NULL = no step (1)
+            AstList guards;          ///< guard conditions (if …) in source order, may be empty
+            AstNode *body;           ///< AST_BLOCK or a one-line body
+            Symtable *localSymtable; ///< table for one-line body
+        } forStmt;                   ///< [CONTROL] AST_FOR
         struct
         {
             char *name;   ///< function name
@@ -181,16 +180,16 @@ struct AstNode
         struct
         {
             PrecOp operator; // +, *, ==, &&,...
-            AstNode* lNode;
-            AstNode* rNode;
+            AstNode *lNode;
+            AstNode *rNode;
             DataType retType;
-        }binaryOp;
+        } binaryOp;
         struct
         {
             PrecOp operator; // - or !
-            AstNode *expr; // negated expression
+            AstNode *expr;   // negated expression
             DataType retType;
-        }unaryOp;
+        } unaryOp;
     };
     AstNode *allocNext; ///< internal: registry of all nodes for ast_free_all()
 };
@@ -216,8 +215,8 @@ AstNode *ast_string_lit(const char *value, unsigned line);
 AstNode *ast_unit_lit(unsigned line);
 AstNode *ast_bool_lit(bool value, unsigned line);
 AstNode *ast_expr_raw(const char *text, unsigned line);
-AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, unsigned line);
-AstNode *ast_unary(PrecOp operator, AstNode *expr, unsigned line);
+AstNode *ast_binary(PrecOp operator, AstNode * left, AstNode *right, unsigned line);
+AstNode *ast_unary(PrecOp operator, AstNode * expr, unsigned line);
 void ast_list_push(AstList *list, AstNode *node);
 void ast_free_all(void);
 bool ast_ends_with_block(const AstNode *node);

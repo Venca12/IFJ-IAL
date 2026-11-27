@@ -91,8 +91,7 @@ static int run_case(const char *name, int kind, int expected)
         outer->lambda.body = inner_lambda(kind);
     }
 
-    ast_list_push(&mainFn->fnDef.body->block.stmts,
-                  ast_var_def("nested", false, outer_type(), outer, 1));
+    ast_list_push(&mainFn->fnDef.body->block.stmts, ast_var_def("nested", false, outer_type(), outer, 1));
 
     ast_list_push(&mainFn->fnDef.body->block.stmts, ast_unit_lit(1));
     ast_list_push(&program->program.fns, mainFn);
@@ -100,11 +99,9 @@ static int run_case(const char *name, int kind, int expected)
     int actual = semantic_analyze(program);
     int failed = actual != expected;
 
-    printf("%s %s: expected %d, got %d\n",
-           failed ? "FAIL" : "PASS", name, expected, actual);
+    printf("%s %s: expected %d, got %d\n", failed ? "FAIL" : "PASS", name, expected, actual);
 
-    if (outer->lambda.body->kind == AST_BLOCK &&
-        outer->lambda.body->block.localSymtable != NULL)
+    if (outer->lambda.body->kind == AST_BLOCK && outer->lambda.body->block.localSymtable != NULL)
     {
         symtable_free(outer->lambda.body->block.localSymtable);
         outer->lambda.body->block.localSymtable = NULL;

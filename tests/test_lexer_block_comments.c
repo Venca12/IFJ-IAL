@@ -81,8 +81,7 @@ int main(void)
     // Prompt: "Pridej test, ktery overi, ze blokovy komentar na zacatku radku
     // nezpusobi odsazeni a nasledujici token se nacte normalne."
 
-    failed += test_first_token("/* c */ import ifj26.*", TOKEN_KW_IMPORT,
-                            "block comment before first token");
+    failed += test_first_token("/* c */ import ifj26.*", TOKEN_KW_IMPORT, "block comment before first token");
 
     failed += test_three_tokens("1/* comment */2", TOKEN_NUMBER_INT, TOKEN_NUMBER_INT, TOKEN_EOF,
                                 "comment separates integers");

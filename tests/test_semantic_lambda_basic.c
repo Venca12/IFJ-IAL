@@ -47,7 +47,8 @@ static AstNode *make_lambda(int kind)
     else if (kind == 4)
     {
         lambda->lambda.body = ast_block(1);
-        ast_list_push(&lambda->lambda.body->block.stmts, ast_var_def("y", false, NULL, ast_binary(PREC_PLUS, ast_id("x", 1), ast_int_lit(1, 1), 1), 1));
+        ast_list_push(&lambda->lambda.body->block.stmts,
+                      ast_var_def("y", false, NULL, ast_binary(PREC_PLUS, ast_id("x", 1), ast_int_lit(1, 1), 1), 1));
         ast_list_push(&lambda->lambda.body->block.stmts, ast_id("y", 1));
     }
     else if (kind == 5)
@@ -69,7 +70,8 @@ static AstNode *make_lambda(int kind)
     else if (kind == 10)
     {
         lambda->lambda.body = ast_block(1);
-        ast_list_push(&lambda->lambda.body->block.stmts, ast_if(ast_bool_lit(true, 1), ast_return(ast_int_lit(1, 1), 1), ast_int_lit(2, 1), 1));
+        ast_list_push(&lambda->lambda.body->block.stmts,
+                      ast_if(ast_bool_lit(true, 1), ast_return(ast_int_lit(1, 1), 1), ast_int_lit(2, 1), 1));
     }
     else if (kind == 11)
     {
@@ -131,7 +133,8 @@ static void free_tables(AstNode *node)
     }
 }
 
-static int run_case(const char *name, int kind, int expectedParams, DataType expectedParamType, DataType expectedResultType, int expectedError)
+static int run_case(const char *name, int kind, int expectedParams, DataType expectedParamType,
+                    DataType expectedResultType, int expectedError)
 {
     AstNode *program = ast_program(1);
     AstNode *mainFunction = ast_fn_def("main", true, 1);
