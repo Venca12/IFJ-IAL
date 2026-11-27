@@ -59,7 +59,6 @@ AstNode *expr_parse(Parser *p)
         }
         if (bracesDepth > 0 && p->tok.type == TOKEN_EOL) // skip EOL token when inside ()
         {
-            // printf("parser next\n");
             parser_next(p);
         }
 
@@ -80,6 +79,12 @@ AstNode *expr_parse(Parser *p)
 
                 input = get_stack_elem(p, stack, endToken); // push $ and end expression parsing
             }
+        }
+        if (input->operator == PREC_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN) // detect Unit in expression
+        {
+            parser_error(p, 2, "Expression syntax error");
+            stack_destroy(stack);
+            return NULL;
         }
 
         switch (precedenceTable[stackTerminal.operator][input->operator])
