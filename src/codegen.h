@@ -99,6 +99,8 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
 
 int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
 
+int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+
 int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 
 /**

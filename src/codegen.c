@@ -386,6 +386,7 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
             break;
         case AST_FOR:
             // TODO: differently given condition, but still should be just eval condition -> then block body
+            error = gen_for(statement, tableList, continueCounter, ifCounter, whileCounter, retType);
             // loop -> returns unit
             printf("PUSHS nil@nil\n");
             break;
@@ -833,6 +834,96 @@ int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter
     printf("LABEL WHILE%zu\n", endLoopNum);
     // Return Unit
     printf("PUSHS nil@nil\n");
+    return error;
+}
+
+int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType)
+{
+    int error = 0;
+    if (!forNode || !tableList || !continueCounter || !ifCounter || !whileCounter)
+    {
+        fprintf(stderr,"ERROR: gen_for(): Pointer is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (forNode->kind != AST_FOR)
+    {
+        fprintf(stderr, "ERROR: gen_for(): unexpected node kind: %d\n", forNode->kind);
+        return INTERNAL_ERR;
+    }
+
+    size_t loopBackNum = *whileCounter;
+    (*whileCounter)++;
+    size_t endLoopNum = *whileCounter;
+    (*whileCounter)++;
+
+    // Check if step is 0 -> EXIT int@40
+    if (forNode->forStmt.step != NULL)
+    {
+        if (forNode->forStmt.step->kind == AST_DOUBLE_LIT)
+        {
+            if (forNode->forStmt.step->doubleLit.value == 0.0)
+            {
+                printf("EXIT int@40\n");
+            }
+        }
+        else if (forNode->forStmt.step->kind == AST_INT_LIT)
+        {
+            if (forNode->forStmt.step->intLit.value == 0)
+            {
+                printf("EXIT int@40\n");
+            }
+        }
+        else if (forNode->forStmt.step->kind == AST_ID)
+        {
+            DataType varType;
+            error = gen_find_variable_type(forNode->forStmt.step->id.name, tableList, &varType);
+            if (error)
+            {
+                return error;
+            }
+            size_t indent;
+            error = gen_find_variable_indentation(forNode->forStmt.step->id.name, tableList, &indent);
+            if (error)
+            {
+                return error;
+            }
+            if (varType == TYPE_INT)
+            {
+                printf("JUMPIFNEQ CONTINUE%zu LF@%s_%zu int@0\n", *continueCounter, forNode->forStmt.step->id.name, indent);
+            }
+            else if (varType == TYPE_DOUBLE)
+            {
+                printf("JUMPIFNEQ CONTINUE%zu LF@%s_%zu float@0x0p+0\n", *continueCounter, forNode->forStmt.step->id.name, indent);
+            }
+            printf("EXIT int@40\n");
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+        }
+        else if (forNode->forStmt.step->kind == AST_BINARY || forNode->forStmt.step->kind == AST_UNARY)
+        {
+            error = gen_eval_expr(forNode->forStmt.step, tableList, continueCounter);
+            if (error)
+            {
+                return error;
+            }
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@result\n");
+            printf("POPS TF@result\n");
+            printf("PUSHS TF@result\n");
+            printf("DEFVAR TF@type\n");
+            printf("TYPE TF@type TF@result\n");
+            printf("JUMPIFNEQ CONTINUE%zu TF@type string@float\n", *continueCounter); // Its float
+            printf("JUMPIFNEQ CONTINUE%zu TF@result float@0x0p+0\n", *continueCounter); // Its 0
+            printf("EXIT int@40\n"); // So exit 40
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("JUMPIFNEQ CONTINUE%zu TF@type string@int\n", *continueCounter); // Its int
+            printf("JUMPIFNEQ CONTINUE%zu TF@result int@0\n", *continueCounter); // Its 0
+            printf("EXIT int@40\n");
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+        }
+    }
     return error;
 }
 
