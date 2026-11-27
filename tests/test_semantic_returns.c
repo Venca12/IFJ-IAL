@@ -29,7 +29,8 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;
@@ -363,7 +364,8 @@ static int test_inferred_variable_return_type(void)
     AstNode *foo = ast_fn_def("foo", false, 1);
     foo->fnDef.body = ast_block(1);
 
-    ast_list_push(&foo->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_STRING, 1), ast_string_lit("hello", 1), 1));
+    ast_list_push(&foo->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_STRING, 1), ast_string_lit("hello", 1), 1));
     ast_list_push(&foo->fnDef.body->block.stmts, ast_id("x", 2));
 
     AstNode *mainFunction = create_function("main", true, TYPE_UNIT);
@@ -462,10 +464,7 @@ static int test_forward_inferred_return_type(void)
     SymtableMember *fooMember = symtable_get_member(program->program.globalSymtable, "foo");
     SymtableMember *barMember = symtable_get_member(program->program.globalSymtable, "bar");
 
-    int failed = result != 0 ||
-                 fooMember == NULL ||
-                 barMember == NULL ||
-                 fooMember->func.returnType != TYPE_INT ||
+    int failed = result != 0 || fooMember == NULL || barMember == NULL || fooMember->func.returnType != TYPE_INT ||
                  barMember->func.returnType != TYPE_INT;
 
     cleanup_program(program);
@@ -502,12 +501,8 @@ static int test_forward_inferred_return_chain(void)
     SymtableMember *barMember = symtable_get_member(program->program.globalSymtable, "bar");
     SymtableMember *bazMember = symtable_get_member(program->program.globalSymtable, "baz");
 
-    int failed = result != 0 ||
-                 fooMember == NULL ||
-                 barMember == NULL ||
-                 bazMember == NULL ||
-                 fooMember->func.returnType != TYPE_STRING ||
-                 barMember->func.returnType != TYPE_STRING ||
+    int failed = result != 0 || fooMember == NULL || barMember == NULL || bazMember == NULL ||
+                 fooMember->func.returnType != TYPE_STRING || barMember->func.returnType != TYPE_STRING ||
                  bazMember->func.returnType != TYPE_STRING;
 
     cleanup_program(program);

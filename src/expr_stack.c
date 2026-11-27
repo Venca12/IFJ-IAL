@@ -1,6 +1,6 @@
 /**
-* @file expr_stack.c
-* @brief test for symtable functions
+ * @file expr_stack.c
+ * @brief test for symtable functions
  * Project: Compiler IFJ26
  *
  * @author Klara Venhodova <240226>
@@ -9,11 +9,11 @@
 #include "expr_stack.h"
 #include <stdlib.h>
 
-//TODO: check if it's possible to make stack->top not a pointer
-// no malloc other than stack struct, $ will be placed on top in expr.c when parsing starts
-ExprStack* stack_init()
+// TODO: check if it's possible to make stack->top not a pointer
+//  no malloc other than stack struct, $ will be placed on top in expr.c when parsing starts
+ExprStack *stack_init()
 {
-    ExprStack* stack = malloc(sizeof(ExprStack));
+    ExprStack *stack = malloc(sizeof(ExprStack));
     if (stack == NULL)
     {
         fprintf(stderr, "Error allocating stack\n");
@@ -34,14 +34,14 @@ ExprStack* stack_init()
     return stack;
 }
 
-void stack_push(ExprStack** stack, StackElem* elem) // push to stack top
+void stack_push(ExprStack **stack, StackElem *elem) // push to stack top
 {
-    if (stack == NULL )
+    if (stack == NULL)
     {
         fprintf(stderr, "Error stack is null\n");
         exit(99);
     }
-    if ((*stack)->top == NULL )
+    if ((*stack)->top == NULL)
     {
         fprintf(stderr, "Error top null\n");
         exit(99);
@@ -55,7 +55,7 @@ void stack_push(ExprStack** stack, StackElem* elem) // push to stack top
     (*stack)->top = elem;
 }
 
-void stack_push_after(ExprStack** stack, StackElem* elem) // push < left of E, if there are any
+void stack_push_after(ExprStack **stack, StackElem *elem) // push < left of E, if there are any
 {
     if (stack == NULL || (*stack)->top == NULL || elem == NULL)
     {
@@ -74,27 +74,27 @@ void stack_push_after(ExprStack** stack, StackElem* elem) // push < left of E, i
     }
 }
 
-StackElem* stack_pop(ExprStack* stack)
+StackElem *stack_pop(ExprStack *stack)
 {
     if (stack == NULL || stack->top == NULL)
     {
         fprintf(stderr, "Error popping from stack\n");
         exit(99);
     }
-    //TODO: make sure that pop skips expression enclosing help tokens >
-    StackElem* elem = stack->top;
+    // TODO: make sure that pop skips expression enclosing help tokens >
+    StackElem *elem = stack->top;
     stack->top = stack->top->next;
     return elem;
 }
 
-StackElem* stack_top_terminal(const ExprStack* stack)
+StackElem *stack_top_terminal(const ExprStack *stack)
 {
     if (stack == NULL || stack->top == NULL) // stack top should contain $ when empty
     {
         fprintf(stderr, "Error accessing stack\n");
         exit(99);
     }
-    StackElem* elem = stack->top;
+    StackElem *elem = stack->top;
 
     while (elem != NULL) // search stack for the first terminal
     {
@@ -107,7 +107,9 @@ StackElem* stack_top_terminal(const ExprStack* stack)
     return NULL; // ERROR, terminal $ should always be in stack
 }
 
-bool stack_has_end_expression(const ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
+bool stack_has_end_expression(
+    const ExprStack *stack,
+    bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
 {
     if (newTokensIncoming)
     {
@@ -123,14 +125,14 @@ bool stack_has_end_expression(const ExprStack* stack, bool newTokensIncoming) //
     return false;
 }
 
-void stack_destroy(ExprStack* stack)
+void stack_destroy(ExprStack *stack)
 {
     if (stack == NULL)
     {
         fprintf(stderr, "Error destroying stack\n");
         exit(99);
     }
-    StackElem* elem = stack->top;
+    StackElem *elem = stack->top;
 
     while (stack->top != NULL)
     {

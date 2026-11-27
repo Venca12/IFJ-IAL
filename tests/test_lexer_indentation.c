@@ -88,22 +88,23 @@ int main(void)
     failed += test_tokens("1\n\t2", tabIndent, 3, "tab cannot be used for indentation");
 
     // AI-assisted code
-    // Prompt: "Zkontroluj, jestli TOKEN_DIVIDE spravne zpracuje INDENT a DEDENT, kdyz je / prvni skutecny token na radku, a pridej na to testy"
+    // Prompt: "Zkontroluj, jestli TOKEN_DIVIDE spravne zpracuje INDENT a DEDENT, kdyz je / prvni skutecny token na
+    // radku, a pridej na to testy"
 
-    TokenType divideIndent[] = {TOKEN_NUMBER_INT, TOKEN_EOL, TOKEN_INDENT, TOKEN_DIVIDE,
+    TokenType divideIndent[] = {TOKEN_NUMBER_INT, TOKEN_EOL,    TOKEN_INDENT, TOKEN_DIVIDE,
                                 TOKEN_NUMBER_INT, TOKEN_DEDENT, TOKEN_EOF};
 
     failed += test_tokens("1\n  /2", divideIndent, 7, "divide as first token creates indent");
 
-    TokenType divideDedent[] = {TOKEN_NUMBER_INT, TOKEN_EOL, TOKEN_INDENT, TOKEN_NUMBER_INT,
-                                TOKEN_EOL, TOKEN_DEDENT, TOKEN_DIVIDE, TOKEN_NUMBER_INT, TOKEN_EOF};
+    TokenType divideDedent[] = {TOKEN_NUMBER_INT, TOKEN_EOL,    TOKEN_INDENT,     TOKEN_NUMBER_INT, TOKEN_EOL,
+                                TOKEN_DEDENT,     TOKEN_DIVIDE, TOKEN_NUMBER_INT, TOKEN_EOF};
 
     failed += test_tokens("1\n  2\n/3", divideDedent, 9, "divide as first token creates dedent");
 
-    TokenType divideMultipleDedents[] = {
-        TOKEN_NUMBER_INT, TOKEN_EOL,    TOKEN_INDENT, TOKEN_NUMBER_INT, TOKEN_EOL,
-        TOKEN_INDENT,     TOKEN_NUMBER_INT, TOKEN_EOL, TOKEN_DEDENT,     TOKEN_DEDENT,
-        TOKEN_DIVIDE,     TOKEN_NUMBER_INT, TOKEN_EOF};
+    TokenType divideMultipleDedents[] = {TOKEN_NUMBER_INT, TOKEN_EOL,    TOKEN_INDENT,     TOKEN_NUMBER_INT,
+                                         TOKEN_EOL,        TOKEN_INDENT, TOKEN_NUMBER_INT, TOKEN_EOL,
+                                         TOKEN_DEDENT,     TOKEN_DEDENT, TOKEN_DIVIDE,     TOKEN_NUMBER_INT,
+                                         TOKEN_EOF};
 
     failed += test_tokens("1\n  2\n    3\n/4", divideMultipleDedents, 13, "divide after multiple dedents");
 

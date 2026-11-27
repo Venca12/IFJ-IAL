@@ -76,12 +76,14 @@ static int test_outer_variable_visible_inside_if(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
     AstNode *thenBlock = ast_block(2);
     ast_list_push(&thenBlock->block.stmts, ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 2), ast_int_lit(2, 2), 2), thenBlock, NULL, 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 2), ast_int_lit(2, 2), 2), thenBlock, NULL, 2));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -100,8 +102,10 @@ static int test_inner_variable_not_visible_outside(void)
     AstNode *thenBlock = ast_block(1);
     ast_list_push(&thenBlock->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1), thenBlock, NULL, 1));
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1), thenBlock, NULL, 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -118,12 +122,14 @@ static int test_shadowing_in_nested_scope(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
     AstNode *thenBlock = ast_block(2);
     ast_list_push(&thenBlock->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 2), ast_int_lit(20, 2), 2));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 2), ast_int_lit(2, 2), 2), thenBlock, NULL, 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 2), ast_int_lit(2, 2), 2), thenBlock, NULL, 2));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -144,7 +150,8 @@ static int test_duplicate_in_nested_scope(void)
     ast_list_push(&thenBlock->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&thenBlock->block.stmts, ast_var_def("x", false, ast_type(TYPE_INT, 2), ast_int_lit(20, 2), 2));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1), thenBlock, NULL, 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_if(ast_binary(PREC_LESS, ast_int_lit(1, 1), ast_int_lit(2, 1), 1), thenBlock, NULL, 1));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);
@@ -160,12 +167,14 @@ static int test_while_scope(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
     AstNode *whileBlock = ast_block(2);
     ast_list_push(&whileBlock->block.stmts, ast_var_def("y", false, ast_type(TYPE_INT, 2), ast_id("x", 2), 2));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_while(ast_binary(PREC_GREATER, ast_id("x", 2), ast_int_lit(0, 2), 2), whileBlock, 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_while(ast_binary(PREC_GREATER, ast_id("x", 2), ast_int_lit(0, 2), 2), whileBlock, 2));
     ast_list_push(&program->program.fns, mainFunction);
 
     int result = semantic_analyze(program);

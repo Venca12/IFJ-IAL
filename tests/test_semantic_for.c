@@ -7,7 +7,8 @@
  */
 
 // AI-assisted code
-// Prompt: "Vygeneruj testy pro kontrolu for cyklu, mezi, kroku, strazi, scope a nemennosti ridici promenne v semanticke analyze IFJ26."
+// Prompt: "Vygeneruj testy pro kontrolu for cyklu, mezi, kroku, strazi, scope a nemennosti ridici promenne v semanticke
+// analyze IFJ26."
 
 #include "ast.h"
 #include "semantic.h"

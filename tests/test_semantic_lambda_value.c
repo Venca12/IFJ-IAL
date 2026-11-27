@@ -42,7 +42,8 @@ static AstNode *make_lambda(DataType paramType, DataType resultType)
     return lambda;
 }
 
-static void add_function(AstNode *program, const char *name, DataType paramType, DataType resultType, bool hasParam, bool inferred)
+static void add_function(AstNode *program, const char *name, DataType paramType, DataType resultType, bool hasParam,
+                         bool inferred)
 {
     AstNode *function = ast_fn_def(name, false, 1);
 
@@ -121,7 +122,8 @@ static int run_case(const char *name, int kind, int expected)
             param = TYPE_DOUBLE;
         }
 
-        ast_list_push(&body->block.stmts, ast_var_def("local", false, function_type(param, TYPE_INT), make_lambda(param, TYPE_INT), 1));
+        ast_list_push(&body->block.stmts,
+                      ast_var_def("local", false, function_type(param, TYPE_INT), make_lambda(param, TYPE_INT), 1));
         argument = ast_id("local", 1);
     }
     else if (kind == 9)
@@ -151,7 +153,8 @@ static int run_case(const char *name, int kind, int expected)
             resultType = TYPE_DOUBLE;
         }
 
-        ast_list_push(&body->block.stmts, ast_var_def("alias", false, function_type(TYPE_INT, resultType), argument, 1));
+        ast_list_push(&body->block.stmts,
+                      ast_var_def("alias", false, function_type(TYPE_INT, resultType), argument, 1));
         argument = ast_id("alias", 1);
     }
 

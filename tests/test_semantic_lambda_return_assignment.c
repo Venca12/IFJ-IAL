@@ -54,13 +54,20 @@ static AstNode *lambda_value(DataType paramType)
 
 static AstNode *make_value(ValueKind kind)
 {
-    if (kind == GOOD_LAMBDA) return lambda_value(TYPE_INT);
-    if (kind == BAD_LAMBDA) return lambda_value(TYPE_STRING);
-    if (kind == GOOD_NAMED) return ast_id("good", 1);
-    if (kind == BAD_NAMED) return ast_id("bad", 1);
-    if (kind == GOOD_LOCAL || kind == BAD_LOCAL) return ast_id("local", 1);
-    if (kind == GOOD_CALL) return ast_call("makeGood", 1);
-    if (kind == BAD_CALL) return ast_call("makeBad", 1);
+    if (kind == GOOD_LAMBDA)
+        return lambda_value(TYPE_INT);
+    if (kind == BAD_LAMBDA)
+        return lambda_value(TYPE_STRING);
+    if (kind == GOOD_NAMED)
+        return ast_id("good", 1);
+    if (kind == BAD_NAMED)
+        return ast_id("bad", 1);
+    if (kind == GOOD_LOCAL || kind == BAD_LOCAL)
+        return ast_id("local", 1);
+    if (kind == GOOD_CALL)
+        return ast_call("makeGood", 1);
+    if (kind == BAD_CALL)
+        return ast_call("makeBad", 1);
     return ast_id("unknown", 1);
 }
 
@@ -164,8 +171,7 @@ static int run_case(const char *name, TestMode mode, ValueKind kind, int expecte
     }
     else if (mode == TYPED_INITIALIZER)
     {
-        ast_list_push(&mainBody->block.stmts,
-                      ast_var_def("f", false, function_type(TYPE_INT), make_value(kind), 1));
+        ast_list_push(&mainBody->block.stmts, ast_var_def("f", false, function_type(TYPE_INT), make_value(kind), 1));
 
         AstNode *call = ast_call("f", 1);
         ast_list_push(&call->call.args, ast_int_lit(1, 1));
@@ -183,8 +189,7 @@ static int run_case(const char *name, TestMode mode, ValueKind kind, int expecte
     int actual = semantic_analyze(program);
     int failed = actual != expected;
 
-    printf("%s %s: expected %d, got %d\n",
-           failed ? "FAIL" : "PASS", name, expected, actual);
+    printf("%s %s: expected %d, got %d\n", failed ? "FAIL" : "PASS", name, expected, actual);
 
     if (testBody != NULL && testBody->block.localSymtable != NULL)
     {

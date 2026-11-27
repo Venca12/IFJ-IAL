@@ -27,11 +27,16 @@ static AstNode *call(const char *name, AstNode *argument)
 
 static AstNode *make_expr(int kind)
 {
-    if (kind == 0) return ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(3, 1), 1);
-    if (kind == 1) return ast_binary(PREC_STAR, call("readInt", NULL), ast_double_lit(1.5, 1), 1);
-    if (kind == 2) return ast_binary(PREC_PLUS, call("chr", ast_int_lit(65, 1)), ast_string_lit("x", 1), 1);
-    if (kind == 3) return call("strLength", call("chr", ast_int_lit(65, 1)));
-    if (kind == 4) return call("toStr", ast_binary(PREC_PLUS, ast_int_lit(2, 1), call("readInt", NULL), 1));
+    if (kind == 0)
+        return ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(3, 1), 1);
+    if (kind == 1)
+        return ast_binary(PREC_STAR, call("readInt", NULL), ast_double_lit(1.5, 1), 1);
+    if (kind == 2)
+        return ast_binary(PREC_PLUS, call("chr", ast_int_lit(65, 1)), ast_string_lit("x", 1), 1);
+    if (kind == 3)
+        return call("strLength", call("chr", ast_int_lit(65, 1)));
+    if (kind == 4)
+        return call("toStr", ast_binary(PREC_PLUS, ast_int_lit(2, 1), call("readInt", NULL), 1));
 
     if (kind == 5)
     {
@@ -44,27 +49,48 @@ static AstNode *make_expr(int kind)
         return expr;
     }
 
-    if (kind == 6) return call("id", ast_binary(PREC_PLUS, ast_int_lit(2, 1), ast_int_lit(3, 1), 1));
-    if (kind == 7) return call("takeDouble", ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(3, 1), 1));
-    if (kind == 8) return call("readInt", ast_int_lit(1, 1));
-    if (kind == 9) return call("chr", ast_string_lit("a", 1));
-    if (kind == 10) return ast_binary(PREC_PLUS, call("chr", ast_string_lit("a", 1)), ast_int_lit(1, 1), 1);
-    if (kind == 11) return ast_binary(PREC_PLUS, call("notExists", NULL), ast_int_lit(1, 1), 1);
-    if (kind == 12) return call("id", ast_id("missing", 1));
-    if (kind == 13) return call("id", ast_binary(PREC_PLUS, ast_string_lit("a", 1), ast_int_lit(1, 1), 1));
-    if (kind == 14) return call("takeDouble", ast_string_lit("a", 1));
-    if (kind == 15) return call("id", call("chr", ast_int_lit(65, 1)));
-    if (kind == 16) return ast_binary(PREC_GREATER, call("readInt", NULL), ast_int_lit(0, 1), 1);
-    if (kind == 17) return ast_unary(PREC_NOT, call("readBoolean", NULL), 1);
-    if (kind == 18) return ast_binary(PREC_AND, call("readBoolean", NULL), call("readBoolean", NULL), 1);
-    if (kind == 19) return call("id", call("readInt", NULL));
-    if (kind == 20) return ast_binary(PREC_DIVIDE, call("readInt", NULL), ast_int_lit(2, 1), 1);
-    if (kind == 21) return ast_binary(PREC_AND, call("readInt", NULL), ast_bool_lit(true, 1), 1);
-    if (kind == 22) return call("print", ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(1, 1), 1));
-    if (kind == 23) return call("id", ast_binary(PREC_PLUS, call("readInt", NULL), call("readInt", NULL), 1));
-    if (kind == 24) return call("id", call("later", NULL));
-    if (kind == 25) return ast_binary(PREC_PLUS, call("later", NULL), ast_int_lit(1, 1), 1);
-    if (kind == 26) return call("print", call("later", NULL));
+    if (kind == 6)
+        return call("id", ast_binary(PREC_PLUS, ast_int_lit(2, 1), ast_int_lit(3, 1), 1));
+    if (kind == 7)
+        return call("takeDouble", ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(3, 1), 1));
+    if (kind == 8)
+        return call("readInt", ast_int_lit(1, 1));
+    if (kind == 9)
+        return call("chr", ast_string_lit("a", 1));
+    if (kind == 10)
+        return ast_binary(PREC_PLUS, call("chr", ast_string_lit("a", 1)), ast_int_lit(1, 1), 1);
+    if (kind == 11)
+        return ast_binary(PREC_PLUS, call("notExists", NULL), ast_int_lit(1, 1), 1);
+    if (kind == 12)
+        return call("id", ast_id("missing", 1));
+    if (kind == 13)
+        return call("id", ast_binary(PREC_PLUS, ast_string_lit("a", 1), ast_int_lit(1, 1), 1));
+    if (kind == 14)
+        return call("takeDouble", ast_string_lit("a", 1));
+    if (kind == 15)
+        return call("id", call("chr", ast_int_lit(65, 1)));
+    if (kind == 16)
+        return ast_binary(PREC_GREATER, call("readInt", NULL), ast_int_lit(0, 1), 1);
+    if (kind == 17)
+        return ast_unary(PREC_NOT, call("readBoolean", NULL), 1);
+    if (kind == 18)
+        return ast_binary(PREC_AND, call("readBoolean", NULL), call("readBoolean", NULL), 1);
+    if (kind == 19)
+        return call("id", call("readInt", NULL));
+    if (kind == 20)
+        return ast_binary(PREC_DIVIDE, call("readInt", NULL), ast_int_lit(2, 1), 1);
+    if (kind == 21)
+        return ast_binary(PREC_AND, call("readInt", NULL), ast_bool_lit(true, 1), 1);
+    if (kind == 22)
+        return call("print", ast_binary(PREC_PLUS, call("readInt", NULL), ast_int_lit(1, 1), 1));
+    if (kind == 23)
+        return call("id", ast_binary(PREC_PLUS, call("readInt", NULL), call("readInt", NULL), 1));
+    if (kind == 24)
+        return call("id", call("later", NULL));
+    if (kind == 25)
+        return ast_binary(PREC_PLUS, call("later", NULL), ast_int_lit(1, 1), 1);
+    if (kind == 26)
+        return call("print", call("later", NULL));
 
     return ast_unit_lit(1);
 }

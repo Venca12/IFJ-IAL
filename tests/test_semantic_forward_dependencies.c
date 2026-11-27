@@ -7,7 +7,8 @@
  */
 
 // AI-assisted code
-// Prompt: "Vygeneruj regresni testy pro dopredna volani funkci s odvozovanym navratovym typem, vcetne vyrazu, promennych a navratovych hodnot."
+// Prompt: "Vygeneruj regresni testy pro dopredna volani funkci s odvozovanym navratovym typem, vcetne vyrazu,
+// promennych a navratovych hodnot."
 
 #include "ast.h"
 #include "semantic.h"
@@ -158,7 +159,8 @@ static void free_block_tables(AstNode *node)
     }
 }
 
-static int run_case(const char *name, int firstMode, int laterMode, DataType firstReturn, int expectedCode, DataType expectedType)
+static int run_case(const char *name, int firstMode, int laterMode, DataType firstReturn, int expectedCode,
+                    DataType expectedType)
 {
     AstNode *program = ast_program(1);
     AstNode *first = ast_fn_def("first", false, 1);

@@ -90,8 +90,7 @@ static int run_case(const char *name, int scenario, int expected)
     int actual = semantic_analyze(program);
     int failed = actual != expected;
 
-    printf("%s %s: expected %d, got %d\n",
-           failed ? "FAIL" : "PASS", name, expected, actual);
+    printf("%s %s: expected %d, got %d\n", failed ? "FAIL" : "PASS", name, expected, actual);
 
     if (inner != NULL && inner->block.localSymtable != NULL)
     {

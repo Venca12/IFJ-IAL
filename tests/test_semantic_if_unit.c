@@ -126,7 +126,8 @@ static void free_block_tables(AstNode *node)
     }
 }
 
-static int run_case(const char *name, int thenKind, int elseKind, int laterKind, int mode, int expectedCode, DataType expectedType)
+static int run_case(const char *name, int thenKind, int elseKind, int laterKind, int mode, int expectedCode,
+                    DataType expectedType)
 {
     AstNode *program = ast_program(1);
     AstNode *function;

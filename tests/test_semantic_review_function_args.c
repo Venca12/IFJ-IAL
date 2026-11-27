@@ -25,12 +25,17 @@ static AstNode *callback_value(int scenario)
 {
     AstNode *lambda = ast_lambda(1);
     DataType param = TYPE_INT;
-    if (scenario == 1) param = TYPE_STRING;
+    if (scenario == 1)
+        param = TYPE_STRING;
     ast_list_push(&lambda->lambda.params, ast_param("x", ast_type(param, 1), 1));
-    if (scenario == 4) lambda->lambda.body = ast_binary(PREC_PLUS, ast_string_lit("bad", 1), ast_int_lit(1, 1), 1);
-    else if (scenario == 2) lambda->lambda.body = ast_string_lit("bad", 1);
-    else if (scenario == 3) lambda->lambda.body = ast_return(ast_int_lit(1, 1), 1);
-    else lambda->lambda.body = ast_int_lit(1, 1);
+    if (scenario == 4)
+        lambda->lambda.body = ast_binary(PREC_PLUS, ast_string_lit("bad", 1), ast_int_lit(1, 1), 1);
+    else if (scenario == 2)
+        lambda->lambda.body = ast_string_lit("bad", 1);
+    else if (scenario == 3)
+        lambda->lambda.body = ast_return(ast_int_lit(1, 1), 1);
+    else
+        lambda->lambda.body = ast_int_lit(1, 1);
     return lambda;
 }
 
@@ -65,8 +70,10 @@ static int run_case(const char *label, bool local, int scenario, int expected)
     ast_list_push(&block->block.stmts, ast_unit_lit(1));
     int actual = semantic_analyze(program);
     printf("%s %s: expected %d, got %d\n", actual == expected ? "PASS" : "FAIL", label, expected, actual);
-    if (block->block.localSymtable != NULL) symtable_free(block->block.localSymtable);
-    if (program->program.globalSymtable != NULL) symtable_free(program->program.globalSymtable);
+    if (block->block.localSymtable != NULL)
+        symtable_free(block->block.localSymtable);
+    if (program->program.globalSymtable != NULL)
+        symtable_free(program->program.globalSymtable);
     ast_free_all();
     return actual != expected;
 }

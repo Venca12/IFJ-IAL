@@ -1,5 +1,5 @@
 /**
-* @file ast.c
+ * @file ast.c
  * @brief Abstract syntax tree: node constructors and the cleanup registry
  * Project: Compiler IFJ26
  *
@@ -168,7 +168,6 @@ AstNode *ast_id(const char *name, unsigned line)
     return node;
 }
 
-
 /** AST_INT_LIT. */
 AstNode *ast_int_lit(long long value, unsigned line)
 {
@@ -216,7 +215,7 @@ AstNode *ast_expr_raw(const char *text, unsigned line)
 }
 
 /** AST_BINARY: left operator right. */
-AstNode *ast_binary(PrecOp operator,AstNode *left, AstNode *right, unsigned line)
+AstNode *ast_binary(PrecOp operator, AstNode *left, AstNode *right, unsigned line)
 {
     AstNode *node = ast_new(AST_BINARY, line);
     node->binaryOp.lNode = left;

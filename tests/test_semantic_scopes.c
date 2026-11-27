@@ -31,8 +31,7 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL &&
-            function->fnDef.body->kind == AST_BLOCK &&
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
             function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
@@ -70,10 +69,7 @@ static int test_parameter_scope(void)
         member = symtable_get_member(table, "x");
     }
 
-    int failed = result != 0 ||
-                 member == NULL ||
-                 member->dataType != TYPE_INT ||
-                 member->var.isModifiable;
+    int failed = result != 0 || member == NULL || member->dataType != TYPE_INT || member->var.isModifiable;
 
     cleanup_program(program);
 
@@ -119,11 +115,8 @@ static int test_separate_function_scopes(void)
     SymtableMember *fooX = symtable_get_member(foo->fnDef.body->block.localSymtable, "x");
     SymtableMember *barX = symtable_get_member(bar->fnDef.body->block.localSymtable, "x");
 
-    int failed = result != 0 ||
-                 fooX == NULL ||
-                 barX == NULL ||
-                 fooX->dataType != TYPE_INT ||
-                 barX->dataType != TYPE_STRING;
+    int failed =
+        result != 0 || fooX == NULL || barX == NULL || fooX->dataType != TYPE_INT || barX->dataType != TYPE_STRING;
 
     cleanup_program(program);
 

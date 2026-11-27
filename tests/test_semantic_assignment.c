@@ -29,7 +29,8 @@ static void cleanup_program(AstNode *program)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;
@@ -53,8 +54,7 @@ static int test_assignment_to_var(void)
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
                   ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_assign("x", ast_int_lit(20, 2), 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_int_lit(20, 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -74,8 +74,7 @@ static int test_assignment_to_val(void)
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
                   ast_var_def("x", false, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_assign("x", ast_int_lit(20, 2), 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_int_lit(20, 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -92,11 +91,9 @@ static int test_assignment_to_parameter(void)
     AstNode *program = ast_program(1);
     AstNode *foo = create_function("foo", false);
 
-    ast_list_push(&foo->fnDef.params,
-                  ast_param("x", ast_type(TYPE_INT, 1), 1));
+    ast_list_push(&foo->fnDef.params, ast_param("x", ast_type(TYPE_INT, 1), 1));
 
-    ast_list_push(&foo->fnDef.body->block.stmts,
-                  ast_assign("x", ast_int_lit(20, 2), 2));
+    ast_list_push(&foo->fnDef.body->block.stmts, ast_assign("x", ast_int_lit(20, 2), 2));
 
     ast_list_push(&program->program.fns, foo);
     ast_list_push(&program->program.fns, create_function("main", true));
@@ -114,8 +111,7 @@ static int test_assignment_to_unknown_variable(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_assign("unknown", ast_int_lit(20, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("unknown", ast_int_lit(20, 1), 1));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -135,8 +131,7 @@ static int test_unknown_variable_on_right_side(void)
     ast_list_push(&mainFunction->fnDef.body->block.stmts,
                   ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts,
-                  ast_assign("x", ast_id("unknown", 2), 2));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_id("unknown", 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
 
@@ -156,7 +151,8 @@ static int test_assignment_int_to_double(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", true, ast_type(TYPE_DOUBLE, 1), ast_double_lit(1.5, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", true, ast_type(TYPE_DOUBLE, 1), ast_double_lit(1.5, 1), 1));
     ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_int_lit(10, 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
@@ -174,7 +170,8 @@ static int test_assignment_double_to_int(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_double_lit(2.5, 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
@@ -192,7 +189,8 @@ static int test_assignment_wrong_string_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", true, ast_type(TYPE_INT, 1), ast_int_lit(10, 1), 1));
     ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_assign("x", ast_string_lit("hello", 2), 2));
 
     ast_list_push(&program->program.fns, mainFunction);
@@ -210,7 +208,8 @@ static int test_assignment_expression_type(void)
     AstNode *program = ast_program(1);
     AstNode *mainFunction = create_function("main", true);
 
-    ast_list_push(&mainFunction->fnDef.body->block.stmts, ast_var_def("x", true, ast_type(TYPE_DOUBLE, 1), ast_double_lit(1.5, 1), 1));
+    ast_list_push(&mainFunction->fnDef.body->block.stmts,
+                  ast_var_def("x", true, ast_type(TYPE_DOUBLE, 1), ast_double_lit(1.5, 1), 1));
 
     AstNode *expression = ast_binary(PREC_PLUS, ast_int_lit(10, 2), ast_double_lit(2.5, 2), 2);
 

@@ -7,10 +7,10 @@
  */
 
 #include "lexer.h"
+#include <errno.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
 // checks if character can be the first character of identifier
 static bool is_identifier_start(int c)
@@ -274,13 +274,11 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
     {
         if (c == '.' || c == 'e' || c == 'E')
         {
-            return read_double_literal(
-                lexer, numberText, length, capacity, c);
+            return read_double_literal(lexer, numberText, length, capacity, c);
         }
 
         // hexadecimal, binary and octal prefixes are not supported
-        if (c == 'x' || c == 'X' || c == 'b' || c == 'B' ||
-            c == 'o' || c == 'O')
+        if (c == 'x' || c == 'X' || c == 'b' || c == 'B' || c == 'o' || c == 'O')
         {
             free(numberText);
             token.type = TOKEN_ERROR;
@@ -355,8 +353,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
                 return token;
             }
 
-            if (!append_number_char(
-                    &numberText, &length, &capacity, (char)next))
+            if (!append_number_char(&numberText, &length, &capacity, (char)next))
             {
                 free(numberText);
                 token.type = TOKEN_ERROR;
@@ -368,8 +365,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
             continue;
         }
 
-        if (!append_number_char(
-                &numberText, &length, &capacity, (char)c))
+        if (!append_number_char(&numberText, &length, &capacity, (char)c))
         {
             free(numberText);
             token.type = TOKEN_ERROR;
@@ -382,8 +378,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
 
     if (c == '.' || c == 'e' || c == 'E')
     {
-        return read_double_literal(
-            lexer, numberText, length, capacity, c);
+        return read_double_literal(lexer, numberText, length, capacity, c);
     }
 
     // unsupported numeric suffix
@@ -426,8 +421,7 @@ static Token read_int_literal(Lexer *lexer, int firstChar)
 #pragma endregion
 
 // reads Double literal from input
-static Token read_double_literal(Lexer *lexer, char *numberText,
-                                 size_t length, size_t capacity, int c)
+static Token read_double_literal(Lexer *lexer, char *numberText, size_t length, size_t capacity, int c)
 {
     Token token;
     token.type = TOKEN_NUMBER_DOUBLE;
@@ -483,8 +477,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
                     return token;
                 }
 
-                if (!append_number_char(
-                        &numberText, &length, &capacity, (char)next))
+                if (!append_number_char(&numberText, &length, &capacity, (char)next))
                 {
                     free(numberText);
                     token.type = TOKEN_ERROR;
@@ -496,8 +489,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
                 continue;
             }
 
-            if (!append_number_char(
-                    &numberText, &length, &capacity, (char)c))
+            if (!append_number_char(&numberText, &length, &capacity, (char)c))
             {
                 free(numberText);
                 token.type = TOKEN_ERROR;
@@ -512,8 +504,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
     // exponent
     if (c == 'e' || c == 'E')
     {
-        if (!append_number_char(
-                &numberText, &length, &capacity, (char)c))
+        if (!append_number_char(&numberText, &length, &capacity, (char)c))
         {
             free(numberText);
             token.type = TOKEN_ERROR;
@@ -525,8 +516,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
 
         if (c == '+' || c == '-')
         {
-            if (!append_number_char(
-                    &numberText, &length, &capacity, (char)c))
+            if (!append_number_char(&numberText, &length, &capacity, (char)c))
             {
                 free(numberText);
                 token.type = TOKEN_ERROR;
@@ -573,8 +563,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
                     return token;
                 }
 
-                if (!append_number_char(
-                        &numberText, &length, &capacity, (char)next))
+                if (!append_number_char(&numberText, &length, &capacity, (char)next))
                 {
                     free(numberText);
                     token.type = TOKEN_ERROR;
@@ -586,8 +575,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
                 continue;
             }
 
-            if (!append_number_char(
-                    &numberText, &length, &capacity, (char)c))
+            if (!append_number_char(&numberText, &length, &capacity, (char)c))
             {
                 free(numberText);
                 token.type = TOKEN_ERROR;
@@ -618,8 +606,7 @@ static Token read_double_literal(Lexer *lexer, char *numberText,
     token.value.doubleValue = strtod(numberText, &endPtr);
 
     // complete literal must be converted and must fit into Double
-    if (endPtr == numberText || *endPtr != '\0' ||
-        !isfinite(token.value.doubleValue))
+    if (endPtr == numberText || *endPtr != '\0' || !isfinite(token.value.doubleValue))
     {
         free(numberText);
         token.type = TOKEN_ERROR;
@@ -1203,8 +1190,8 @@ void lexer_init(Lexer *lexer, FILE *input)
     lexer->continuationPrefixOpen = false;
 }
 
-/* 
- reads and returns next token from input 
+/*
+ reads and returns next token from input
  handles keywords, literals, operators, comments and indentation
 */
 Token lexer_next_token(Lexer *lexer)
@@ -1553,8 +1540,7 @@ Token lexer_next_token(Lexer *lexer)
 
             ungetc(next, lexer->input);
 
-            return read_double_literal(
-                lexer, numberText, length, capacity, '.');
+            return read_double_literal(lexer, numberText, length, capacity, '.');
         }
 
         if (next == EOF)

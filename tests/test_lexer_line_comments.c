@@ -56,9 +56,7 @@ static int test_three_tokens(const char *input, TokenType expectedFirst, TokenTy
 
     fclose(file);
 
-    bool passed = first.type == expectedFirst &&
-                second.type == expectedSecond &&
-                third.type == expectedThird;
+    bool passed = first.type == expectedFirst && second.type == expectedSecond && third.type == expectedThird;
 
     // AI-assisted code
     // Prompt: "Oprav memory leak v test_three_tokens tak, aby se vsechny tokeny

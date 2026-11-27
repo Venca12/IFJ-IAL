@@ -121,7 +121,8 @@ static void free_tables(AstNode *node)
     }
 }
 
-static int run_case(const char *name, int lambdaKind, int typed, int callKind, int location, int expectedError, DataType expectedType)
+static int run_case(const char *name, int lambdaKind, int typed, int callKind, int location, int expectedError,
+                    DataType expectedType)
 {
     AstNode *program = ast_program(1);
     AstNode *mainFunction = ast_fn_def("main", true, 1);

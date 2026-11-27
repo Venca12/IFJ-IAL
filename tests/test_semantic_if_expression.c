@@ -160,7 +160,8 @@ static void free_tables(AstNode *node)
     }
 }
 
-static int run_case(const char *name, int placement, int condition, int thenKind, int elseKind, int nested, int expected, DataType expectedType)
+static int run_case(const char *name, int placement, int condition, int thenKind, int elseKind, int nested,
+                    int expected, DataType expectedType)
 {
     AstNode *program = ast_program(1);
     AstNode *function = ast_fn_def("foo", false, 1);
@@ -206,7 +207,8 @@ static int run_case(const char *name, int placement, int condition, int thenKind
         }
         else if (placement == 4)
         {
-            ast_list_push(&block->block.stmts, ast_var_def("result", true, ast_type(TYPE_INT, 1), ast_int_lit(0, 1), 1));
+            ast_list_push(&block->block.stmts,
+                          ast_var_def("result", true, ast_type(TYPE_INT, 1), ast_int_lit(0, 1), 1));
             ast_list_push(&block->block.stmts, ast_assign("result", conditional, 1));
             ast_list_push(&block->block.stmts, ast_id("result", 1));
         }

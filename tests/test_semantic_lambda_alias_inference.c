@@ -154,7 +154,8 @@ static int run_case(const char *name, int kind, int expected, DataType expectedT
                 hasParameter = false;
             }
 
-            ast_list_push(&body->block.stmts, ast_var_def("f", false, NULL, lambda_value(TYPE_INT, resultType, hasParameter), 1));
+            ast_list_push(&body->block.stmts,
+                          ast_var_def("f", false, NULL, lambda_value(TYPE_INT, resultType, hasParameter), 1));
             initial = ast_id("f", 1);
         }
 
@@ -205,14 +206,14 @@ static int run_case(const char *name, int kind, int expected, DataType expectedT
         failed = member == NULL || member->dataType != expectedType;
     }
 
-    printf("%s %s: expected %d, got %d\n",
-           failed ? "FAIL" : "PASS", name, expected, actual);
+    printf("%s %s: expected %d, got %d\n", failed ? "FAIL" : "PASS", name, expected, actual);
 
     for (size_t i = 0; i < program->program.fns.count; i++)
     {
         AstNode *function = program->program.fns.items[i];
 
-        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK && function->fnDef.body->block.localSymtable != NULL)
+        if (function->fnDef.body != NULL && function->fnDef.body->kind == AST_BLOCK &&
+            function->fnDef.body->block.localSymtable != NULL)
         {
             symtable_free(function->fnDef.body->block.localSymtable);
             function->fnDef.body->block.localSymtable = NULL;

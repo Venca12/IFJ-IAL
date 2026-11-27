@@ -1,5 +1,5 @@
 /**
-* @file parser.c
+ * @file parser.c
  * @brief Syntactic analysis of statements by recursive descent (expressions are handled by expr_parse)
  * Project: Compiler IFJ26
  *
@@ -71,7 +71,6 @@ void token_fprint(FILE *out, const Token *tok)
     }
 }
 
-
 /** tok is an ID with the given text (ifj26, to, until, by are IDs, not keywords). */
 bool at_word(Parser *p, char *word)
 {
@@ -89,7 +88,6 @@ void parser_error(Parser *p, const int code, const char *msg)
         fprintf(stderr, "\n");
     }
 }
-
 
 /** Next token from the lexer; keeps its text for later, TOKEN_ERROR -> error 1. */
 Token fetch(Parser *p)
@@ -736,7 +734,7 @@ AstNode *parse_while(Parser *p)
 }
 
 /** Rules 65-68, 98: if | lambda | ( ) | expr */
-AstNode* parse_value(Parser *p)
+AstNode *parse_value(Parser *p)
 {
     if (p->tok.type == TOKEN_KW_IF)
     {
