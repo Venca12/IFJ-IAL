@@ -82,7 +82,7 @@ AstNode *expr_parse(Parser *p)
         }
         if (input->operator == PREC_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN) // detect Unit in expression
         {
-            parser_error(p, 2, "Expression syntax error: Unit in expression");
+            parser_error(p, 2, "Expression syntax error");
             stack_destroy(stack);
             return NULL;
         }

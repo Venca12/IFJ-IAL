@@ -234,7 +234,6 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
             // TODO: Again, condition to evaluate, then generate code for body
             error = gen_while(statement, tableList, continueCounter, ifCounter, whileCounter, retType);
             // loop -> returns unit
-            printf("PUSHS nil@nil\n");
             break;
         case AST_FOR:
             // TODO: differently given condition, but still should be just eval condition -> then block body
@@ -568,12 +567,13 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
     // TODO: Short-circuit evaluation
     switch (condition->kind)
     {
+    case AST_CALL:
     case AST_UNARY:
     case AST_BINARY:
         error = gen_eval_expr(condition, tableList, continueCounter);
         break;
     case AST_BOOL_LIT:
-        printf("PUSHS %s\n", condition->boolLit.value ? "true" : "false");
+        printf("PUSHS %s\n", condition->boolLit.value ? "bool@true" : "bool@false");
         break;
     case AST_ID:
         size_t indent;
@@ -591,6 +591,7 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
         printf("LABEL CONTINUE%zu\n", *continueCounter);
         (*continueCounter)++;
         printf("PUSHS LF@%s_%zu\n", condition->id.name, indent);
+        break;
     default:
         fprintf(stderr, "ERROR: gen_condition(): unexpected node type passed as a parameter: %d \n", condition->kind);
         return INTERNAL_ERR;
@@ -683,7 +684,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
             }
             if (varType == TYPE_INT)
             {
-                printf("INT2FLOAT LF@%s_%zu LF%s_%zu\n", ret->id.name, indentCounter, ret->id.name, indentCounter);
+                printf("INT2FLOAT LF@%s_%zu LF@%s_%zu\n", ret->id.name, indentCounter, ret->id.name, indentCounter);
             }
         }
         printf("PUSHS LF@%s_%zu\n", ret->id.name, indentCounter);
@@ -1042,11 +1043,41 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         fprintf(stderr, "DEBUG: gen_eval_expr(): Binary node, operator type %d\n", node->binaryOp.operator);
         // Evaluate left side - this should always have a left side, since if it doesnt -> its a literal or func call
         error = gen_eval_expr(node->binaryOp.lNode, tableList, continueCounter/*, targetType*/);
+        size_t localContinueCounter = *continueCounter;
+
+        if (node->binaryOp.operator == PREC_AND)
+        {
+            printf("PUSHS bool@false\n"); // if left side of || is false, skip right side
+            printf("JUMPIFEQS CANEND%zu\n", *continueCounter); // cannot be true
+
+            printf("JUMP CONTINUE%zu\n", *continueCounter); // can still be true
+
+            printf("LABEL CANEND%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@false\n");
+            return 0;
+        }
+        if (node->binaryOp.operator == PREC_OR)
+        {
+            printf("PUSHS bool@true\n"); // if left side of || is false, skip right side
+            printf("JUMPIFEQS CANEND%zu\n", *continueCounter); // cannot be false
+
+            printf("JUMP CONTINUE%zu\n", *continueCounter); // can still be false
+
+            printf("LABEL CANEND%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@true\n");
+            return 0;
+        }
         if (error)
         {
             return error;
         }
         // Right
+        if (node->binaryOp.operator == PREC_AND || node->binaryOp.operator == PREC_OR)
+        {
+            printf("LABEL CONTINUE%zu\n", localContinueCounter);
+        }
         error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter/*, targetType*/);
         if (error)
         {
