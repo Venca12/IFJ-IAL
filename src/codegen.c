@@ -677,6 +677,7 @@ int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter
     {
         fprintf(stderr, "DEBUG: gen_if(): Else branch doesnt exist\n");
         printf("LABEL IF%zu\n", elseNumber);
+        printf("PUSHS nil@nil\n");
         return error;
     }
     // Jump to the end of if-else
