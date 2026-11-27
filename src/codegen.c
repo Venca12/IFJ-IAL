@@ -443,6 +443,21 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
         {
             printf("POPS GF@discard\n");
         }
+        // If statement is last, return type is double and its type is int, convert
+        if (i == stmtCount - 1 && retType == TYPE_DOUBLE)
+        {
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@return\n");
+            printf("DEFVAR TF@type\n");
+            printf("POPS TF@return\n");
+            printf("TYPE TF@type TF@return\n");
+            printf("JUMPIFEQ CONTINUE_stmt%zu TF@type string@float\n", *continueCounter);
+            printf("PUSHS TF@return\n");
+            printf("INT2FLOATS\n");
+            printf("POPS TF@return\n");
+            printf("LABEL CONTINUE_stmt%zu\n", *continueCounter);
+            printf("PUSHS TF@return\n");
+        }
     } // end for
 
     return error;
@@ -878,6 +893,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
             }
             if (fnType == TYPE_INT)
             {
+                printf("CREATEFRAME\n");
                 printf("DEFVAR TF@callRet\n");
                 printf("POPS TF@callRet\n");
                 printf("INT2FLOAT TF@callRet TF@callRet\n");
@@ -895,6 +911,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
     case AST_INT_LIT:
         if (retType == TYPE_DOUBLE)
         {
+            printf("CREATEFRAME\n");
             printf("DEFVAR TF@intLit\n");
             printf("INT2FLOAT TF@intLit int@%lld\n", ret->intLit.value);
             printf("PUSHS TF@intLit\n");
@@ -1171,7 +1188,6 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, Dat
         }
         break;
     case AST_IF:
-        //TODO: generate if statement evaluation, return value on stack
         error = gen_if(rhs, tableList, continueCounter, ifCounter, whileCounter, funcRetType);
         printf("POPS LF@%s_%zu\n", name, indentCounter);
         break;
