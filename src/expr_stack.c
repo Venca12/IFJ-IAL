@@ -34,7 +34,7 @@ ExprStack* stack_init()
     return stack;
 }
 
-void stack_push(ExprStack** stack, StackElem* elem)
+void stack_push(ExprStack** stack, StackElem* elem) // push to stack top
 {
     if (stack == NULL )
     {
@@ -57,22 +57,13 @@ void stack_push(ExprStack** stack, StackElem* elem)
 
 void stack_push_after(ExprStack** stack, StackElem* elem) // push < left of E, if there are any
 {
-    if (stack == NULL )
+    if (stack == NULL || (*stack)->top == NULL || elem == NULL)
     {
-        fprintf(stderr, "Error pushing to stack in push after\n");
+        fprintf(stderr, "Error pushing to stack\n");
         exit(99);
     }
-    if ((*stack)->top == NULL )
-    {
-        fprintf(stderr, "Error top is null in push after\n");
-        exit(99);
-    }
-    if (elem == NULL )
-    {
-        fprintf(stderr, "Error elem is null in push after\n");
-        exit(99);
-    }
-    if ((*stack)->top->type == EXPR_NON_TERMINAL)
+
+    if ((*stack)->top->type == EXPR_NON_TERMINAL) // if there aren't any E then push to top of stack
     {
         elem->next = (*stack)->top->next;
         (*stack)->top->next = elem;
@@ -104,7 +95,8 @@ StackElem* stack_top_terminal(const ExprStack* stack)
         exit(99);
     }
     StackElem* elem = stack->top;
-    while (elem != NULL)
+
+    while (elem != NULL) // search stack for the first terminal
     {
         if (elem->type == EXPR_TERMINAL || elem->type == EXPR_BRACE)
         {
@@ -112,7 +104,7 @@ StackElem* stack_top_terminal(const ExprStack* stack)
         }
         elem = elem->next;
     }
-    return NULL;
+    return NULL; // ERROR, terminal $ should always be in stack
 }
 
 bool stack_has_end_expression(const ExprStack* stack, bool newTokensIncoming) // expression parsing should stop when the only elements on stack are $E
