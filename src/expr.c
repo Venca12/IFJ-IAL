@@ -80,7 +80,7 @@ AstNode *expr_parse(Parser *p)
                 input = get_stack_elem(p, stack, endToken); // push $ and end expression parsing
             }
         }
-        if (input->operator == PREC_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN)
+        if (input->operator == PREC_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN) // detect Unit in expression
         {
             parser_error(p, 2, "Expression syntax error: Unit in expression");
             stack_destroy(stack);
