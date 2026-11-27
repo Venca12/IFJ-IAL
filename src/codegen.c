@@ -154,6 +154,18 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
         const AstNode *param = func->fnDef.params.items[i-1];
         printf("DEFVAR LF@%s_1\n", param->param.name);
         printf("POPS LF@%s_1\n", param->param.name);
+        if (param->param.type->type.base == TYPE_DOUBLE)
+        {
+            fprintf(stderr, "DEBUG: gen_function_header(): Param type is double, so conversion from int might be needed\n");
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@type\n");
+            printf("TYPE TF@type LF@%s_1\n", param->param.name);
+            printf("JUMPIFEQ CONTINUE_%s_%zu TF@type string@float\n", func->fnDef.name, i-1);
+            printf("PUSHS LF@%s_1\n", param->param.name);
+            printf("INT2FLOATS\n");
+            printf("POPS LF@%s_1\n", param->param.name);
+            printf("LABEL CONTINUE_%s_%zu\n", func->fnDef.name, i-1);
+        }
     }
     return 0;
 }
