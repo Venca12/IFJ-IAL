@@ -12,6 +12,7 @@
 #include "ast.h"
 #include "symtable.h"
 #include "linked_list.h"
+#include "stdint.h"
 
 /**
  * @brief Entry point to code generator.
@@ -39,6 +40,10 @@ int gen_loop_over_program(const AstNode* program, LinkedList* tableList, size_t*
  * @return Error value or 0
  */
 int gen_function_header(const AstNode* func, bool tempFrameActive);
+
+int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars, size_t* continueCounter);
+
+void gen_free_first_list(LinkedList** tableList);
 
 void gen_free_table_from_list(LinkedList *tableList);
 
@@ -94,6 +99,8 @@ int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter
 int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCounter);
 
 int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
+
+int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType);
 
 int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive);
 

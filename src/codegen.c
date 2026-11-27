@@ -154,8 +154,192 @@ int gen_function_header(const AstNode* func, const bool tempFrameActive)
         const AstNode *param = func->fnDef.params.items[i-1];
         printf("DEFVAR LF@%s_1\n", param->param.name);
         printf("POPS LF@%s_1\n", param->param.name);
+        if (param->param.type->type.base == TYPE_DOUBLE)
+        {
+            fprintf(stderr, "DEBUG: gen_function_header(): Param type is double, so conversion from int might be needed\n");
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@type\n");
+            printf("TYPE TF@type LF@%s_1\n", param->param.name);
+            printf("JUMPIFEQ CONTINUE_%s_%zu TF@type string@float\n", func->fnDef.name, i-1);
+            printf("PUSHS LF@%s_1\n", param->param.name);
+            printf("INT2FLOATS\n");
+            printf("POPS LF@%s_1\n", param->param.name);
+            printf("LABEL CONTINUE_%s_%zu\n", func->fnDef.name, i-1);
+        }
     }
     return 0;
+}
+
+int gen_define_all_variables(const AstNode* body, LinkedList* tableList, Symtable** definedVars, size_t* continueCounter)
+{
+    if (body == NULL || tableList == NULL || tableList->head == NULL)
+    {
+        fprintf(stderr, "ERROR: gen_define_all_variables(): NULL body or tableList\n");
+        return INTERNAL_ERR;
+    }
+    int error = 0;
+    size_t stmtCount;
+    if (body->kind != AST_BLOCK)
+    {
+        stmtCount = 1;
+    }
+    else
+    {
+        stmtCount = body->block.stmts.count;
+    }
+
+    const AstNode* stmt;
+
+    for (size_t i = 0; i < stmtCount; i++)
+    {
+        if (body->kind != AST_BLOCK)
+        {
+            stmt = body;
+        }
+        else
+        {
+            stmt = body->block.stmts.items[i];
+        }
+
+        if (stmt == NULL)
+        {
+            fprintf(stderr, "ERROR: gen_define_all_variables(): NULL stmt in body\n");
+        }
+
+        switch (stmt->kind)
+        {
+        case AST_VAR_DEF:
+            {}
+            size_t indent;
+            // Get variable indentation to name mangle
+            error = gen_find_variable_indentation(stmt->varDef.name, tableList, &indent);
+            if (error)
+            {
+                break;
+            }
+
+            // AI Assisted code - same prompt: Heres a code that should generate assembly-like instructions. Those and input language are specified in the second file. Now, with test input, that contains multiple definitions of a variable of the same name, with the same indentation - i.e. in an if - else statement, both paths define their own variable. Since i hoist these definitions to the top of the function, i end up redefining these variables. How can i control this, so that they define only once
+            // Build mangled key "name_indent"
+            int needed = snprintf(NULL, 0, "%s_%zu", stmt->varDef.name, indent);
+            char* mangled = malloc((size_t)needed + 1);
+            if (!mangled)
+            {
+                return INTERNAL_ERR;
+            }
+            snprintf(mangled, (size_t)needed + 1, "%s_%zu", stmt->varDef.name, indent);
+            // Check whether this var was already defined before
+            if (symtable_get_member(*definedVars, mangled) == NULL)
+            {
+                SymtableMember member;
+                member.id = mangled;
+
+                symtable_add_member(definedVars, member);
+                // Define the variable
+                printf("DEFVAR LF@%s\n", mangled);
+            }
+            free(mangled);
+            // END AI Assisted code - continued in gen_function_body
+            break;
+        case AST_ASSIGN:
+            // This can contain variable definition only if it has a multiline block
+            if (stmt->assign.value->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->assign.value->block.localSymtable);
+                gen_define_all_variables(stmt->assign.value, tableList, definedVars, continueCounter);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_FOR:
+            // AI Assisted code: Model: Gemini Neon; Prompt: I added a basic check for 0 step in for loop. How should I go about implementing the generator and guards? (together with context - this file and part of language specification)
+            // Hoist hidden end & step vars (unique per AST_FOR node)
+            {}
+            uintptr_t id = (uintptr_t)stmt;
+            printf("DEFVAR LF@__for_to_%zx\n", id);
+            printf("DEFVAR LF@__for_step_%zx\n", id);
+            printf("DEFVAR LF@__for_from_%zx\n", id);
+
+
+            // Push the for loop's local symtable (containing the control var)
+            if (stmt->forStmt.body->kind != AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->forStmt.localSymtable);
+            }
+
+            // Hoist control variable
+            printf("DEFVAR LF@__for_i_%zx\n", id);
+
+            if (symtable_get_member(*definedVars, stmt->forStmt.var) == NULL)
+            {
+                SymtableMember member;
+                member.id = stmt->forStmt.var;
+
+                symtable_add_member(definedVars, member);
+                // Define the variable
+                printf("DEFVAR LF@%s\n", stmt->forStmt.var);
+            }
+            // free(stmt->forStmt.var);
+
+            // Recurse into body
+            if (stmt->forStmt.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->forStmt.body->block.localSymtable);
+                gen_define_all_variables(stmt->forStmt.body, tableList, definedVars, continueCounter);
+            }
+            gen_free_first_list(&tableList);
+            break;
+        case AST_WHILE:
+            if (stmt->whileStmt.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->whileStmt.body->block.localSymtable);
+                gen_define_all_variables(stmt->whileStmt.body, tableList, definedVars, continueCounter);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_IF:
+            // This can contain variable definition only if it has a multiline block
+            if (stmt->ifStmt.thenBranch->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->ifStmt.thenBranch->block.localSymtable);
+                gen_define_all_variables(stmt->ifStmt.thenBranch, tableList, definedVars, continueCounter);
+                gen_free_first_list(&tableList);
+            }
+            // Else branch the same, but can be NULL
+            if (stmt->ifStmt.elseBranch == NULL)
+            {
+                break;
+            }
+            if (stmt->ifStmt.elseBranch->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->ifStmt.elseBranch->block.localSymtable);
+                gen_define_all_variables(stmt->ifStmt.elseBranch, tableList, definedVars, continueCounter);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_LAMBDA:
+            if (stmt->lambda.body->kind == AST_BLOCK)
+            {
+                list_prepend(&tableList, stmt->lambda.body->block.localSymtable);
+                gen_define_all_variables(stmt->lambda.body, tableList, definedVars, continueCounter);
+                gen_free_first_list(&tableList);
+            }
+            break;
+        case AST_RETURN:
+            fprintf(stderr, "DEBUG: gen_define_all_variables(): Called on return node kind\n");
+            break;
+        default:
+            fprintf(stderr, "DEBUG: gen_define_all_variables(): Called on unknown node kind %d\n", stmt->kind);
+            break;
+        }
+    }
+
+    return error;
+}
+
+void gen_free_first_list(LinkedList** tableList)
+{
+    ListEntry* deletedEntry;
+    list_delete_first(tableList, &deletedEntry);
+    free(deletedEntry);
 }
 
 void gen_free_table_from_list(LinkedList *tableList)
@@ -234,10 +418,10 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
             // TODO: Again, condition to evaluate, then generate code for body
             error = gen_while(statement, tableList, continueCounter, ifCounter, whileCounter, retType);
             // loop -> returns unit
-            printf("PUSHS nil@nil\n");
             break;
         case AST_FOR:
             // TODO: differently given condition, but still should be just eval condition -> then block body
+            error = gen_for(statement, tableList, continueCounter, ifCounter, whileCounter, retType);
             // loop -> returns unit
             printf("PUSHS nil@nil\n");
             break;
@@ -264,7 +448,7 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
             printf("PUSHS bool@%s\n", statement->boolLit.value ? "true" : "false");
             break;
         case AST_DOUBLE_LIT:
-            printf("PUSHS double@%a\n", statement->doubleLit.value);
+            printf("PUSHS float@%a\n", statement->doubleLit.value);
             break;
         case AST_INT_LIT:
             printf("PUSHS int@%lld\n", statement->intLit.value);
@@ -294,6 +478,21 @@ int gen_statement_or_block(AstNode* node, LinkedList* tableList, size_t* continu
         if (i != stmtCount - 1)
         {
             printf("POPS GF@discard\n");
+        }
+        // If statement is last, return type is double and its type is int, convert
+        if (i == stmtCount - 1 && retType == TYPE_DOUBLE)
+        {
+            printf("CREATEFRAME\n");
+            printf("DEFVAR TF@return\n");
+            printf("DEFVAR TF@type\n");
+            printf("POPS TF@return\n");
+            printf("TYPE TF@type TF@return\n");
+            printf("JUMPIFEQ CONTINUE_stmt%zu TF@type string@float\n", *continueCounter);
+            printf("PUSHS TF@return\n");
+            printf("INT2FLOATS\n");
+            printf("POPS TF@return\n");
+            printf("LABEL CONTINUE_stmt%zu\n", *continueCounter);
+            printf("PUSHS TF@return\n");
         }
     } // end for
 
@@ -329,6 +528,17 @@ int gen_function_body(const AstNode* func, LinkedList* tableList, bool tempFrame
     {
         fprintf(stderr, "DEBUG: gen_function_body(): block fn body\n");
         list_prepend(&tableList, body->block.localSymtable);
+    }
+
+    // AI Assisted code: Model: Gemini Neon; Prompt: Heres a code that should generate assembly-like instructions. Those and input language are specified in the second file. Now, with test input, that contains multiple definitions of a variable of the same name, with the same indentation - i.e. in an if - else statement, both paths define their own variable. Since i hoist these definitions to the top of the function, i end up redefining these variables. How can i control this, so that they define only once
+    Symtable* definedVars = symtable_new();
+    error = gen_define_all_variables(body, tableList, &definedVars, continueCounter);
+    symtable_free(definedVars);
+
+    // All variables defined later in this function will be defined here, later just assigned to
+    if (error)
+    {
+        return error;
     }
 
     // Loop over statements in block, each could be a different node kind
@@ -530,6 +740,7 @@ int gen_if(const AstNode* ifNode, LinkedList* tableList, size_t* continueCounter
     {
         fprintf(stderr, "DEBUG: gen_if(): Else branch doesnt exist\n");
         printf("LABEL IF%zu\n", elseNumber);
+        printf("PUSHS nil@nil\n");
         return error;
     }
     // Jump to the end of if-else
@@ -568,12 +779,13 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
     // TODO: Short-circuit evaluation
     switch (condition->kind)
     {
+    case AST_CALL:
     case AST_UNARY:
     case AST_BINARY:
         error = gen_eval_expr(condition, tableList, continueCounter);
         break;
     case AST_BOOL_LIT:
-        printf("PUSHS %s\n", condition->boolLit.value ? "true" : "false");
+        printf("PUSHS %s\n", condition->boolLit.value ? "bool@true" : "bool@false");
         break;
     case AST_ID:
         size_t indent;
@@ -591,6 +803,7 @@ int gen_condition(AstNode* condition, LinkedList* tableList, size_t* continueCou
         printf("LABEL CONTINUE%zu\n", *continueCounter);
         (*continueCounter)++;
         printf("PUSHS LF@%s_%zu\n", condition->id.name, indent);
+        break;
     default:
         fprintf(stderr, "ERROR: gen_condition(): unexpected node type passed as a parameter: %d \n", condition->kind);
         return INTERNAL_ERR;
@@ -659,6 +872,131 @@ int gen_while(AstNode* whileNode, LinkedList* tableList, size_t* continueCounter
     return error;
 }
 
+int gen_for(AstNode* forNode, LinkedList* tableList, size_t* continueCounter, size_t* ifCounter, size_t* whileCounter, DataType retType)
+{
+    int error = 0;
+    if (!forNode || !tableList || !continueCounter || !ifCounter || !whileCounter)
+    {
+        fprintf(stderr,"ERROR: gen_for(): Pointer is NULL\n");
+        return INTERNAL_ERR;
+    }
+    if (forNode->kind != AST_FOR)
+    {
+        fprintf(stderr, "ERROR: gen_for(): unexpected node kind: %d\n", forNode->kind);
+        return INTERNAL_ERR;
+    }
+
+    error = gen_eval_expr(forNode->forStmt.to, tableList, continueCounter);
+    if (error)
+    {
+        return INTERNAL_ERR;
+    }
+    printf("POPS LF@__for_to_%zx\n", (uintptr_t)forNode);
+
+    if (forNode->forStmt.step != NULL)
+    {
+        error = gen_eval_expr(forNode->forStmt.step, tableList, continueCounter);
+        if (error)
+        {
+            return INTERNAL_ERR;
+        }
+    }
+    else
+    {
+        printf("PUSHS int@1\n");
+    }
+    printf("POPS LF@__for_step_%zx\n", (uintptr_t)forNode);
+
+    error = gen_eval_expr(forNode->forStmt.from, tableList, continueCounter);
+    if (error)
+    {
+        return INTERNAL_ERR;
+    }
+    printf("POPS LF@__for_from_%zx\n", (uintptr_t)forNode);
+
+    printf("CREATEFRAME\n");
+    printf("JUMPIFNEQ CONTINUE%zu LF@__for_step_%zx int@0\n", *continueCounter, (uintptr_t)forNode); // Its 0
+    printf("EXIT int@40\n");
+    printf("LABEL CONTINUE%zu\n", *continueCounter);
+    (*continueCounter)++;
+
+    size_t loopBackNum = *whileCounter;
+    (*whileCounter)++;
+    size_t endLoopNum = *whileCounter;
+    (*whileCounter)++;
+    size_t secondCheck = *whileCounter;
+    (*whileCounter)++;
+    size_t afterChecks = *whileCounter;
+    (*whileCounter)++;
+
+
+    printf("MOVE LF@__for_i_%zx LF@__for_from_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    printf("LABEL FOR%zu\n", loopBackNum);
+    // If step > 0, check if i > to, i >= until - bool inclusive
+    printf("CREATEFRAME\n");
+    printf("DEFVAR TF@result\n");
+    // step < 0 ?
+    printf("LT TF@result LF@__for_step_%zx int@0\n", (uintptr_t)forNode);
+    printf("JUMPIFEQ FOR%zu TF@result bool@true\n", secondCheck);
+    // step is positive -> check if i > to or >= to end the loop
+    printf("GT TF@result LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    // Inclusive is true if upper bound is included -> i has to be greater than bound
+    if (!forNode->forStmt.inclusive)
+    {
+        printf("DEFVAR TF@result2\n");
+        printf("EQ TF@result2 LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+        printf("PUSHS TF@result\n");
+        printf("PUSHS TF@result2\n");
+        printf("ANDS TF@result\n");
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+    else
+    {
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+    printf("JUMP FOR%zu\n", afterChecks);
+    // If step < 0, check if i < to, i <= until
+    printf("LABEL FOR%zu\n", secondCheck);
+    printf("LT TF@result LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+    // Inclusive is true if upper bound is included -> i has to be greater than bound
+    if (!forNode->forStmt.inclusive)
+    {
+        printf("DEFVAR TF@result2\n");
+        printf("EQ TF@result2 LF@__for_i_%zx LF@__for_to_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode);
+        printf("PUSHS TF@result\n");
+        printf("PUSHS TF@result2\n");
+        printf("ANDS TF@result\n");
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+    else
+    {
+        printf("JUMPIFEQ FOR%zu TF@result bool@true\n", endLoopNum);
+    }
+
+    printf("LABEL FOR%zu\n", afterChecks);
+    if (forNode->forStmt.body->kind != AST_BLOCK)
+    {
+        list_prepend(&tableList, forNode->forStmt.localSymtable);
+    }
+    else
+    {
+        list_prepend(&tableList, forNode->forStmt.body->block.localSymtable);
+    }
+    error = gen_statement_or_block(forNode->forStmt.body, tableList, continueCounter, ifCounter, whileCounter, retType, true);
+    if (error)
+    {
+        return error;
+    }
+    gen_free_table_from_list(tableList);
+
+    printf("POPS GF@discard\n");
+    printf("ADD LF@__for_i_%zx LF@__for_i_%zx LF@__for_step_%zx\n", (uintptr_t)forNode, (uintptr_t)forNode, (uintptr_t)forNode);
+
+    printf("JUMP FOR%zu\n", loopBackNum);
+    printf("LABEL FOR%zu\n", endLoopNum);
+    return error;
+}
+
 int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* continueCounter, bool tempFrameActive)
 {
     int error = 0;
@@ -683,7 +1021,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
             }
             if (varType == TYPE_INT)
             {
-                printf("INT2FLOAT LF@%s_%zu LF%s_%zu\n", ret->id.name, indentCounter, ret->id.name, indentCounter);
+                printf("INT2FLOAT LF@%s_%zu LF@%s_%zu\n", ret->id.name, indentCounter, ret->id.name, indentCounter);
             }
         }
         printf("PUSHS LF@%s_%zu\n", ret->id.name, indentCounter);
@@ -716,6 +1054,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
             }
             if (fnType == TYPE_INT)
             {
+                printf("CREATEFRAME\n");
                 printf("DEFVAR TF@callRet\n");
                 printf("POPS TF@callRet\n");
                 printf("INT2FLOAT TF@callRet TF@callRet\n");
@@ -733,6 +1072,7 @@ int gen_return(AstNode* ret, DataType retType, LinkedList* tableList, size_t* co
     case AST_INT_LIT:
         if (retType == TYPE_DOUBLE)
         {
+            printf("CREATEFRAME\n");
             printf("DEFVAR TF@intLit\n");
             printf("INT2FLOAT TF@intLit int@%lld\n", ret->intLit.value);
             printf("PUSHS TF@intLit\n");
@@ -811,7 +1151,7 @@ int gen_defvar(const AstNode* varDef, LinkedList* tableList, DataType retType, s
     // Variable definition should always be inside a function, and every function body generates CREATEFRAME first. So its ok to use LF.
     if (!isInLoop)
     {
-        printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
+        // printf("DEFVAR LF@%s_%zu\n", name, indentCounter);
     }
 
     int error = 0;
@@ -1009,7 +1349,6 @@ int gen_var_rhs(const AstNode* rhs, LinkedList* tableList, DataType defType, Dat
         }
         break;
     case AST_IF:
-        //TODO: generate if statement evaluation, return value on stack
         error = gen_if(rhs, tableList, continueCounter, ifCounter, whileCounter, funcRetType);
         printf("POPS LF@%s_%zu\n", name, indentCounter);
         break;
@@ -1046,7 +1385,37 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         {
             return error;
         }
+        size_t localContinueCounter = *continueCounter;
+
+        if (node->binaryOp.operator == PREC_AND)
+        {
+            printf("PUSHS bool@false\n"); // if left side of && is false, skip right side
+            printf("JUMPIFNEQS CONTINUE%zu\n", *continueCounter); // cannot be true
+            printf("PUSHS bool@false\n");
+            printf("JUMP CANEND%zu\n", localContinueCounter); // can still be true
+        }
+        if (node->binaryOp.operator == PREC_OR)
+        {
+            printf("PUSHS bool@true\n"); // if left side of || is true, skip right side
+            printf("JUMPIFNEQS CONTINUE%zu\n", *continueCounter);
+            printf("PUSHS bool@true\n");
+            printf("JUMP CANEND%zu\n", localContinueCounter); // can still be true
+        }
+        if (node->binaryOp.operator == PREC_AND)
+        {
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@true\n");
+        }
+        if (node->binaryOp.operator == PREC_OR)
+        {
+            fprintf(stderr, "DEBUG: gen_eval_expr(): localContinueCounter = %zu, continueCounter = %zu\n", localContinueCounter, *continueCounter);
+            printf("LABEL CONTINUE%zu\n", *continueCounter);
+            (*continueCounter)++;
+            printf("PUSHS bool@false\n");
+        }
         // Right
+        (*continueCounter)++;
         error = gen_eval_expr(node->binaryOp.rNode, tableList, continueCounter/*, targetType*/);
         if (error)
         {
@@ -1057,6 +1426,8 @@ int gen_eval_expr(const AstNode* node, LinkedList* tableList, size_t* continueCo
         {
             return error;
         }
+        printf("LABEL CANEND%zu\n", localContinueCounter);
+        fprintf(stderr, "DEBUG: gen_eval_expr(): localContinueCounter = %zu, continueCounter = %zu\n", localContinueCounter, *continueCounter);
         break;
     case AST_UNARY:
         fprintf(stderr, "DEBUG: gen_eval_expr(): Unary node, operator type %d\n", node->unaryOp.operator);

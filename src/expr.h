@@ -17,13 +17,18 @@
 AstNode *expr_parse(Parser *p);
 /**
  *
- * @brief get stack element containing generated node from input token
+ * @brief create stack element containing generated node from input token
+ * @param p for checking next incoming token
+ * @param stack containing all stack elements
+ * @param token to be made into stackElem
+ * @return stack element created from token or NULL on error
  */
 StackElem *get_stack_elem(Parser* p, const ExprStack* stack, Token token);
+/**
+ *
+ * @param stack containing all stack elements
+ * @param p for error messages
+ * @return non terminal from inner expression or NULL on error
+ */
 StackElem* reduce_expr(ExprStack* stack, Parser *p);
 #endif // EXPR_H
-
-// dostanu expr, projde precedenckou od < do >, kdyz se narazi na > tak se zkontroluje pravidlo a vytvori se node pro expr strom co budu delat.
-// Kdyz narazim na volani funkce tak asi zavolam parser?)
-
-// u parametru funkci neni nikde v symtable poznacene ze to je parametr -> parametry funkci budou zahrnuty do symtable bloku definice funkce
