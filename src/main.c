@@ -40,8 +40,9 @@ int main(int argc, char **argv){
         return error;
     }
 
-    gen_start(ast, ast->program.globalSymtable);
+    error = gen_start(ast, ast->program.globalSymtable);
 
 
     ast_free_all();
+    return error;
 }
