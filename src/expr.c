@@ -9,21 +9,23 @@
 #include "../src/expr.h"
 #include <stdlib.h>
 
+// check if expr should still ask for tokens or start reducing only what is on stack
 static bool expr_tokens_incoming(const Token token, bool inBraces)
 {
-    TokenType endTokens[9] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
+    // tokens that signify the end of expression
+    const TokenType endTokens[9] = {TOKEN_EOL, TOKEN_KW_THEN, TOKEN_KW_DO, TOKEN_KW_ELSE,
                              TOKEN_COMMA, TOKEN_SEMICOLON, TOKEN_DEDENT, TOKEN_EOF, TOKEN_KW_IF};
 
-    if (inBraces != 0 && token.type == TOKEN_EOL)
+    if (inBraces != 0 && token.type == TOKEN_EOL) // ignore EOL inside braces
     {
         return true;
     }
-    if (inBraces == 0 &&token.type == TOKEN_RIGHT_PAREN)
+    if (inBraces == 0 &&token.type == TOKEN_RIGHT_PAREN) // expression is inside function call (there is no left brace)
     {
         return false;
     }
 
-    for (int i = 0; i < 9; i++)
+    for (int i = 0; i < 9; i++) // check if current token ending the expression
     {
         if (token.type == endTokens[i])
         {
@@ -38,6 +40,7 @@ AstNode *expr_parse(Parser *p)
 {
     ExprStack *stack = stack_init(); // initialise stack with $(EOL) on top
     StackElem *input = get_stack_elem(p, stack, p->tok);
+
     if (input->operator == ' ')
     {
         parser_error(p, 2, "Expression syntax error");
@@ -45,13 +48,13 @@ AstNode *expr_parse(Parser *p)
         return NULL;
     }
 
-    StackElem stackTerminal = *stack_top_terminal(stack);
+    StackElem stackTerminal; // get top terminal from stack
     int bracesDepth = 0; // EOL inside () do not end the expression
-    bool tokensIncoming = true;
+    bool tokensIncoming = true; // for tracking if expr_parse should ask for more tokens
 
     do
     {
-        if (input->operator == ' ')
+        if (input->operator == ' ') // empty cell in precedence table
         {
             parser_error(p, 2, "Expression syntax error");
             stack_destroy(stack);
@@ -66,18 +69,19 @@ AstNode *expr_parse(Parser *p)
 
         stackTerminal = *stack_top_terminal(stack);
 
-        if (input->operator == PREC_IDENTIFIER) // check if there are 2 non-operators one after the other (needed for CONTROL)
+        if (input->operator == PREC_IDENTIFIER) // check if there are 2 non-operators(excluding left brace because of function calls) one after the other (by, until,...)
         {
             if (stack->top->type == EXPR_NON_TERMINAL || stack->top->operator == PREC_IDENTIFIER || stack->top->operator == PREC_RIGHT_PAREN)
             {
                 tokensIncoming = false;
 
+                // push $ and start finishing expression parsing
                 Token endToken;
                 endToken.type = TOKEN_EOL;
                 endToken.line = p->tok.line;
                 endToken.value.text = NULL;
 
-                input = get_stack_elem(p, stack, endToken); // push $ and end expression parsing
+                input = get_stack_elem(p, stack, endToken);
             }
         }
         if (input->operator == PREC_LEFT_PAREN && p->nextTok.type == TOKEN_RIGHT_PAREN) // detect Unit in expression
@@ -87,7 +91,7 @@ AstNode *expr_parse(Parser *p)
             return NULL;
         }
 
-        switch (precedenceTable[stackTerminal.operator][input->operator])
+        switch (precedenceTable[stackTerminal.operator][input->operator]) // compare input token with top terminal on stack
         {
         case '<':
             {}
@@ -99,12 +103,13 @@ AstNode *expr_parse(Parser *p)
                 return NULL;
             }
 
+            // push < to start enclosing inner expression
             elemLess->operator = PREC_LESS;
             elemLess->type = EXPR_SIGN;
             elemLess->next = NULL;
 
             stack_push_after(&stack, elemLess); // push < and skip all non tokens
-        case '=': // fall through here from <
+        case '=': // fall through here from '<' to push input to stack
             if (tokensIncoming)
             {
                 if (input->operator == PREC_LEFT_PAREN)
@@ -122,23 +127,26 @@ AstNode *expr_parse(Parser *p)
 
                 stack_push(&stack, input);
 
+                // function call check
                 if (input->operator == PREC_IDENTIFIER && input->node == NULL) // id(
                 {
                     input->node = parser_parse_call(p); // adds call node
                     if (input->node == NULL)
                     {
+                        parser_error(p, 2, "Expression syntax error");
                         stack_destroy(stack);
-                        return NULL; // chybu už nahlásil parser
+                        return NULL;
                     }
                 }
                 else
                 {
                     parser_next(p);
                 }
-                input = get_stack_elem(p, stack, p->tok);
+                input = get_stack_elem(p, stack, p->tok); // transform input token into stackElem
             }
             else
             {
+                // push $ and start finishing expression parsing
                 Token endToken;
                 endToken.type = TOKEN_EOL;
                 endToken.line = p->tok.line;
@@ -156,12 +164,13 @@ AstNode *expr_parse(Parser *p)
                 return NULL;
             }
 
+            // push > to enclose inner expression
             elemGreat->operator = PREC_GREATER;
             elemGreat->type = EXPR_SIGN;
             elemGreat->next = NULL;
-            stack_push(&stack, elemGreat); // enclose inner expression
+            stack_push(&stack, elemGreat);
 
-            StackElem* reduced = reduce_expr(stack, p);
+            StackElem* reduced = reduce_expr(stack, p); // if there is a rule for the expression between<>, reduce it and return a non terminal
 
             if (reduced == NULL)
             {
@@ -170,7 +179,7 @@ AstNode *expr_parse(Parser *p)
                 return NULL;
             }
 
-            stack_push(&stack, reduced); // reduce inner expression and push back to stack
+            stack_push(&stack, reduced); // push non terminal containing reduced expression to stack
 
             break;
         default:
@@ -190,6 +199,7 @@ static bool is_unary_minus(ExprStack stack)
 {
     const StackElem elem = *stack.top;
 
+    // need all three because some expression could not be reduced yet
     if (elem.type == EXPR_NON_TERMINAL || elem.operator == PREC_RIGHT_PAREN || elem.operator == PREC_IDENTIFIER)
         {
             return false; // E - E
